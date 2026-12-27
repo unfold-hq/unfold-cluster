@@ -475,7 +475,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: alertmanager
 spec:
-  description: Alertmanager takes alerts from the three vmalerts and Flux's notification-controller and sends them to ntfy and the dead-man's switch over HTTPS by name; its DNS lookups go through Cilium's DNS proxy, which is how the policy learns those addresses. Grafana and alloy-metrics read it.
+  description: Alertmanager takes alerts from the three vmalerts and Flux's notification-controller and sends them to ntfy over HTTPS by name; its DNS lookups go through Cilium's DNS proxy, which is how the policy learns those addresses. Grafana and alloy-metrics read it.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: alertmanager
@@ -512,11 +512,9 @@ spec:
           rules:
             dns:
               - matchName: ntfy.webgrip.dev
-              - matchName: uptime.webgrip.dev
               - matchPattern: '*.cluster.local'
     - toFQDNs:
         - matchName: ntfy.webgrip.dev
-        - matchName: uptime.webgrip.dev
       toPorts:
         - ports:
             - port: "443"

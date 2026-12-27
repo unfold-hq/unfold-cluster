@@ -72,9 +72,6 @@ spec:
         - mountPath: /etc/alertmanager/ntfy
           name: ntfy
           readOnly: true
-        - mountPath: /etc/alertmanager/deadman
-          name: deadman
-          readOnly: true
         - mountPath: /alertmanager
           name: data
   securityContext:
@@ -100,10 +97,6 @@ spec:
       secret:
         optional: true
         secretName: alertmanager-ntfy
-    - name: deadman
-      secret:
-        optional: true
-        secretName: alertmanager-deadman
     - emptyDir:
         sizeLimit: 64Mi
       name: data

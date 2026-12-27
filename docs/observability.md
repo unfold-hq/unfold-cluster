@@ -15,7 +15,7 @@ homelab's Grafana reads Unfold's stores through one read-only endpoint. Firefigh
 | `vlsingle-logs` | StatefulSet, 15 GiB `hcloud-luks` | VictoriaLogs, 14 days, capped at 13 GiB. |
 | `vlsingle-audit` | StatefulSet, 10 GiB `hcloud-luks` | VictoriaLogs for the API audit log, 90 days, capped at 8 GiB. |
 | `vmalert-metrics`, `vmalert-logs`, `vmalert-audit` | Deployments | Evaluate `alerting/rules/cluster.yaml` and `supply-chain.yaml` (PromQL), `runtime.yaml` (LogsQL on Tetragon events) and `audit.yaml` (LogsQL on the audit log); write alert state to `vmsingle`. |
-| `alertmanager` | Deployment | Routes `critical` and `warning` to ntfy and the always-firing `Watchdog` to the dead-man's switch ([alerts](#alerts)). |
+| `alertmanager` | Deployment | Routes `critical` and `warning` to ntfy; the homelab watches the always-firing `Watchdog` ([alerts](#alerts)). |
 | `grafana-operator`, `grafana` | HelmRelease, Grafana CR | `https://grafana.ops.unfoldhq.dev` on the tailnet, sign-in through Authentik with a passkey ([Grafana](#grafana)). |
 | `vmauth-query` | Deployment | `https://query.ops.unfoldhq.dev`: the homelab Grafana's read-only way in ([the homelab reads](#the-homelab-reads)). |
 | `trivy-report-shipper` | `trivy-system`, Vector | Writes one record per Trivy report to `vlsingle-logs` ([vulnerability scanning](runbooks/vulnerability-scanning.md)). |
@@ -68,14 +68,13 @@ Alertmanager (`alerting/alertmanager.yml`):
   `alerts-warning`, with the write-only token in the Secret `alertmanager-ntfy` (OpenBao
   `secret/unfold-main/alertmanager/ntfy`, `token`, copied there from the homelab's own token by the
   homelab). These are the topics the phone already reads.
-* `Watchdog`, always firing, goes every two minutes to the uptime-kuma push URL in
-  `alertmanager-deadman` (OpenBao `secret/unfold-main/alertmanager/deadman`, `ping_url`). uptime-kuma
-  runs on the off-site box, outside both clusters, and pages when the beat stops.
-* The homelab watches the same `Watchdog` from its side: its blackbox exporter reads
-  `ALERTS{alertname="Watchdog"}` through the query endpoint and fires `UnfoldAlertingSilent`.
+* `Watchdog`, always firing, is the sign that alerting works. Alertmanager sends it nowhere. Every
+  minute the homelab's blackbox exporter asks the query endpoint whether it still fires and whether
+  Alertmanager received alerts in the last five minutes, and pages `UnfoldAlertingSilent` when
+  either stops.
 
 The ntfy hop still runs in the homelab. With the homelab down, alerts fire and show in Grafana but
-do not reach the phone; only the dead-man's switch stays independent. An ntfy on the off-site box
+do not reach the phone, and nothing pages when both are down. An ntfy on the off-site box
 (RFC 0001 delivery step 8) removes that dependency: change the two URLs and the token's OpenBao path.
 
 ## Grafana

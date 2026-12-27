@@ -85,9 +85,6 @@ spec:
             - name: ntfy
               mountPath: /etc/alertmanager/ntfy
               readOnly: true
-            - name: deadman
-              mountPath: /etc/alertmanager/deadman
-              readOnly: true
             - name: data
               mountPath: /alertmanager
       volumes:
@@ -97,10 +94,6 @@ spec:
         - name: ntfy
           secret:
             secretName: alertmanager-ntfy
-            optional: true
-        - name: deadman
-          secret:
-            secretName: alertmanager-deadman
             optional: true
         - name: data
           emptyDir:

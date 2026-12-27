@@ -149,6 +149,7 @@ Kustomization `grafana` applies the directory with the Grafana instance, at
 | --- | --- |
 | The name does not resolve | the device uses Headscale's DNS (`tailscale up --accept-dns`); `tailscale dns status` lists the records |
 | Connection refused or times out | `kubectl -n ops-gateway get gateway ops -o yaml` status; the host firewall rule `ops-gateway-ingress` on the control planes; `kubectl -n kube-system logs ds/cilium-envoy` |
+| Every console answers `403 Access denied` (`server: envoy`) | Cilium refuses the Gateway's own identity: the CiliumClusterwideNetworkPolicy `ops-gateway` (`kubernetes/platform/network-policy/ops-gateway.yaml`) lets it in and names each backend. A new HTTPRoute needs its pods and port there |
 | Certificate warning | `kubectl -n ops-gateway describe certificate ops-wildcard`, then [certificates](certificates.md) |
 | oauth2-proxy shows 500 after the login | its log; `x509` or timeouts mean the relay path: `kubectl -n ops-auth logs deploy/authentik-relay`, and Hubble on `ops-auth` drops |
 | 403 from oauth2-proxy | the person holds neither group; the grant is in homelab `access-plane/model/people.yaml` |

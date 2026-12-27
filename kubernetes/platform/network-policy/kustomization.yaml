@@ -6,3 +6,4 @@ resources:
   - flux-system-egress.yaml
   - flux-system-ingress.yaml
   - kube-system-egress.yaml
+  - ops-gateway.yaml

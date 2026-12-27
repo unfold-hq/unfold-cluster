@@ -160,3 +160,10 @@ PriorityClasses, disruption budgets and spread follow [Capacity and scale](../ar
   Apply the limit only after Flux and Kyverno have left the control planes: it lets each API server
   take up to about 200 MiB more, and the kubelet evicts at 500 MiB available. If the alert returns at
   1600 MiB, a 4 GB control plane is too small and only a larger server helps.
+* 2026-12-27: the API servers run with `--goaway-chance=0.001`. After the rollout of 2026-12-26 the
+  clients did not spread again: 14 hours later `unfold-cp-3` held 559 watches against 208 and 291 on
+  the other two, a live heap of 886 MiB against 373 and 512, and had the least memory left. With the
+  flag one request in a thousand is answered with a request to reconnect; requests and watches in
+  flight are not cut. The Kubernetes documentation names 0.001 as the starting point and advises
+  against it for a cluster with a single API server or no load balancer. That the watches even out
+  here is expected, not measured.

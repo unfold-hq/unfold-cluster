@@ -148,3 +148,27 @@ Checked on 2026-10-26.
   push monitor is Up.
 * From the homelab: the `unfold-metrics` data source answers, and `UnfoldAlertingSilent` stays
   quiet.
+
+## Amendment 2026-12-27: the homelab is the dead-man's switch
+
+The push URL in `secret/unfold-main/alertmanager/deadman` was never written, the off-site uptime-kuma
+never had a monitor for Unfold and has no notification configured, and its container cannot open
+connections to the internet. So the off-site half of the switch never worked, while Alertmanager
+logged a failed delivery every minute. Its monitors, notifications and firewall live only on that
+box, outside git.
+
+The owner decided on 2026-12-26 that changes go through git and that nothing is done by hand unless
+it has to be. Therefore:
+
+* Unfold's Alertmanager no longer sends `Watchdog` anywhere. The `deadman` receiver, its
+  ExternalSecret and the network rule for `uptime.webgrip.dev` are gone.
+* The homelab's probe is the switch. It asks whether `Watchdog` fires and whether Alertmanager
+  received alerts in the last five minutes, and pages `UnfoldAlertingSilent` after 15 minutes
+  without either. In the 17 days of data checked on 2026-12-27 the probe had not succeeded once:
+  Tailscale's proxy could not resolve the query name, the ops Gateway refused every client, and the
+  alert waited for a first success. #266 and homelab-cluster #1157 fixed those three.
+
+This replaces the `Watchdog` part of decision 3 and the uptime-kuma line under Confirmation. It
+does not deliver what [ADR 0015](0015-production-stays-operable-without-the-homelab.md) asks for, a
+switch outside both clusters that notifies by a route of its own: with the homelab down nothing
+pages. That stays open.

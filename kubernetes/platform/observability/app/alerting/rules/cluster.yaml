@@ -10,7 +10,7 @@ groups:
           team: platform
         annotations:
           summary: "Unfold's alerting pipeline is alive"
-          description: "Always firing. Alertmanager sends it every two minutes to the dead-man's switch outside both clusters (uptime-kuma on the off-site box), which pages when the beat stops, and the homelab probes it through the query endpoint. It goes silent when vmalert, Alertmanager or VictoriaMetrics on Unfold stops. Runbook: docs/runbooks/observability.md#watchdog."
+          description: "Always firing. The homelab asks the query endpoint every minute whether it still fires and whether Alertmanager still receives alerts, and pages UnfoldAlertingSilent when either stops: vmalert, Alertmanager or VictoriaMetrics on Unfold is down, or the read path is. Runbook: docs/runbooks/observability.md#watchdog."
       - alert: UnfoldMetricsAbsent
         expr: absent_over_time(up{cluster="unfold",job="apiserver"}[10m]) and on() count(last_over_time(up{cluster="unfold"}[30d])) > 0
         for: 5m
@@ -90,7 +90,7 @@ groups:
           team: platform
         annotations:
           summary: "Alertmanager on Unfold fails to deliver to {{ $labels.receiver }} ({{ $labels.integration }})"
-          description: "Alerts are not reaching that receiver. If the receiver is the one that would carry this alert, only the dead-man's switch notices; check the ntfy token and URL files mounted from OpenBao. Runbook: docs/runbooks/observability.md#notifications."
+          description: "Alerts are not reaching that receiver. If the receiver is the one that would carry this alert, it shows only in Grafana's Alerting list; check the ntfy token mounted from OpenBao. Runbook: docs/runbooks/observability.md#notifications."
   - name: unfold-platform
     interval: 1m
     rules:

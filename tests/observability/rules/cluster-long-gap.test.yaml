@@ -1,0 +1,14 @@
+rule_files:
+  - cluster.yaml
+evaluation_interval: 1h
+tests:
+  - interval: 1h
+    input_series:
+      - series: 'up{cluster="unfold",job="apiserver"}'
+        values: "1x5 _x300"
+    alert_rule_test:
+      - eval_time: 240h
+        alertname: UnfoldMetricsAbsent
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: unfold, team: platform, job: apiserver}
+

@@ -109,6 +109,11 @@ run "the_api_server_controller_manager_and_scheduler_request_what_they_use" {
   }
 
   assert {
+    condition     = one([for patch in local.control_plane_component_requests_patches : yamldecode(patch) if yamldecode(patch).kind == "KubeAPIServerConfig"]).extraArgs == { "goaway-chance" = "0.001" }
+    error_message = "each API server asks one in a thousand requests to reconnect, so clients spread over the three again after a rollout instead of staying on the one that was up first (ADR 0013, 2026-12-27)"
+  }
+
+  assert {
     condition     = contains(data.talos_machine_configuration.control_plane.config_patches, local.control_plane_kubelet_memory_patch)
     error_message = "the control planes' kubelet evicts ordinary pods before the kernel picks the API server"
   }

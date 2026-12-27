@@ -9,6 +9,10 @@ locals {
     KubeAPIServerConfig = { GOMEMLIMIT = "1600MiB" }
   }
 
+  control_plane_component_extra_args = {
+    KubeAPIServerConfig = { "goaway-chance" = "0.001" }
+  }
+
   control_plane_component_requests_patches = [
     for kind, requests in local.control_plane_component_requests : yamlencode(merge(
       {
@@ -17,6 +21,7 @@ locals {
         resources  = { requests = requests }
       },
       contains(keys(local.control_plane_component_env), kind) ? { env = local.control_plane_component_env[kind] } : {},
+      contains(keys(local.control_plane_component_extra_args), kind) ? { extraArgs = local.control_plane_component_extra_args[kind] } : {},
     ))
   ]
 

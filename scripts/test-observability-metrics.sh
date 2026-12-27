@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly usage="usage: test-observability-metrics.sh [--mutation-test]
+readonly usage="usage: test-observability-metrics.sh [--mutation-test] [--only rules|stack]
 
 Proves the metric half of the observability stack without a cluster:
 
@@ -27,6 +27,11 @@ Proves the metric half of the observability stack without a cluster:
                    one that never fires and with one that always fires, and
                    requires the unit tests to fail both times; and breaks the
                    relabel rules and requires the relabel check to fail.
+
+  --only rules     runs rules and its mutations, and nothing else. They take
+                   nearly all of the time and need no glibc.
+  --only stack     runs pins, load and relabel, and the relabel mutations.
+                   Alloy is linked against glibc.
 
 Environment:
   MUTATION_JOBS   how many rule mutations run at the same time, default 4
@@ -71,12 +76,20 @@ readonly relabel_mutations=(
 )
 
 mutation_test=false
-case "${1:-}" in
-  "") ;;
-  --mutation-test) mutation_test=true ;;
-  -h | --help) echo "${usage}"; exit 0 ;;
-  *) echo "${usage}" >&2; exit 2 ;;
-esac
+only=all
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --mutation-test) mutation_test=true ;;
+    --only)
+      only="${2:-}"
+      case "${only}" in rules | stack) shift ;; *) echo "${usage}" >&2; exit 2 ;; esac
+      ;;
+    -h | --help) echo "${usage}"; exit 0 ;;
+    *) echo "${usage}" >&2; exit 2 ;;
+  esac
+  shift
+done
+readonly mutation_test only
 
 [ "$(uname -s)-$(uname -m)" = "Linux-x86_64" ] || { echo "only linux-amd64 binaries are pinned" >&2; exit 2; }
 
@@ -117,13 +130,20 @@ download_verified() {
   mv "${target}.partial" "${target}"
 }
 
-install_binaries() {
+install_rule_binaries() {
   mkdir -p "${work_dir}/bin"
   local vmutils="${cache_dir}/vmutils-linux-amd64-${vmutils_version}.tar.gz"
   download_verified "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/${vmutils_version}/vmutils-linux-amd64-${vmutils_version}.tar.gz" \
     "${vmutils_sha256_linux_amd64}" "${vmutils}"
   tar -xzf "${vmutils}" -C "${work_dir}/bin" vmalert-prod vmalert-tool-prod vmauth-prod
 
+  yq_bin="${cache_dir}/yq-${yq_version}"
+  download_verified "https://github.com/mikefarah/yq/releases/download/${yq_version}/yq_linux_amd64" \
+    "${yq_sha256_linux_amd64}" "${yq_bin}"
+  chmod 0755 "${yq_bin}"
+}
+
+install_stack_binaries() {
   local am="${cache_dir}/alertmanager-${alertmanager_version#v}.linux-amd64.tar.gz"
   download_verified "https://github.com/prometheus/alertmanager/releases/download/${alertmanager_version}/alertmanager-${alertmanager_version#v}.linux-amd64.tar.gz" \
     "${alertmanager_sha256_linux_amd64}" "${am}"
@@ -134,11 +154,6 @@ install_binaries() {
     "${alloy_sha256_linux_amd64_zip}" "${alloy_zip}"
   unzip -q -o "${alloy_zip}" -d "${work_dir}/bin"
   chmod 0755 "${work_dir}/bin/alloy-linux-amd64"
-
-  yq_bin="${cache_dir}/yq-${yq_version}"
-  download_verified "https://github.com/mikefarah/yq/releases/download/${yq_version}/yq_linux_amd64" \
-    "${yq_sha256_linux_amd64}" "${yq_bin}"
-  chmod 0755 "${yq_bin}"
 }
 
 stage_unit_tests() {
@@ -343,19 +358,21 @@ check_grafana_pin() {
   fi
 }
 
-install_binaries
-check_grafana_pin
-check_rules
-check_load
-check_relabel
-
-if [ "${mutation_test}" = true ]; then
-  mutate_rules
-  mutate_relabel
+install_rule_binaries
+if [ "${only}" != stack ]; then
+  check_rules
+  [ "${mutation_test}" = false ] || mutate_rules
+fi
+if [ "${only}" != rules ]; then
+  install_stack_binaries
+  check_grafana_pin
+  check_load
+  check_relabel
+  [ "${mutation_test}" = false ] || mutate_relabel
 fi
 
 if [ "${#failures[@]}" -gt 0 ]; then
   echo "${#failures[@]} check(s) failed" >&2
   exit 1
 fi
-echo "all observability metric checks passed"
+echo "the observability metric checks passed (${only})"

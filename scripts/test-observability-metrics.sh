@@ -25,8 +25,9 @@ Proves the metric half of the observability stack without a cluster:
 
   --mutation-test  also replaces each alert's expression, one at a time, with
                    one that never fires and with one that always fires, and
-                   requires the unit tests to fail both times; and breaks the
-                   relabel rules and requires the relabel check to fail.
+                   requires the unit tests to fail both times. Each alert runs
+                   alone with its own tests, which must pass unchanged. Breaks the
+                   relabel rules too and requires the relabel check to fail.
 
   --only rules     runs rules and its mutations, and nothing else. They take
                    nearly all of the time and need no glibc.
@@ -167,13 +168,13 @@ stage_unit_tests() {
 }
 
 run_unit_tests() {
-  local dir="$1" files="${2:-*.test.yaml}"
+  local dir="$1"
   mkdir -p "${dir}/tmp"
-  (cd "${dir}" && TMPDIR="${dir}/tmp" "${work_dir}/bin/vmalert-tool-prod" unittest --disableAlertgroupLabel --files "${files}") >"${dir}/unittest.log" 2>&1
+  (cd "${dir}" && TMPDIR="${dir}/tmp" GOMAXPROCS=2 "${work_dir}/bin/vmalert-tool-prod" unittest --disableAlertgroupLabel --files "*.test.yaml") >"${dir}/unittest.log" 2>&1
 }
 
 test_files_for() {
-  grep -l "alertname: $1\$" "${tests_dir}"/*.test.yaml | xargs -n 1 basename | paste -sd, -
+  grep -l "alertname: $1\$" "${tests_dir}"/*.test.yaml | xargs -n 1 basename
 }
 
 alert_has_test() {
@@ -231,45 +232,59 @@ check_load() {
   fi
 }
 
-replace_expression() {
-  local source="$1" alert="$2" expression="$3" target="$4"
-  "${yq_bin}" "(.groups[].rules[] | select(.alert == \"${alert}\") | .expr) = \"${expression}\"" "${source}" >"${target}"
+stage_one_alert() {
+  local target="$1" rule_file="$2" alert="$3" expression="$4" other file
+  mkdir -p "${target}"
+  for other in "${metric_rule_files[@]}"; do
+    echo 'groups: []' >"${target}/${other}"
+  done
+  ALERT="${alert}" EXPRESSION="${expression}" "${yq_bin}" '
+    del(.groups[].rules[].annotations)
+    | .groups[].rules |= map(select(.alert == strenv(ALERT)))
+    | .groups |= map(select(.rules | length > 0))
+    | (.groups[].rules[] | select(strenv(EXPRESSION) != "") | .expr) = strenv(EXPRESSION)
+  ' "${rules_dir}/${rule_file}" >"${target}/${rule_file}"
+  for file in $(test_files_for "${alert}"); do
+    ALERT="${alert}" "${yq_bin}" '
+      .tests[].alert_rule_test |= map(select(.alertname == strenv(ALERT)))
+      | .tests |= map(select(.alert_rule_test | length > 0))
+    ' "${tests_dir}/${file}" >"${target}/${file}"
+  done
 }
 
 run_rule_mutation() {
-  local dir="$1" file="$2" alert="$3" expression="$4" outcome=caught
-  stage_unit_tests "${dir}"
-  replace_expression "${dir}/${file}" "${alert}" "${expression}" "${dir}/${file}.new"
-  mv "${dir}/${file}.new" "${dir}/${file}"
-  if run_unit_tests "${dir}" "$(test_files_for "${alert}")"; then
-    outcome=missed
+  local dir="$1" file="$2" alert="$3" expression="$4" outcome=fail
+  stage_one_alert "${dir}" "${file}" "${alert}" "${expression}"
+  if run_unit_tests "${dir}"; then
+    outcome=pass
   fi
   echo "${outcome}" >"${dir}/outcome"
 }
 
 mutate_rules() {
-  local file alert expression index outcome names=()
+  local file alert expression index outcome names=() expected=()
   for file in "${metric_rule_files[@]}"; do
     for alert in $("${yq_bin}" -r '.groups[].rules[].alert' "${rules_dir}/${file}"); do
-      for expression in "vector(1) > 2" "vector(1)"; do
+      for expression in "" "vector(1) > 2" "vector(1)"; do
         [ "${alert}" = Watchdog ] && [ "${expression}" = "vector(1)" ] && continue
         while [ "$(jobs -pr | wc -l)" -ge "${mutation_jobs}" ]; do
           wait -n || true
         done
         run_rule_mutation "${work_dir}/mutant-${#names[@]}" "${file}" "${alert}" "${expression}" &
         background_pids+=("$!")
-        names+=("${alert} = ${expression}")
+        names+=("${alert} ${expression:+= }${expression:-unchanged}")
+        if [ -n "${expression}" ]; then expected+=(fail); else expected+=(pass); fi
       done
     done
   done
   wait || true
   for index in "${!names[@]}"; do
-    outcome="$(cat "${work_dir}/mutant-${index}/outcome" 2>/dev/null || true)"
-    case "${outcome}" in
-      caught) pass "rule mutation ${names[index]}: the unit tests fail" ;;
-      missed) record_failure "rule mutation ${names[index]}: the unit tests still pass" ;;
-      *) record_failure "rule mutation ${names[index]}: did not run to the end" ;;
-    esac
+    outcome="$(cat "${work_dir}/mutant-${index}/outcome" 2>/dev/null || echo "did not finish")"
+    if [ "${outcome}" = "${expected[index]}" ]; then
+      pass "rule mutation ${names[index]}: ${outcome}"
+    else
+      record_failure "rule mutation ${names[index]}: ${outcome}, want ${expected[index]}"
+    fi
   done
 }
 

@@ -273,7 +273,7 @@ order() {
 install() {
   [ -s "${work}/kv_unfold-cluster_metal-image-pull" ] || printf '{"username":"webgrip-ci","token":"%s"}' "${PULL_TOKEN:-pull-token}" >"${work}/kv_unfold-cluster_metal-image-pull"
   NAME=unfold-metal-1 SERVER_NUMBER=2345678 SERVER_IP=198.51.100.40 INSTALL_GENERATION="${INSTALL_GENERATION:-1}" \
-    DISK_IMAGE="registry.invalid/webgrip-talos/disk-unfold-metal:v1.14.4-kata4.3.1-webgrip.1@${DISK_MANIFEST_DIGEST:-$(cat "${work}/disk.manifest.digest")}" \
+    DISK_IMAGE="registry.invalid/webgrip-talos/disk-unfold-metal:v1.14.9-kata4.3.1-webgrip.1@${DISK_MANIFEST_DIGEST:-$(cat "${work}/disk.manifest.digest")}" \
     PULL_CREDENTIAL=unfold-cluster/metal-image-pull RECORD_PATH=unfold-cluster/metal/unfold-metal-1 "$tool" install >"${work}/out" 2>&1
 }
 

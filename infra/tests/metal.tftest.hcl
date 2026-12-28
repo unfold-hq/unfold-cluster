@@ -398,7 +398,7 @@ run "the_metal_node_is_a_tainted_kata_and_gvisor_pool_named_by_its_robot_number"
   }
 
   assert {
-    condition     = yamldecode(local.metal_install_patch).installer.image == "forgejo.webgrip.dev/webgrip-talos/installer-unfold-metal:v1.14.4-kata4.3.1-webgrip.1@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    condition     = yamldecode(local.metal_install_patch).installer.image == "forgejo.webgrip.dev/webgrip-talos/installer-unfold-metal:v1.14.9-kata4.3.1-webgrip.1@sha256:1111111111111111111111111111111111111111111111111111111111111111"
     error_message = "the metal node upgrades with the pinned Kata 4.3.1 installer"
   }
 

@@ -94,7 +94,7 @@ jq '. + {
   primary_ips: [{id: 3, name: "unfold-headscale-ipv4", protection: {delete: true}}],
   networks: [{id: 4, name: "unfold-cluster", protection: {delete: true}}],
   volumes: [{id: 5, name: "pvc-zot", protection: {delete: false}}],
-  images: [{id: 6, description: "talos v1.14.4", protection: {delete: false}}],
+  images: [{id: 6, description: "talos v1.14.9", protection: {delete: false}}],
   firewalls: [{id: 7, name: "unfold-nodes"}],
   ssh_keys: [{id: 8, name: "unfold-admin"}]}' "${work}/project" >"${work}/drilled"
 project "$(cat "${work}/drilled")"

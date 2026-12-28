@@ -41,9 +41,9 @@ readonly hcloud_api="https://api.hetzner.cloud/v1"
 readonly command_timeout_seconds=60
 
 # renovate: datasource=github-releases depName=siderolabs/talos
-readonly talosctl_version="v1.14.4"
-readonly talosctl_sha256_linux_amd64="0a69e3f9b682c5cd844b78dae305f6056ceb86c5fcc6913dcea78c527ed97cee"
-readonly talosctl_sha256_linux_arm64="a4430fad81b8dc54d99e0dc7b7ea5d0741b93645bc612cbeadf12855c4ec60bb"
+readonly talosctl_version="v1.14.9"
+readonly talosctl_sha256_linux_amd64="08a909d44f01b9e808734cef4d06c8968b98c4518af2a26f98bcbd21c7e112f8"
+readonly talosctl_sha256_linux_arm64="e75450661b8c3a814272feebb73c206abe6c35a6a14e7ae2411ba0acef835129"
 
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 readonly kubectl_version="v1.37.1"

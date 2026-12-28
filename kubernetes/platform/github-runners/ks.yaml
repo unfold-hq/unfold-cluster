@@ -1,0 +1,35 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: github-runners-controller
+  namespace: flux-system
+spec:
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m
+  path: ./kubernetes/platform/github-runners/controller
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: github-runners
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: github-runners-controller
+    - name: external-secrets
+    - name: ci-runners
+  interval: 1h
+  retryInterval: 2m
+  path: ./kubernetes/platform/github-runners/runners
+  prune: true
+  wait: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

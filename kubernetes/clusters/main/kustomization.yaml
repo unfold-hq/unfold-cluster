@@ -26,6 +26,7 @@ resources:
   - ../../platform/keda
   - ../../platform/cluster-autoscaler
   - ../../platform/ci-runners
+  - ../../platform/github-runners
   - ../../platform/zot
   - ../../platform/gvisor
   - ../../platform/kata

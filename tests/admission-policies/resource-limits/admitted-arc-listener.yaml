@@ -1,0 +1,49 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: arc-listener
+  namespace: arc-systems
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: node.webgrip.io/pool
+            operator: In
+            values:
+            - system
+        - matchExpressions:
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+  containers:
+  - name: listener
+    resources:
+      limits:
+        ephemeral-storage: 128Mi
+        memory: 128Mi
+      requests:
+        cpu: 10m
+        memory: 48Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+      readOnlyRootFilesystem: true
+    image: ghcr.io/actions/gha-runner-scale-set-controller:0.15.1@sha256:4b51a20db717b194e2f3fa96cfe2ddcb21602811f79053c75fd1a383517b9f90
+  securityContext:
+    runAsGroup: 65532
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  tolerations:
+  - effect: NoSchedule
+    key: node.webgrip.io/pool
+    operator: Equal
+    value: system
+  - effect: NoSchedule
+    key: node-role.kubernetes.io/control-plane
+    operator: Exists

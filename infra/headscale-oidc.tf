@@ -7,8 +7,8 @@ variable "headscale_oidc_client_secret" {
 
 locals {
   # renovate: datasource=github-releases depName=tailscale/tailscale extractVersion=^v(?<version>.+)$
-  tailscale_version = "1.104.2"
-  tailscale_sha256  = "512f613ed7d04fc7282f7dc5bd76aa105aae28168fbb9357eb749ebcbc29f0ae"
+  tailscale_version = "1.104.7"
+  tailscale_sha256  = "e56693ff74a64f2591b7e819c280635a100aae1ddfb0ef058fcd052b7cd8d16c"
 
   headscale_own_node_wireguard_port = "41641"
 

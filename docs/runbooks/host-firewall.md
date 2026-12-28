@@ -17,6 +17,7 @@ Every node runs Talos's ingress firewall: `NetworkDefaultActionConfig` with `ing
 | `hubble-peer-ingress` | 4244/tcp | all | private network, pod network | Hubble Relay |
 | `node-metrics-ingress` | 9100, 9598, 9962-9963, 9965, 2112/tcp | all | private network, pod network | alloy-metrics in `observability` scraping node-exporter, alloy-logs, the Cilium agent and operator, Hubble and Tetragon ([observability](../observability.md)) |
 | `etcd-metrics-ingress` | 2383/tcp | control planes | private network, pod network | alloy-metrics scraping etcd |
+| `tailscale-ingress` | 41641/udp | every node on the tailnet, not the autoscaled ones | the internet (IPv4) | Tailscale peers, above all the homelab gateway; the Hetzner Cloud Firewall opens the same port |
 
 A pod that connects to another node arrives there with the address of its own node, because Cilium masquerades it. A rule that names only the pod network therefore admits a scrape of the same node and drops every other one; until 2026-12-26 that hid the metrics of every node but the one alloy-metrics runs on.
 
@@ -38,7 +39,7 @@ The rule set was checked on 2026-10-25 against the sockets listening on `unfold-
 | --- | --- |
 | `*:10256` | kube-proxy's health port. kube-proxy is being removed. |
 | `0.0.0.0:9964` | Cilium Envoy metrics. Nothing scrapes them, so the port stays closed. |
-| Tailscale's UDP port | Random per start (58946, 56962 and 39830 that day), so no rule can name it. Direct paths form through NAT traversal: both peers send first, and the replies count as established. When that fails, traffic goes through the DERP relay over outbound TCP 443. |
+| Tailscale's UDP port | 41641 since 2026-12-28, and open. Until then tailscaled took a random port per start that no rule could name, and nearly all homelab traffic went through the DERP relay. |
 | Everything else | Bound to `127.0.0.1`, `127.0.0.53` or the tailnet address as a client socket. |
 
 ## What the firewall does not cover
@@ -46,6 +47,14 @@ The rule set was checked on 2026-10-25 against the sockets listening on `unfold-
 - **NodePorts and HostPorts.** Cilium's kube-proxy replacement answers them in BPF on the interface, before netfilter, so Talos's rules never see those packets. Cilium binds NodePorts on `eth0` (public), `eth1` and `tailscale0`. The Hetzner Cloud Firewall keeps them off the internet; a Service of type NodePort must still be treated as reachable from the private network and the tailnet.
 - **Pod-to-pod traffic.** Cilium network policy covers it (default deny outside `kube-system` and `flux-system`).
 - **Cilium's host firewall** stays off, so the two never fight over the same packets (RFC 0001).
+
+## Tailscale's port is open to the internet
+
+UDP 41641 is the only port besides ICMP that any address may reach. tailscaled answers only packets signed with the key of a known peer and drops the rest silently, so a scan sees nothing. What remains is the risk of a flaw in tailscaled itself, and of a flood of junk packets that costs CPU. The source stays open because the homelab's address can change and laptops connect from anywhere.
+
+Check after an apply: on the homelab, `tailscaled_inbound_bytes_total` of the `unfold-gateway` pod must grow with `path="direct_ipv4"` instead of `path="derp"`.
+
+To undo it, revert the change and run the `infra` apply. The nodes go back to a random port and the relay, and each node's tailnet connection drops for a few seconds.
 
 ## Lock-out risk and the way back
 

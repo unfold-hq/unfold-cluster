@@ -177,6 +177,69 @@ run "the_firewall_opens_exactly_the_ports_the_nodes_listen_on_for_others" {
   }
 }
 
+run "tailnet_nodes_take_direct_wireguard_connections_on_one_fixed_port" {
+  command = plan
+
+  override_resource {
+    target = terraform_data.control_plane_tailnet_key
+    values = { output = "hskey-auth-mocked" }
+  }
+
+  override_resource {
+    target = terraform_data.worker_tailnet_key
+    values = { output = "hskey-auth-mocked" }
+  }
+
+  override_resource {
+    target = hcloud_server.control_plane
+    values = {
+      id           = "106"
+      ipv4_address = "198.51.100.10"
+      network      = { mac_address = "86:00:00:00:00:01" }
+    }
+  }
+
+  override_resource {
+    target = hcloud_server.worker
+    values = {
+      id           = "107"
+      ipv4_address = "198.51.100.11"
+    }
+  }
+
+  assert {
+    condition = alltrue([
+      for patch in values(local.tailscale_patch) : strcontains(patch, "TS_TAILSCALED_EXTRA_ARGS=--port=41641")
+    ])
+    error_message = "tailscaled must listen on the port the firewalls open; its default is a random port that no rule can name"
+  }
+
+  assert {
+    condition = alltrue([
+      for node in concat(values(talos_machine_configuration_apply.control_plane), values(talos_machine_configuration_apply.worker)) :
+      length(setintersection(toset(node.config_patches), toset(local.tailnet_node_firewall_patches))) == 1
+    ])
+    error_message = "every node on the tailnet opens the port in its host firewall"
+  }
+
+  assert {
+    condition     = yamldecode(one(local.tailnet_node_firewall_patches)).portSelector == { ports = [41641], protocol = "udp" }
+    error_message = "the rule open to the internet names UDP 41641 and nothing else"
+  }
+
+  assert {
+    condition     = !anytrue([for patch in concat(local.host_firewall_patches.control_plane, local.host_firewall_patches.worker) : strcontains(patch, "tailscale-ingress")])
+    error_message = "autoscaled CI nodes render the shared worker rules and never join the tailnet, so the rule stays out of those"
+  }
+
+  assert {
+    condition = toset([
+      for rule in hcloud_firewall.nodes.rule : "${rule.protocol}/${rule.port == null ? "" : rule.port}" if contains(rule.source_ips, "0.0.0.0/0")
+    ]) == toset(["icmp/", "udp/41641"])
+    error_message = "the Hetzner firewall lets the internet reach ICMP and Tailscale's port, nothing more"
+  }
+}
+
 run "turning_the_firewall_off_returns_the_nodes_to_talos_defaults" {
   command = plan
 
@@ -185,7 +248,7 @@ run "turning_the_firewall_off_returns_the_nodes_to_talos_defaults" {
   }
 
   assert {
-    condition     = length(local.host_firewall_patches.control_plane) == 0 && length(local.host_firewall_patches.worker) == 0
+    condition     = length(local.host_firewall_patches.control_plane) == 0 && length(local.host_firewall_patches.worker) == 0 && length(local.tailnet_node_firewall_patches) == 0
     error_message = "host_firewall_enabled = false must remove every firewall document, the rollback"
   }
 }

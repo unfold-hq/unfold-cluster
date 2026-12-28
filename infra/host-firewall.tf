@@ -49,4 +49,15 @@ locals {
       })],
     ) : []
   }
+
+  tailnet_node_firewall_patches = var.host_firewall_enabled ? [yamlencode({
+    apiVersion = "v1alpha1"
+    kind       = "NetworkRuleConfig"
+    name       = "tailscale-ingress"
+    portSelector = {
+      ports    = [local.tailscale_port]
+      protocol = "udp"
+    }
+    ingress = [{ subnet = "0.0.0.0/0" }]
+  })] : []
 }

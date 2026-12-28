@@ -88,6 +88,7 @@ resource "terraform_data" "worker_tailnet_key" {
 }
 
 locals {
+  tailscale_port       = 41641
   tailscale_login_args = "--login-server=https://${var.headscale_hostname} --accept-dns=false"
 
   tailscale_join = merge(
@@ -114,6 +115,7 @@ locals {
         "TS_AUTHKEY=${node.authkey}",
         "TS_AUTH_ONCE=true",
         "TS_EXTRA_ARGS=${node.extra_args}",
+        "TS_TAILSCALED_EXTRA_ARGS=--port=${local.tailscale_port}",
       ]
     }))
   }

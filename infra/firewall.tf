@@ -18,6 +18,13 @@ resource "hcloud_firewall" "nodes" {
     }
   }
 
+  rule {
+    direction  = "in"
+    protocol   = "udp"
+    port       = tostring(local.tailscale_port)
+    source_ips = ["0.0.0.0/0"]
+  }
+
   labels = {
     cluster = "unfold-main"
   }

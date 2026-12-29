@@ -301,6 +301,18 @@ run "the_talos_seed_installs_cilium_exactly_as_flux_reconciles_it" {
   }
 }
 
+run "every_cilium_agent_container_has_a_memory_limit" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for key in ["resources", "initResources"] :
+      try(yamldecode(file("${path.module}/../kubernetes/platform/cilium/values.yaml"))[key].limits.memory, null) != null
+    ])
+    error_message = "the cilium-agent and its init containers need a memory limit each: without one on every container the pod has no memory.max, and Talos's OOM controller may kill Cilium"
+  }
+}
+
 run "the_talos_seed_installs_the_cloud_controller_exactly_as_flux_reconciles_it" {
   command = plan
 

@@ -37,6 +37,12 @@ resources:
     memory: 256Mi
   limits:
     memory: 1Gi
+initResources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 1Gi
 envoy:
   rollOutPods: true
   securityContext:

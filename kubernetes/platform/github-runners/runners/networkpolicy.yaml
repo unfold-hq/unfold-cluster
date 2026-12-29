@@ -1,0 +1,89 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: github-runner
+  namespace: github-runners
+spec:
+  description: >-
+    A GitHub Actions job pod reaches GitHub for its job, the checkout, the actions it uses, its logs, artifacts and cache (the last two in GitHub's Azure blob storage), and the hosts a job installs its pinned toolchain and locked packages from: mise and Sigstore, against which mise checks signatures; nodejs.org and registry.npmjs.org; PyPI and, for uv's Python builds, releases.astral.sh. A deploy job also calls api.cloudflare.com and checks its own result under webgrip.dev. Nothing reaches the pod. DNS answers only these names and those under cluster.local, so a job cannot carry data out in DNS queries. A pipeline that needs another host adds it here, in its own rule, with the reason in this description.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: github-runner
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+              - matchName: github.com
+              - matchName: api.github.com
+              - matchName: codeload.github.com
+              - matchName: objects.githubusercontent.com
+              - matchName: release-assets.githubusercontent.com
+              - matchName: raw.githubusercontent.com
+              - matchPattern: "*.actions.githubusercontent.com"
+              - matchPattern: "*.blob.core.windows.net"
+              - matchName: mise.jdx.dev
+              - matchName: mise-versions.jdx.dev
+              - matchName: tuf-repo-cdn.sigstore.dev
+              - matchName: rekor.sigstore.dev
+              - matchName: nodejs.org
+              - matchName: registry.npmjs.org
+              - matchName: pypi.org
+              - matchName: files.pythonhosted.org
+              - matchName: releases.astral.sh
+              - matchName: api.cloudflare.com
+              - matchPattern: "*.webgrip.dev"
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: api.github.com
+        - matchName: codeload.github.com
+        - matchName: objects.githubusercontent.com
+        - matchName: release-assets.githubusercontent.com
+        - matchName: raw.githubusercontent.com
+        - matchPattern: "*.actions.githubusercontent.com"
+        - matchPattern: "*.blob.core.windows.net"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: mise.jdx.dev
+        - matchName: mise-versions.jdx.dev
+        - matchName: tuf-repo-cdn.sigstore.dev
+        - matchName: rekor.sigstore.dev
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: nodejs.org
+        - matchName: registry.npmjs.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+        - matchName: releases.astral.sh
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchPattern: "*.webgrip.dev"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

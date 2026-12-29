@@ -163,6 +163,14 @@
       ]
     },
     {
+      "description": "The Actions Runner Controller's two charts and its image are released together and move in one PR. The controller refuses a scale set of another version.",
+      "matchDepNames": [
+        "/^ghcr\\.io/actions/actions-runner-controller-charts//",
+        "ghcr.io/actions/gha-runner-scale-set-controller"
+      ],
+      "groupName": "actions runner controller"
+    },
+    {
       "description": "A Cilium minor or major release changes the network every pod depends on. Approve it on the dashboard and apply it in a maintenance window.",
       "matchDepNames": [
         "quay.io/cilium/charts/cilium"

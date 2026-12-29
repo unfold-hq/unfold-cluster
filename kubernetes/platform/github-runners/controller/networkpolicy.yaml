@@ -1,0 +1,36 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: arc
+  namespace: arc-systems
+spec:
+  description: The Actions Runner Controller and its listener watch and create runner pods through the Kubernetes API, sign in to GitHub at api.github.com and github.com, and hold the job queue open at GitHub's Actions service under actions.githubusercontent.com. Nothing reaches the pods but the kubelet's health check.
+  endpointSelector: {}
+  egress:
+    - toEntities:
+        - kube-apiserver
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+              - matchName: github.com
+              - matchName: api.github.com
+              - matchPattern: "*.actions.githubusercontent.com"
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: api.github.com
+        - matchPattern: "*.actions.githubusercontent.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

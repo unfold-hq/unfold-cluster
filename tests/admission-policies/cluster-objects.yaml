@@ -26,6 +26,11 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: arc-systems
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: zot
 ---
 apiVersion: v1

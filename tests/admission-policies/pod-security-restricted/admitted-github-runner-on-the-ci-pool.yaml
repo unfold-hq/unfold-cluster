@@ -4,65 +4,93 @@ kind: Pod
 metadata:
   name: github-runner-on-the-ci-pool
   namespace: github-runners
+  labels:
+    app.kubernetes.io/name: github-runner
+    app.kubernetes.io/part-of: github-runners
   annotations:
-    cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+    cluster-autoscaler.kubernetes.io/safe-to-evict: 'false'
 spec:
-  restartPolicy: Never
-  runtimeClassName: gvisor
   automountServiceAccountToken: false
+  enableServiceLinks: false
   nodeSelector:
     node.webgrip.io/pool: ci
+  restartPolicy: Never
+  runtimeClassName: gvisor
   securityContext:
+    fsGroup: 1001
+    runAsGroup: 1001
     runAsNonRoot: true
     runAsUser: 1001
-    runAsGroup: 1001
-    fsGroup: 1001
     seccompProfile:
       type: RuntimeDefault
+  terminationGracePeriodSeconds: 30
+  serviceAccountName: default
   initContainers:
-    - name: copy-runner
-      image: ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
-      command: ["cp", "-r", "/home/runner/.", "/runner/"]
-      securityContext:
-        allowPrivilegeEscalation: false
-        readOnlyRootFilesystem: true
-        capabilities:
-          drop:
-            - ALL
-      resources:
-        requests:
-          cpu: 100m
-          memory: 64Mi
-        limits:
-          memory: 256Mi
-          ephemeral-storage: 256Mi
-      volumeMounts:
-        - name: runner-home
-          mountPath: /runner
+  - command:
+    - cp
+    - -r
+    - /home/runner/.
+    - /runner/
+    image: ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
+    name: copy-runner
+    resources:
+      limits:
+        ephemeral-storage: 5Gi
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 64Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+      readOnlyRootFilesystem: true
+    volumeMounts:
+    - mountPath: /runner
+      name: runner-home
   containers:
-    - name: runner
-      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
-      command: ["/home/runner/run.sh"]
-      securityContext:
-        allowPrivilegeEscalation: false
-        readOnlyRootFilesystem: true
-        capabilities:
-          drop:
-            - ALL
-        seccompProfile:
-          type: Localhost
-          localhostProfile: profiles/ci-runner.json
-      resources:
-        requests:
-          cpu: "2"
-          memory: 4Gi
-        limits:
-          memory: 8Gi
-          ephemeral-storage: 1Gi
-      volumeMounts:
-        - name: runner-home
-          mountPath: /home/runner
+  - name: runner
+    args:
+    - 'export CHROME="$(ls /ms-playwright/chromium-*/chrome-linux*/chrome | head -n 1)"
+
+      exec /home/runner/run.sh
+
+      '
+    command:
+    - bash
+    - -ec
+    image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+    resources:
+      limits:
+        ephemeral-storage: 30Gi
+        memory: 8Gi
+      requests:
+        cpu: '2'
+        ephemeral-storage: 5Gi
+        memory: 3Gi
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+      readOnlyRootFilesystem: true
+      seccompProfile:
+        localhostProfile: profiles/ci-runner.json
+        type: Localhost
+    workingDir: /home/runner
+    env:
+    - name: HOME
+      value: /home/runner
+    volumeMounts:
+    - mountPath: /home/runner
+      name: runner-home
+    - mountPath: /tmp
+      name: tmp
   volumes:
-    - name: runner-home
-      emptyDir:
-        sizeLimit: 25Gi
+  - emptyDir:
+      sizeLimit: 25Gi
+    name: runner-home
+  - emptyDir:
+      sizeLimit: 5Gi
+    name: tmp

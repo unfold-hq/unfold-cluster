@@ -22,7 +22,7 @@ The homelab ran the Actions Runner Controller (ARC) until 2026-09-27 and retired
 
 ## Consequences
 
-* GitHub and Forgejo jobs share the CI pool. A GitHub runner asks 4 CPU and 3 GiB. With 2 CPU, a browser suite that takes 6 minutes on a quiet node took 17 next to five Forgejo jobs, and tests with a time limit failed. The price is that fewer jobs run at once and more of them wait. When `unfold-ci-1` is full, the autoscaler adds its one overflow node, at €0,1122 an hour.
+* GitHub and Forgejo jobs share the CI pool. A GitHub runner asks 3 CPU and 3 GiB, so two fit on an otherwise empty node. With 2 CPU, a browser suite that takes 6 minutes on a quiet node took 17 next to five Forgejo jobs, and tests with a time limit failed. With 4 CPU only one fits on a node, and two jobs would fill the pool. When `unfold-ci-1` is full, the autoscaler adds its one overflow node, at €0,1122 an hour.
 * Jobs that need KVM (Android emulators), a Mac or Docker stay on GitHub's runners.
 * If GitHub introduces the postponed charge, the same jobs can move to the Forgejo pools.
 * Whether GitHub starts self-hosted jobs while a payment is overdue is reported by users, not documented.

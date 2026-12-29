@@ -141,7 +141,7 @@ spec:
                 localhostProfile: profiles/ci-runner.json
             resources:
               requests:
-                cpu: "2"
+                cpu: "4"
                 memory: 3Gi
                 ephemeral-storage: 5Gi
               limits:

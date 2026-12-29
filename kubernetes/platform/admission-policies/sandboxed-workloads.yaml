@@ -40,6 +40,7 @@ spec:
       expression: >-
         {
           'ci': ['gvisor'],
+          'github-runners': ['gvisor'],
           'unfold-staging-workers': ['gvisor', 'gvisor-runs'],
           'unfold-staging-workspaces': ['gvisor', 'gvisor-runs'],
           'unfold-production-workers': ['gvisor-runs'],

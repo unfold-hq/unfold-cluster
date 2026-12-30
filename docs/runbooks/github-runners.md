@@ -34,7 +34,9 @@ With `K="kubectl --kubeconfig access/unfold-oidc.kubeconfig.yaml"`:
 
 ## Writing a job for it
 
-- Steps run in Ubuntu 24.04 as uid 1001 with Node, git, curl and Chromium. `CHROME` holds the path of the browser. There is no `sudo`, `gh` or Docker.
+- Steps run in Ubuntu 24.04 as uid 1001 with Node, git, curl and Chromium. `CHROME` holds the path of the browser. There is no `sudo`, `gh` or Docker, no Python and no C compiler. Use the Node that is there: `actions/setup-node` cannot unpack its own under gVisor.
+- An Android app can be built here. The job brings its own JDK from GitHub's releases; the policy lets it reach the Android SDK, Gradle and Maven Central.
+- GitHub also starts these jobs while a payment of the organisation is overdue, when it refuses jobs on its own machines (seen on 30 December 2026).
 - Writable are `/home/runner` and `/tmp`. Both disappear with the pod; use `actions/cache` for what should stay.
 - A host a job needs is added to `kubernetes/platform/github-runners/runners/networkpolicy.yaml`, in its own rule, named in the description, and listed in [external dependencies](../architecture/external-dependencies.md).
 

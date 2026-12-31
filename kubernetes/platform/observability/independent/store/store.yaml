@@ -1,0 +1,26 @@
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: observability-alerts
+  namespace: observability
+spec:
+  provider:
+    vault:
+      server: https://openbao.openbao.svc.cluster.local:8200
+      path: secret
+      version: v2
+      caProvider:
+        type: ConfigMap
+        name: openbao-ca
+        key: ca.crt
+      auth:
+        jwt:
+          path: jwt-observability-alerts
+          role: observability-alerts
+          kubernetesServiceAccountToken:
+            serviceAccountRef:
+              name: observability-alerts-reader
+              audiences: [openbao-observability-alerts]
+            audiences: []
+            expirationSeconds: 600

@@ -115,8 +115,8 @@ run "the_plan_adds_one_cpx32_in_its_role_and_changes_no_other_node" {
   }
 
   assert {
-    condition     = sort(keys(hcloud_server.worker)) == sort(["unfold-app-1", "unfold-ci-1", "unfold-system-1"]) && hcloud_server.worker["unfold-app-1"].server_type == "cx33"
-    error_message = "the system node joins the hub worker, which stays as it is, and the fixed CI node"
+    condition     = sort(keys(hcloud_server.worker)) == sort(["unfold-app-1", "unfold-app-2", "unfold-ci-1", "unfold-system-1"])
+    error_message = "keep the two hub hosts separate from the sole system and fixed CI workers"
   }
 
   assert {
@@ -137,5 +137,37 @@ run "the_plan_adds_one_cpx32_in_its_role_and_changes_no_other_node" {
   assert {
     condition     = local.worker_tailnet_tag["unfold-system-1"] == "tag:system" && endswith(data.external.worker_tailnet_key["unfold-system-1"].query.request, " tag:system")
     error_message = "the system node's pre-auth key is minted with tag:system"
+  }
+}
+
+
+run "the_lab_can_place_two_database_instances_on_distinct_hub_hosts" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      var.worker_pools.unfold.node_count == 2,
+      !contains(var.autoscaled_worker_pools, "unfold"),
+      var.worker_pools.unfold.labels["node.webgrip.io/pool"] == "unfold",
+      var.worker_pools.unfold.taints["node.webgrip.io/pool"] == "unfold:NoSchedule",
+      length([for node in hcloud_server.worker : node if node.labels.pool == "unfold"]) == 2,
+    ])
+    error_message = "the two required anti-affine database pods need two fixed workers with the existing hub label and taint"
+  }
+
+  assert {
+    condition = alltrue([
+      for name, slot in { "unfold-app-1" = 21, "unfold-app-2" = 22 } :
+      try(alltrue([
+        hcloud_server.worker[name].location == "fsn1",
+        hcloud_server.worker[name].server_type == "cx33",
+        one(hcloud_server.worker[name].network).ip == cidrhost(local.cloud_subnet_range, slot),
+        hcloud_server.worker[name].delete_protection,
+        hcloud_server.worker[name].rebuild_protection,
+        local.worker_tailnet_tag[name] == "tag:hub",
+        endswith(data.external.worker_tailnet_key[name].query.request, " tag:hub"),
+      ]), false)
+    ])
+    error_message = "keep both protected hubs beside the Falkenstein volumes, on their own addresses and under the existing hub role"
   }
 }

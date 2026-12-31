@@ -12,6 +12,18 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app: grafana
+      toPorts:
+        - ports:
+            - port: "4080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: "^/api/insight/desktop/(mine|shared)/api/v1/query([?].*)?$"
+    - fromEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: unfold-staging-edge
             app.kubernetes.io/name: cloudflared
         - matchLabels:

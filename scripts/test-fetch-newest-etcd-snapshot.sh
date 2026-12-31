@@ -24,16 +24,23 @@ mkdir -p "${work}/bin"
 cat >"${work}/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"${STUB_DIR}/argv"
-out="" url=""
+[[ -z "${S3_ACCESS_KEY-}${S3_SECRET_KEY-}${AGE_IDENTITY-}" ]] || exit 1
+out="" url="" config=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -o) out="$2"; shift 2 ;;
-    --config) cp "$2" "${STUB_DIR}/config"; shift 2 ;;
+    --config)
+      [[ "$2" == "-" ]] || exit 1
+      IFS= read -r config || exit 1
+      [[ "$config" == 'user = "GKreadkey:read-secret-value"' ]] || exit 1
+      shift 2
+      ;;
     --aws-sigv4 | -w) shift 2 ;;
     -*) shift ;;
     *) url="$1"; shift ;;
   esac
 done
+[[ -n "$config" ]] || exit 1
 path="${url#https://}"
 case "${path}" in
   *:*) printf '<Error><Code>AccessDenied</Code><Message>Forbidden: Invalid signature</Message></Error>' >"${out}"; printf 403 ;;
@@ -82,7 +89,7 @@ list "unfold-main-${new}.snap.age" "unfold-main-${old}.snap.age"
 expect "a snapshot with colons in its name downloads" 0 "newest snapshot unfold-main/unfold-main-${new}.snap.age, taken ${new}, 1h ago"
 expect_that "it is the newest one" grep -qx "contents of unfold-main-${new//:/%3A}.snap.age" "${work}/snapshot"
 expect_that "the listing is kept for the check on room" cmp -s "${work}/listing" "${work}/bucket.xml"
-expect_that "the secret key never reaches the command line" bash -c '! grep -q read-secret-value "$1" && grep -q read-secret-value "$2"' _ "${work}/argv" "${work}/config"
+expect_that "the secret key never reaches the command line" bash -c '! grep -q read-secret-value "$1"' _ "${work}/argv"
 
 list "unfold-main-${old}.snap.age" "unfold-main-${new}.snap.zst.age" "notes.txt"
 expect "a compressed snapshot is found as well" 0 "newest snapshot unfold-main/unfold-main-${new}.snap.zst.age"
@@ -97,6 +104,7 @@ list "notes.txt"
 expect "a bucket without snapshots is refused" 1 "no snapshot under unfold-cluster-etcd/unfold-main/"
 
 BUCKET="a:b" expect "a refusal by the server says why" 1 "the backup server answered 403 for the listing: Forbidden: Invalid signature"
+S3_SECRET_KEY=$'invalid\noption' expect "extra curl options are refused" 1 "unsupported character"
 S3_SECRET_KEY="" expect "a missing key fails before anything is sent" 1 "S3_SECRET_KEY is not set"
 
 [ "${failures}" -eq 0 ] || { echo "${failures} check(s) failed"; exit 1; }

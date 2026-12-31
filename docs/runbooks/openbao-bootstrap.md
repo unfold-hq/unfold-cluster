@@ -1,14 +1,16 @@
 # Independent OpenBao bootstrap
 
-This is a suspended, single-replica starting point for [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
-The [three Flux units](../../kubernetes/platform/openbao/kustomization.yaml) are absent from
-the cluster root and suspended, as is the HelmRelease. The storage and one-time volume key
-can be prepared independently of the server. No existing consumer changes.
+The desired phase enables [bootstrap](../../kubernetes/platform/openbao/bootstrap-ks.yaml)
+and the [one-time volume key](../../kubernetes/platform/openbao/volume-key-ks.yaml).
+Merging this phase allows Flux to generate an immutable passphrase. Before merging,
+verify a fresh backup and isolated restore, confirm there is no retained vault disk
+in the cloud account and check the unbound claim from step 2. Stop on any uncertainty.
+The server unit and HelmRelease remain suspended. No existing consumer changes.
+After reconciliation complete steps 3–5 before any mount.
 
-The image admission prerequisite must be merged and reconciled first. Render with the pinned
-app-template chart and inspect the complete resulting StatefulSet before approving activation.
+Before enabling the workload, verify admission and inspect the complete StatefulSet rendered with the pinned chart as required by [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
 The official image tag and digest were resolved from docker.io/openbao/openbao:2.7.4.
-The prepared GitHub ruleset includes openbao-check / render alongside the 15 other checks.
+The GitHub ruleset includes openbao-check / render alongside the 15 other checks.
 Verify that ruleset is active before enabling this component. The owner performs every pull request merge.
 
 ## Prepare a fresh volume
@@ -63,8 +65,7 @@ Plan CA rotation, server certificate reload and recovery before onboarding consu
 
 The network policy admits ESO to 8200 and local Raft peers to 8201. Outbound traffic is denied.
 This deliberately provides no API/JWKS, backup, public listener or unrestricted admin ingress.
-Add each required flow with the auth/bootstrap/snapshot change that needs it. ESO also needs its
-own matching egress change. A port-forward or read-only health probe is not a consumer sync test.
+Add each required flow with the auth/bootstrap/snapshot change that needs it. The [controller route](external-secrets.md#the-independent-vault) permits only the vault listener. A port-forward or read-only health probe is not a consumer sync test.
 
 ## Initialise and hand over
 

@@ -1,6 +1,12 @@
 # Independent OpenBao bootstrap
 
-Only [openbao-bootstrap](../../kubernetes/platform/openbao/bootstrap-ks.yaml) is enabled in the cluster root. This prepares a namespace, a local certificate authority and server certificate, a non-default storage class and an unbound claim. The volume key unit, server unit and HelmRelease remain suspended. No existing consumer changes. This is desired state. Verify the reconciled revision and resources before advancing.
+The desired phase enables [bootstrap](../../kubernetes/platform/openbao/bootstrap-ks.yaml)
+and the [one-time volume key](../../kubernetes/platform/openbao/volume-key-ks.yaml).
+Merging this phase allows Flux to generate an immutable passphrase. Before merging,
+verify a fresh backup and isolated restore, confirm there is no retained vault disk
+in the cloud account and check the unbound claim from step 2. Stop on any uncertainty.
+The server unit and HelmRelease remain suspended. No existing consumer changes.
+After reconciliation complete steps 3–5 before any mount.
 
 Before enabling the workload, verify admission and inspect the complete StatefulSet rendered with the pinned chart as required by [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
 The official image tag and digest were resolved from docker.io/openbao/openbao:2.7.4.

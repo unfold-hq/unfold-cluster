@@ -1,5 +1,7 @@
 # Bootstrap GitHub commit trust
 
+Historical procedure. After the Forgejo signer retires, use [source recovery](break-glass.md#github-is-down-or-a-signature-is-refused).
+
 Unfold's cluster source is being transferred to [unfold-hq](https://github.com/unfold-hq/unfold-cluster).
 Flux currently trusts the owner's SSH key and Forgejo's SSH signing key. GitHub web merges use
 a different signing key, so a repository transfer alone cannot make their commits reconcile.

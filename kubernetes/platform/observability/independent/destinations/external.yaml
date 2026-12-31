@@ -1,0 +1,49 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: alertmanager-destinations
+  annotations:
+    wellhead.dev/origin: provided
+    wellhead.dev/docs: https://github.com/unfold-hq/unfold-cluster/blob/main/docs/runbooks/independent-alerting.md
+    wellhead.dev/how: Register five separate Unfold Slack incoming webhooks and the external cron check using the independent operator account.
+    wellhead.dev/verify: format
+    wellhead.dev/verify.format.incidents: '^https://hooks[.]slack[.]com/services/[^[:space:]]+$'
+    wellhead.dev/verify.format.warnings: '^https://hooks[.]slack[.]com/services/[^[:space:]]+$'
+    wellhead.dev/verify.format.audit: '^https://hooks[.]slack[.]com/services/[^[:space:]]+$'
+    wellhead.dev/verify.format.execution: '^https://hooks[.]slack[.]com/services/[^[:space:]]+$'
+    wellhead.dev/verify.format.releases: '^https://hooks[.]slack[.]com/services/[^[:space:]]+$'
+    wellhead.dev/verify.format.heartbeat: '^https://ping[.]ohdear[.]app/[^[:space:]]+$'
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: observability-alerts
+  target:
+    name: alertmanager-destinations
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: incidents
+      remoteRef:
+        key: observability/alertmanager/destinations
+        property: incidents
+    - secretKey: warnings
+      remoteRef:
+        key: observability/alertmanager/destinations
+        property: warnings
+    - secretKey: audit
+      remoteRef:
+        key: observability/alertmanager/destinations
+        property: audit
+    - secretKey: execution
+      remoteRef:
+        key: observability/alertmanager/destinations
+        property: execution
+    - secretKey: releases
+      remoteRef:
+        key: observability/alertmanager/destinations
+        property: releases
+    - secretKey: heartbeat
+      remoteRef:
+        key: observability/alertmanager/destinations
+        property: heartbeat

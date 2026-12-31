@@ -1,0 +1,98 @@
+global:
+  resolve_timeout: 5m
+route:
+  receiver: warnings
+  group_by: [alertname, namespace, service, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+  routes:
+    - receiver: heartbeat
+      matchers: ['alertname="Watchdog"']
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1m
+    - receiver: incidents
+      matchers: ['alertname=~"UnfoldAlertNotificationsFailing|UnfoldEtcdBackupStale|UnfoldEtcdBackupNeverSucceeded"']
+      repeat_interval: 4h
+    - receiver: audit
+      matchers: ['alertname="UnfoldBreakGlassCertificateUsed"']
+      repeat_interval: 24h
+    - receiver: incidents
+      matchers: ['severity="critical"']
+      repeat_interval: 4h
+    - receiver: releases
+      matchers: ['rollout="unfold-staging"']
+      group_by: [alertname, name, revision]
+      group_wait: 10s
+      group_interval: 1m
+    - receiver: "null"
+      matchers: ['severity=~"info|none"']
+    - receiver: audit
+      matchers: ['service="runtime-security"']
+      repeat_interval: 24h
+    - receiver: execution
+      matchers: ['namespace=~"(unfold-(staging|production)-(workers|workspaces)|litellm-(staging|production))"']
+      repeat_interval: 24h
+receivers:
+  - name: "null"
+  - name: heartbeat
+    webhook_configs:
+      - url_file: /etc/alertmanager/destinations/heartbeat
+        send_resolved: false
+        http_config:
+          follow_redirects: false
+  - name: incidents
+    slack_configs:
+      - api_url_file: /etc/alertmanager/destinations/incidents
+        send_resolved: true
+        http_config:
+          follow_redirects: false
+        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ len .Alerts }})'
+        title_link: https://grafana.ops.unfoldhq.dev/alerting
+        text: '{{ with .CommonLabels.namespace }}Namespace {{ . }} · {{ end }}{{ with .CommonLabels.service }}Service {{ . }} · {{ end }}Review the alert group in Grafana.'
+        link_names: false
+  - name: warnings
+    slack_configs:
+      - api_url_file: /etc/alertmanager/destinations/warnings
+        send_resolved: true
+        http_config:
+          follow_redirects: false
+        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ len .Alerts }})'
+        title_link: https://grafana.ops.unfoldhq.dev/alerting
+        text: '{{ with .CommonLabels.namespace }}Namespace {{ . }} · {{ end }}{{ with .CommonLabels.service }}Service {{ . }} · {{ end }}Review the alert group in Grafana.'
+        link_names: false
+  - name: audit
+    slack_configs:
+      - api_url_file: /etc/alertmanager/destinations/audit
+        send_resolved: true
+        http_config:
+          follow_redirects: false
+        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ len .Alerts }})'
+        title_link: https://grafana.ops.unfoldhq.dev/alerting
+        text: '{{ with .CommonLabels.namespace }}Namespace {{ . }} · {{ end }}{{ with .CommonLabels.service }}Service {{ . }} · {{ end }}Review the alert group in Grafana.'
+        link_names: false
+  - name: execution
+    slack_configs:
+      - api_url_file: /etc/alertmanager/destinations/execution
+        send_resolved: true
+        http_config:
+          follow_redirects: false
+        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ len .Alerts }})'
+        title_link: https://grafana.ops.unfoldhq.dev/alerting
+        text: '{{ with .CommonLabels.namespace }}Namespace {{ . }} · {{ end }}{{ with .CommonLabels.service }}Service {{ . }} · {{ end }}Review the alert group in Grafana.'
+        link_names: false
+  - name: releases
+    slack_configs:
+      - api_url_file: /etc/alertmanager/destinations/releases
+        send_resolved: true
+        http_config:
+          follow_redirects: false
+        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ len .Alerts }})'
+        title_link: https://grafana.ops.unfoldhq.dev/alerting
+        text: '{{ with .CommonLabels.namespace }}Namespace {{ . }} · {{ end }}{{ with .CommonLabels.service }}Service {{ . }} · {{ end }}Review the alert group in Grafana.'
+        link_names: false
+inhibit_rules:
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: [alertname, namespace, service, instance]

@@ -194,3 +194,4 @@ at its row.
 | `grafana.webgrip.dev` | none: a dashboard link a viewer follows to the homelab FinOps dashboard, never contacted by the cluster |
 | `kubernetes.io`, `git.k8s.io`, `datatracker.ietf.org`, `tools.ietf.org`, `www.rfc-editor.org`, `fetch.spec.whatwg.org` | none: specification links in the Gateway API CRD descriptions, never contacted |
 | `ploeg.webgrip.dev` | none: a label and annotation prefix, never contacted |
+| `hooks.slack.com`, `ping.ohdear.app` | E15 replacement, dormant. Independent Slack webhooks and external heartbeat for [alert routing](../runbooks/independent-alerting.md). |

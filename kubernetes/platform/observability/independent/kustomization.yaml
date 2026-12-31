@@ -1,0 +1,59 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+resources:
+  - ../app
+configMapGenerator:
+  - name: alertmanager
+    namespace: observability
+    behavior: replace
+    files:
+      - alertmanager.yml
+patches:
+  - target:
+      kind: Deployment
+      name: alertmanager
+    patch: |-
+      - op: test
+        path: /spec/template/spec/volumes/1/name
+        value: ntfy
+      - op: replace
+        path: /spec/template/spec/volumes/1
+        value:
+          name: destinations
+          secret:
+            secretName: alertmanager-destinations
+            defaultMode: 288
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/1/name
+        value: ntfy
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/1
+        value:
+          name: destinations
+          mountPath: /etc/alertmanager/destinations
+          readOnly: true
+  - target:
+      kind: CiliumNetworkPolicy
+      name: alertmanager
+    patch: |-
+      - op: replace
+        path: /spec/description
+        value: Deliver Slack notifications and a separate external heartbeat over HTTPS.
+      - op: test
+        path: /spec/egress/0/toPorts/0/rules/dns/0/matchName
+        value: ntfy.webgrip.dev
+      - op: replace
+        path: /spec/egress/0/toPorts/0/rules/dns
+        value:
+          - matchName: hooks.slack.com
+          - matchName: ping.ohdear.app
+          - matchPattern: '*.cluster.local'
+      - op: test
+        path: /spec/egress/1/toFQDNs/0/matchName
+        value: ntfy.webgrip.dev
+      - op: replace
+        path: /spec/egress/1/toFQDNs
+        value:
+          - matchName: hooks.slack.com
+          - matchName: ping.ohdear.app

@@ -382,6 +382,7 @@ if [ "${only}" != rules ]; then
   install_stack_binaries
   check_grafana_pin
   check_load
+  "${repo_root}/scripts/test-alert-routing.sh" "${work_dir}/bin/amtool"
   check_relabel
   [ "${mutation_test}" = false ] || mutate_relabel
 fi

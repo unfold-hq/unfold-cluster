@@ -47,7 +47,7 @@ observability, dependency and identity checks. The extra pins are in [mise.ci.to
 The workflows request contents:read and do not request an OIDC token or infrastructure credentials.
 
 Every verification workflow runs on every pull request and gives each job a unique workflow/job
-name. [The main ruleset](../../github/main-ruleset.json) requires all 15 current GitHub Actions
+name. [The main ruleset](../../github/main-ruleset.json) requires all 16 current GitHub Actions
 checks, an up-to-date branch, resolved review threads and a pull request, and prohibits deletion
 and non-fast-forward updates. It grants no bypass. The owner selected manual merges with zero
 formal GitHub approvals: agent pull requests currently use the owner's account, which cannot
@@ -62,8 +62,8 @@ mise exec -- gh api repos/unfold-hq/unfold-cluster/rules/branches/main
 ```
 
 Check the returned active rules and every required job name before handing merges to the owner.
-Adding a workflow also requires adding its unique job names to the ruleset; the suspended OpenBao
-component's additional render job must be included when that component is enabled.
+Adding a workflow also requires adding its unique job names to the ruleset. The dormant OpenBao
+render check is already included; activating the workload remains a separate decision.
 
 These are verification workflows. The credentialed infra, rebuild and etcd restore workflows,
 agent-instruction package source and Renovate identity are not migrated by this patch. Keep their
@@ -114,3 +114,25 @@ mirror credentials in reviewed changes. Keep state and plan encryption identifie
 Rollback before credential revocation restores the old source and network rules first, then the
 affected consumer. After revocation, issue replacement scoped credentials; do not silently restore
 retired homelab trust. Preserve existing disk, database and vault encryption keys throughout.
+
+## Recover the signing bootstrap after the GitHub merge
+
+On 2026-12-31, GitHub main advanced before the Forgejo signing bootstrap reached Flux. Source
+verification correctly refused the new PGP-signed head while the old artifact remained in service.
+The operator account cannot patch GitRepository resources. Do not disable verification or read
+private credentials to work around that restriction.
+
+The integration pull request promotes the already reviewed OpenBao, source and telemetry commits
+from their old feature-branch target to main and includes the public trust files approved in
+[Forgejo #290](https://forgejo.webgrip.dev/webgrip/unfold-cluster/pulls/290). Merge that integration
+first, so the subsequent GitHub reconciliation preserves the new public key.
+
+An administrator can then use the existing break-glass source procedure to fetch the trusted
+Forgejo main once, leaving HEAD verification enabled. That revision installs the GitHub public
+key and restores the declared GitHub URL. Observe the bootstrap revision, then the new GitHub
+revision and Ready conditions before revoking the old mirror deploy key or enforcing the main
+ruleset. The current agent identity cannot perform this administrator step.
+
+The integration includes retirement of duplicate telemetry exports; confirm the local ingestion
+and paging prerequisites from the observability runbook. OpenBao remains suspended and outside
+the cluster root. No vault, stable identity or new notification receiver is activated by it.

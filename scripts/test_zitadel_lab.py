@@ -96,13 +96,32 @@ class Broker(unittest.TestCase):
         self.assertEqual(first["OIDCSettings"]["AccessTokenLifetime"], "5m")
 
 
+    def test_lab_store_and_backup_credentials(self):
+        import subprocess
+        labels = documents("namespace/namespace.yaml")[0]["metadata"]["labels"]
+        self.assertFalse(any("openbao-homelab" in key for key in labels))
+        variables = named("ks.yaml")["zitadel-lab-db"]["postBuild"]["substitute"]
+        for area, count in (("db", 2), ("secrets", 3)):
+            output = subprocess.check_output(["kubectl", "kustomize", str(APP / area)], text=True)
+            refs = [obj for obj in yaml.safe_load_all(output) if obj["kind"] == "ExternalSecret"]
+            self.assertEqual(len(refs), count)
+            for obj in refs:
+                self.assertEqual(obj["metadata"]["namespace"], "zitadel-lab")
+                self.assertEqual(obj["spec"]["secretStoreRef"], {"name": "zitadel-lab", "kind": "SecretStore"})
+                if area == "db":
+                    role = "reader" if obj["metadata"]["name"].endswith("-reader") else "writer"
+                    variable = "CNPG_BACKUP_" + role.upper() + "_CREDENTIALS_KEY"
+                    self.assertEqual(variables[variable], "identity/lab/zitadel/backup-" + role)
+                    for item in obj["spec"]["data"]:
+                        self.assertTrue(item["remoteRef"]["key"].startswith("${" + variable + ":="))
+
     def test_lab_boundaries(self):
         self.assertEqual(self.config["ExternalPort"], 8443)
         self.assertEqual(documents("namespace/namespace.yaml")[0]["metadata"]["name"], "zitadel-lab")
         for area in ["app", "db", "secrets"]:
             self.assertEqual(documents(area + "/kustomization.yaml")[0]["namespace"], "zitadel-lab")
         for obj in named("secrets/external.yaml").values():
-            self.assertEqual(obj["data"][0]["remoteRef"]["key"], "unfold-main/zitadel-lab/identity")
+            self.assertEqual(obj["data"][0]["remoteRef"]["key"], "identity/lab/zitadel/bootstrap")
         google = named("app/google.yaml")["google-oidc"]
         self.assertEqual(google["endpointSelector"], named("app/networkpolicy.yaml")["zitadel-api"]["podSelector"])
         dns, https = google["egress"]

@@ -1,0 +1,39 @@
+name: ops-consoles-check
+'on':
+  pull_request: {}
+  push:
+    branches:
+    - main
+    paths:
+    - kubernetes/platform/gateway-api/**
+    - kubernetes/platform/ops-consoles/auth/authentik-relay.yaml
+    - scripts/test-ops-consoles.sh
+    - .github/workflows/ops-consoles-check.yml
+  workflow_dispatch: {}
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      with:
+        version: 2026.11.12
+        mise_env: ci
+        cache: false
+    - name: Check the vendored Gateway API CRDs against the pinned release and prove the Authentik relay opens Authentik
+        and nothing else
+      run: ./scripts/test-ops-consoles.sh --mutation-test
+    timeout-minutes: 45
+    name: ops-consoles-check / checks
+permissions:
+  contents: read
+concurrency:
+  group: ops-consoles-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  MISE_ENV: ci
+defaults:
+  run:
+    shell: mise exec -- bash --noprofile --norc -e -o pipefail {0}

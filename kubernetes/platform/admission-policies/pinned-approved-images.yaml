@@ -23,6 +23,7 @@ spec:
         'ghcr.io/cloudnative-pg/plugin-barman-cloud:',
         'ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:',
         'ghcr.io/external-secrets/external-secrets:',
+        'docker.io/openbao/openbao:',
         'ghcr.io/kedacore/keda:',
         'ghcr.io/kedacore/keda-metrics-apiserver:',
         'ghcr.io/kedacore/keda-admission-webhooks:',

@@ -1,0 +1,101 @@
+{
+  "name": "main: reviewed CI",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "~DEFAULT_BRANCH"
+      ],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [],
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "admission-policies-check / fixtures",
+            "integration_id": 15368
+          },
+          {
+            "context": "external-dependencies-check / inventory",
+            "integration_id": 15368
+          },
+          {
+            "context": "flux-source-egress-check / check",
+            "integration_id": 15368
+          },
+          {
+            "context": "identity-check / render",
+            "integration_id": 15368
+          },
+          {
+            "context": "infra-check / check",
+            "integration_id": 15368
+          },
+          {
+            "context": "observability-check / logs",
+            "integration_id": 15368
+          },
+          {
+            "context": "observability-check / metric-rules",
+            "integration_id": 15368
+          },
+          {
+            "context": "observability-check / metrics",
+            "integration_id": 15368
+          },
+          {
+            "context": "ops-consoles-check / checks",
+            "integration_id": 15368
+          },
+          {
+            "context": "production-isolation-check / render-and-admit",
+            "integration_id": 15368
+          },
+          {
+            "context": "runtime-security-check / checks",
+            "integration_id": 15368
+          },
+          {
+            "context": "supply-chain-check / image-signatures",
+            "integration_id": 15368
+          },
+          {
+            "context": "supply-chain-check / trivy-report-shipper",
+            "integration_id": 15368
+          },
+          {
+            "context": "wellhead-check / lint",
+            "integration_id": 15368
+          },
+          {
+            "context": "worker-model-path-check / check",
+            "integration_id": 15368
+          }
+        ]
+      }
+    }
+  ]
+}

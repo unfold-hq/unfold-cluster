@@ -1,0 +1,103 @@
+name: infra-check
+'on':
+  pull_request: {}
+env:
+  TF_IN_AUTOMATION: '1'
+  TF_INPUT: '0'
+  MISE_ENV: ci
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: infra
+        shell: mise exec -- bash --noprofile --norc -e -o pipefail {0}
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      with:
+        version: 2026.11.12
+        mise_env: ci
+        cache: false
+    - name: Format
+      run: tofu fmt -check -recursive
+    - name: Init without the state backend
+      run: tofu init -backend=false
+    - name: Validate
+      run: tofu validate
+    - name: Test against mocked providers
+      run: tofu test
+    - name: Test the program OpenTofu runs on unfold-headscale
+      working-directory: .
+      run: ./scripts/test-tailnet-key-tool.sh
+    - name: Test what OpenTofu sends to unfold-headscale, and that the OIDC client secret stays out of the log
+      working-directory: .
+      run: ./scripts/test-push-to-headscale.sh
+    - name: Test the rendered Headscale configuration and policy on the pinned Headscale, with its identity provider
+        down
+      working-directory: .
+      run: ./scripts/test-headscale-config.sh
+    - name: Test the disk-encryption re-install against a stubbed cluster, mutants included
+      working-directory: .
+      run: ./scripts/test-encrypt-node.sh
+    - name: Test the one-node-per-plan rollout guard, mutants included
+      working-directory: .
+      run: ./scripts/test-guard-encryption-rollout.sh
+    - name: Test that the disk KMS master key is minted once and never replaced, mutants included
+      working-directory: .
+      run: ./scripts/test-disk-kms-key.sh
+    - name: Test that the escrowed Talos secrets restore the same cluster identity
+      working-directory: .
+      run: ./scripts/test-talos-secrets-escrow.sh
+    - name: Test that a minted tailnet key leaves the plan digest alone
+      working-directory: .
+      run: ./scripts/test-plan-digest.sh
+    - name: Test that a plan is retried only after a Hetzner 5xx
+      working-directory: .
+      run: ./scripts/test-tofu-plan.sh
+    - name: Test the OpenBao reads and writes of the apply
+      working-directory: .
+      run: ./scripts/test-openbao-kv.sh
+    - name: Test that only a planned replacement of unfold-headscale lifts its protection
+      working-directory: .
+      run: ./scripts/test-lift-headscale-protection.sh
+    - name: Test the etcd backup bucket's lifecycle rule
+      working-directory: .
+      run: ./scripts/test-set-etcd-backup-lifecycle.sh
+    - name: Test that an etcd snapshot opens whether or not it was compressed
+      working-directory: .
+      run: ./scripts/test-open-etcd-snapshot.sh
+    - name: Test that the newest etcd snapshot is found and downloaded
+      working-directory: .
+      run: ./scripts/test-fetch-newest-etcd-snapshot.sh
+    - name: Test the check that the etcd backup bucket has room left
+      working-directory: .
+      run: ./scripts/test-check-etcd-bucket-room.sh
+    - name: Test what the diagnose report says about failures
+      working-directory: .
+      run: ./scripts/test-diagnose-failures.sh
+    - name: Test the rebuild drill's guard and teardown
+      working-directory: .
+      run: ./scripts/test-rebuild-drill.sh
+    - name: Test the Robot order, vSwitch, firewall and install steps against a stubbed Robot
+      working-directory: .
+      run: ./scripts/test-robot.sh
+    - name: Check the metal image pin Renovate maintains, and the check itself
+      working-directory: .
+      run: './scripts/check-metal-image.sh
+
+        ./scripts/test-check-metal-image.sh
+
+        '
+    timeout-minutes: 45
+    name: infra-check / check
+permissions:
+  contents: read
+concurrency:
+  group: infra-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: mise exec -- bash --noprofile --norc -e -o pipefail {0}

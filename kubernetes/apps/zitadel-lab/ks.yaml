@@ -38,6 +38,8 @@ spec:
       CNPG_NAMESPACE: zitadel-lab
       CNPG_DATABASE: zitadel
       CNPG_OWNER: zitadel
+      CNPG_BACKUP_WRITER_CREDENTIALS_KEY: identity/lab/zitadel/backup-writer
+      CNPG_BACKUP_READER_CREDENTIALS_KEY: identity/lab/zitadel/backup-reader
       CNPG_INSTANCES: '2'
       CNPG_ENABLE_PDB: 'true'
   dependsOn:

@@ -87,6 +87,10 @@ spec:
     errorReports:
       environment: production
     extraEnv:
+      - name: UNFOLD_GRAFANA_ISSUER
+        value: https://authentik.webgrip.dev/application/o/unfold-grafana/
+      - name: UNFOLD_GRAFANA_AUDIENCE
+        value: unfold-grafana
       - name: UNFOLD_TASK_CLICKUP_TOKEN
         valueFrom:
           secretKeyRef:

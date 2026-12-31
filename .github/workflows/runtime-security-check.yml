@@ -25,6 +25,7 @@ jobs:
         check fails when broken
       run: ./scripts/test-runtime-security.sh --mutation-test
     timeout-minutes: 45
+    name: runtime-security-check / checks
 permissions:
   contents: read
 concurrency:

@@ -20,3 +20,4 @@ jobs:
         mise_env: ci
         cache: false
     - run: mise exec -- uv run --with pyyaml python scripts/check_zitadel_lab.py
+    name: identity-check / render

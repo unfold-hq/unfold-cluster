@@ -1,18 +1,6 @@
 name: production-isolation-check
 'on':
-  pull_request:
-    paths:
-    - kubernetes/apps/unfold-production/**
-    - kubernetes/apps/unfold-staging/unfold/helmrelease.yaml
-    - kubernetes/clusters/main/kustomization.yaml
-    - kubernetes/platform/admission-policies/**
-    - kubernetes/platform/cloudnative-pg/cluster-template/**
-    - kubernetes/platform/cluster-autoscaler/app/helmrelease.yaml
-    - kubernetes/platform/gvisor/**
-    - scripts/test-admission-policies.sh
-    - scripts/test-production-isolation.sh
-    - tests/admission-policies/**
-    - .github/workflows/production-isolation-check.yml
+  pull_request: {}
   push:
     branches:
     - main
@@ -44,6 +32,7 @@ jobs:
     - name: No agent shares a node with production's databases, keys or tokens, and each broken rule is caught
       run: ./scripts/test-production-isolation.sh --mutation-test
     timeout-minutes: 45
+    name: production-isolation-check / render-and-admit
 permissions:
   contents: read
 concurrency:

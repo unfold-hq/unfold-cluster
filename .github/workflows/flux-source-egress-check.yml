@@ -1,10 +1,6 @@
 name: flux-source-egress-check
 'on':
-  pull_request:
-    paths:
-    - kubernetes/**
-    - scripts/check-flux-source-egress.sh
-    - .github/workflows/flux-source-egress-check.yml
+  pull_request: {}
   push:
     branches:
     - main
@@ -29,6 +25,7 @@ jobs:
         one
       run: ./scripts/check-flux-source-egress.sh --mutation-test
     timeout-minutes: 45
+    name: flux-source-egress-check / check
 permissions:
   contents: read
 concurrency:

@@ -1,13 +1,6 @@
 name: external-dependencies-check
 'on':
-  pull_request:
-    paths:
-    - infra/**
-    - kubernetes/**
-    - talos/**
-    - scripts/**
-    - .github/workflows/**
-    - docs/architecture/external-dependencies.md
+  pull_request: {}
   push:
     branches:
     - main
@@ -36,6 +29,7 @@ jobs:
     - name: Prove the check fails on each kind of new host and passes on the repository as it is
       run: ./scripts/test-check-external-dependencies.sh
     timeout-minutes: 45
+    name: external-dependencies-check / inventory
 permissions:
   contents: read
 concurrency:

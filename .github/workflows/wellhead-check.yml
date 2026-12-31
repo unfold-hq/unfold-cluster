@@ -1,11 +1,6 @@
 name: wellhead-check
 'on':
-  pull_request:
-    paths:
-    - kubernetes/**
-    - scripts/check-wellhead.sh
-    - scripts/wellhead.sh
-    - .github/workflows/wellhead-check.yml
+  pull_request: {}
   push:
     branches:
     - main
@@ -30,6 +25,7 @@ jobs:
     - name: Refuse an ExternalSecret that does not say where its value comes from
       run: ./scripts/check-wellhead.sh --mutation-test
     timeout-minutes: 45
+    name: wellhead-check / lint
 permissions:
   contents: read
 concurrency:

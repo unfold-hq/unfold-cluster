@@ -92,6 +92,7 @@ jobs:
 
         '
     timeout-minutes: 45
+    name: infra-check / check
 permissions:
   contents: read
 concurrency:

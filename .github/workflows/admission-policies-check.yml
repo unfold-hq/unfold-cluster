@@ -25,6 +25,7 @@ jobs:
     - name: Refuse every refused fixture, admit every admitted one, and prove each policy is what refuses
       run: ./scripts/test-admission-policies.sh --mutation-test
     timeout-minutes: 45
+    name: admission-policies-check / fixtures
 permissions:
   contents: read
 concurrency:

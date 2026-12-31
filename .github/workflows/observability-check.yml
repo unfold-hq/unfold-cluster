@@ -1,12 +1,6 @@
 name: observability-check
 'on':
-  pull_request:
-    paths:
-    - kubernetes/platform/observability/**
-    - tests/observability/**
-    - scripts/test-observability-logs.sh
-    - scripts/test-observability-metrics.sh
-    - .github/workflows/observability-check.yml
+  pull_request: {}
   push:
     branches:
     - main
@@ -33,6 +27,7 @@ jobs:
         each LogsQL alert, and prove each check fails when broken
       run: ./scripts/test-observability-logs.sh --mutation-test
     timeout-minutes: 45
+    name: observability-check / logs
   metric-rules:
     runs-on: ubuntu-24.04
     steps:
@@ -47,6 +42,7 @@ jobs:
     - name: Unit-test every PromQL alert, and prove the tests fail when an alert never fires or always fires
       run: ./scripts/test-observability-metrics.sh --mutation-test --only rules
     timeout-minutes: 45
+    name: observability-check / metric-rules
   metrics:
     runs-on: ubuntu-24.04
     steps:
@@ -62,6 +58,7 @@ jobs:
         each check fails when broken
       run: ./scripts/test-observability-metrics.sh --mutation-test --only stack
     timeout-minutes: 45
+    name: observability-check / metrics
 permissions:
   contents: read
 concurrency:

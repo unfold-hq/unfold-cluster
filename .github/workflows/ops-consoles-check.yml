@@ -1,11 +1,6 @@
 name: ops-consoles-check
 'on':
-  pull_request:
-    paths:
-    - kubernetes/platform/gateway-api/**
-    - kubernetes/platform/ops-consoles/auth/authentik-relay.yaml
-    - scripts/test-ops-consoles.sh
-    - .github/workflows/ops-consoles-check.yml
+  pull_request: {}
   push:
     branches:
     - main
@@ -31,6 +26,7 @@ jobs:
         and nothing else
       run: ./scripts/test-ops-consoles.sh --mutation-test
     timeout-minutes: 45
+    name: ops-consoles-check / checks
 permissions:
   contents: read
 concurrency:

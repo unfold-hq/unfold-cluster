@@ -28,6 +28,7 @@ jobs:
     - name: Admit signed webgrip images, refuse unsigned and wrongly signed ones, and prove each gate is what refuses
       run: ./scripts/test-image-signatures.sh --mutation-test
     timeout-minutes: 45
+    name: supply-chain-check / image-signatures
   trivy-report-shipper:
     runs-on: ubuntu-24.04
     steps:
@@ -42,6 +43,7 @@ jobs:
     - name: Turn every kind of Trivy report into the record VictoriaLogs receives
       run: ./scripts/test-trivy-report-shipper.sh
     timeout-minutes: 45
+    name: supply-chain-check / trivy-report-shipper
 permissions:
   contents: read
 concurrency:

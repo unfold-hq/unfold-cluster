@@ -13,6 +13,7 @@ This repository is public. Nothing secret is committed here, encrypted or not.
 | `kubernetes/clusters/main/` | Flux's entry for this cluster, and in `flux-system/` its own GitRepository, Kustomization and trusted signers | Flux in the cluster |
 | `kubernetes/platform/` | Platform components Flux owns: the Flux operator and instance, Cilium, Hetzner's cloud controller and CSI driver, network and admission policy, the etcd backup, the removal of the kube-proxy Talos installed first, the roles people sign in to, the `gvisor` and `kata` RuntimeClasses and their probes | Flux in the cluster |
 | `kubernetes/apps/unfold-staging/` | Unfold staging: Unfold and ploegd, their LiteLLM and databases, the agent workspaces under gVisor and the tunnel connector ([runbook](docs/runbooks/unfold-staging.md), ADR 0017) | Flux in the cluster |
+| `kubernetes/apps/unfold-production/` | Unfold production, written and tested but not deployed: nothing in `kubernetes/clusters/main` names it ([runbook](docs/runbooks/unfold-production.md), ADR 0019) | nobody yet |
 | `access/` | The OIDC kubeconfig people use daily; no secret in it | people, with `mise.toml`'s kubectl, kubelogin and k9s |
 
 ## From nothing to GitOps
@@ -135,7 +136,7 @@ What each node pool carries, how big every component is, and the node bill per g
 | Node | Hetzner type | Size | Private address | Role |
 | --- | --- | --- | --- | --- |
 | `unfold-cp-1` to `-3` | Cloud CX23 | 2 vCPU, 4 GB, 40 GB | `10.64.0.11` to `.13` | control planes, one placement group |
-| `unfold-app-1` | Cloud CX33 | 4 vCPU, 8 GB, 80 GB | `10.64.0.21` | Unfold, ploegd, their databases and staging's sandboxed agents; no CI jobs (label and taint `node.webgrip.io/pool=unfold`) |
+| `unfold-app-1` | Cloud CX33 | 4 vCPU, 8 GB, 80 GB | `10.64.0.21` | Unfold, ploegd and their databases; no agents and no CI jobs (label and taint `node.webgrip.io/pool=unfold`) |
 | `unfold-ci-1` | Cloud CX43 | 8 vCPU, 16 GB, 160 GB | `10.64.0.31` | CI jobs only, under the `gvisor` RuntimeClass (label and taint `node.webgrip.io/pool=ci`); every CI runner requires this pool, and the fixed node stays for now |
 | `unfold-headscale` | Cloud CX23 | 2 vCPU, 4 GB, 40 GB | public only | Headscale, the admin tailnet's coordination server and relay |
 | `unfold-metal-1` | Robot EX44 or AX41, not declared yet | | `10.64.1.31` on the vSwitch | agent Runs under Kata 4.3.1 and CI under gVisor on KVM (label and taint `node.webgrip.io/pool=metal`); waits until one is in stock ([runbook](docs/runbooks/metal-node.md)) |

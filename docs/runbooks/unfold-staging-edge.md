@@ -195,3 +195,23 @@ to the configuration in a pull request, apply, then remove the block.
   the old one and writes the new pair to `secret/cloudflare/unfold-staging-access`. The old pair
   stops working in that apply, so everyone who still needs it reads the new one. Do this before the
   token expires, when someone who held the pair should lose it, and when the pair may have leaked.
+
+## Android project access (proposed, local only)
+
+Two routes are available for rehearsal. Neither changes the active tunnel, Access applications, DNS, Kubernetes or the installed mobile app.
+
+1. For a browser-only build set `EXPO_PUBLIC_UNFOLD_PROJECTS_ORIGIN` to the HTTPS site origin. Use **Open projects in browser** on Android. The browser handles Access and the Unfold login. No cookie is copied into the app.
+2. For a native rehearsal the [Android gateway](../../scripts/android-gateway.mjs) accepts only the project client paths under `/android/v1/api/`. Set `EXPO_PUBLIC_UNFOLD_ANDROID_GATEWAY=1` for the configured site only after that route is provisioned. The approval URL still belongs to the original browser site. Compare the code on the phone and in the browser before approving.
+
+Run the offline checks with Node 24.2 or newer. The integration check needs an Unfold checkout with its test dependencies installed. It starts a disposable local identity provider and server.
+
+```sh
+mise exec -- node --test scripts/android-gateway.test.mjs
+UNFOLD_SOURCE=/path/to/unfold mise exec -- node --test scripts/android-gateway.integration.test.mjs
+```
+
+For manual local testing run `mise exec -- node scripts/android-gateway.mjs http://127.0.0.1:8080` with the local Unfold port. The listener binds to loopback port 8787. The upstream must be a dedicated local Unfold instance with the canonical HTTPS base URL configured for browser approval. Stop the process to remove the listener.
+
+The gateway allows Android ticket creation and collection without a bearer. The browser alone approves the ticket. All other requests need an editor bearer. The server validates the credential, membership and session rights on each request. The Android label describes the caller and is not proof of device identity. Existing editor credentials retain their normal scope. No service token, browser cookie, forwarded client address or redirect is relayed. The allowed operations are project list and detail, directory, sessions, history, steering and logout.
+
+Before any separately approved staging exposure, provision a dedicated upstream for this route, enforce per-client rate limits at the edge, suppress ticket paths and payloads in logs, and test membership removal with two accounts. Route only the exact Android prefix to the gateway with no fallback to the main web service. Keep browser approval and the rest of the site behind Access. Never put the editor service token in an APK. Confirm the deployment rejects an unavailable gateway, then test on mobile data. To roll back, close the Android route first, revoke test sign-ins and remove the listener. The browser path continues to use the existing Access policy.

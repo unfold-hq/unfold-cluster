@@ -30,14 +30,16 @@ for name in S3_ENDPOINT S3_REGION S3_ACCESS_KEY S3_SECRET_KEY BUCKET PREFIX MAX_
 done
 
 umask 077
-credentials="$(mktemp)"
-readonly credentials
-trap 'rm -f "${credentials}"' EXIT
-printf 'user = "%s:%s"\n' "${S3_ACCESS_KEY}" "${S3_SECRET_KEY}" >"${credentials}"
+case "${S3_ACCESS_KEY}${S3_SECRET_KEY}" in
+  *[!a-zA-Z0-9+/=_-]*) fail "unsupported character in storage credentials" ;;
+esac
+export -n S3_ACCESS_KEY S3_SECRET_KEY
+unset AGE_IDENTITY
 
 signed_get() {
   local what="$1" url="$2" out="$3" status
-  status="$(curl -sS --config "${credentials}" --aws-sigv4 "aws:amz:${S3_REGION}:s3" -o "${out}" -w '%{http_code}' "${url}")" \
+  status="$(printf 'user = "%s:%s"\n' "${S3_ACCESS_KEY}" "${S3_SECRET_KEY}" \
+    | curl -q -sS --config - --aws-sigv4 "aws:amz:${S3_REGION}:s3" -o "${out}" -w '%{http_code}' "${url}")" \
     || fail "cannot reach the backup server for ${what}"
   [ "${status}" = 200 ] \
     || fail "the backup server answered ${status} for ${what}: $(sed -nE 's#.*<Message>([^<]*)</Message>.*#\1#p' "${out}" | head -n 1)"

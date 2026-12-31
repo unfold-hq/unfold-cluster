@@ -26,7 +26,7 @@ def render(path):
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
 assert set(units) == {"openbao-bootstrap", "openbao-volume-key", "openbao"}
 assert {name: spec["suspend"] for name, spec in units.items()} == {
-    "openbao-bootstrap": False, "openbao-volume-key": True, "openbao": True,
+    "openbao-bootstrap": False, "openbao-volume-key": False, "openbao": True,
 }
 bootstrap = units["openbao-bootstrap"]
 assert not bootstrap["prune"] and not bootstrap["wait"]

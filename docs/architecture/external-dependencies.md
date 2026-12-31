@@ -111,12 +111,13 @@ monthly change the target adds.
 | E45 | The owner's password manager and offline copy (the T0 seed) | – | Break-glass for everything; the rebuild | – | It opens everything | Holds the passphrase, the age key, the tokens and the Talos bundle. **Gap:** not the disk KMS master key or the `hcloud-luks` passphrase, both only in the homelab OpenBao (and the state) | a | Add both now ([break-glass](../runbooks/break-glass.md#the-offline-seed)) | S | 0,00 |
 | E46 | Grafana plugin source (`grafana.com`, redirecting to `storage.googleapis.com`) | U→X | Grafana downloads its one plugin, the VictoriaLogs data source, when its pod starts | A new Grafana pod starts without the logs data source; metrics and alerting are untouched | **No:** it can only serve a plugin to Grafana, which reads but cannot change the cluster | Egress allowed by name for Grafana only | c | Bake the plugin into a mirrored image or serve it from Zot | S | 0,00 |
 | E48 | ClickUp (staging's tracker, the *Staging fixture* List) | U→X, X→U | Staging's ploegd and Unfold read the List, assign, comment and move statuses with the Ploeg bot's token, a copy of the homelab's; ClickUp's webhook posts to `/webhooks/tracker/clickup` | Staging takes no new work; Runs in flight finish | **No:** it steers staging Runs, which treat tracker text as untrusted; no infrastructure write | HMAC on webhooks, ploegd re-reads the API; only the bot's assignment dispatches, and only on this List; the token also reaches the homelab's Lists | c | Stays for staging | – | 0,00 |
+| E52 | The social networks the planner posts to (LinkedIn, Bluesky with `plc.directory`, `mastodon.social`) and Google's sign-in (`oauth2.googleapis.com`, `www.googleapis.com`) | U→X, X→U | TryPost ([social-planner](../runbooks/social-planner.md)): placing planned posts, connecting an account, signing people in; the networks fetch a post's pictures from its public name | That network's posts wait or fail and say so; with Google down nobody new signs in | No: it can only refuse or alter our own posts; the tokens open the connected accounts and nothing here | Egress by name for the planner only; tokens encrypted in its database | a | Stays | – | 0,00 |
 
 ## Classification
 
 | Class | Items |
 | --- | --- |
-| (a) stays external, fine | E29 Hetzner Cloud API, E30 Hetzner account, E31 Robot, E32 metadata, E33 Let's Encrypt, E40 NTP, E43 Google Workspace, E44 model providers, E45 the offline seed; E27 Cloudflare with (c) |
+| (a) stays external, fine | E52 the social networks, E29 Hetzner Cloud API, E30 Hetzner account, E31 Robot, E32 metadata, E33 Let's Encrypt, E40 NTP, E43 Google Workspace, E44 model providers, E45 the offline seed; E27 Cloudflare with (c) |
 | (b) moves into Unfold | E01 OpenBao, E08 the infra runner (as a second pool), E10 the variables, E12 the DNS records the apply needs, E19 LiteLLM, E39 discovery (off), E36 Zot (done) |
 | (c) keeps, Unfold degrades gracefully | E02 to E05 (Forgejo, its key, Actions, the GitHub mirror), E07, E09, E11, E14 to E18, E20 to E23, E25, E26 with (d), E28, E34, E35, E37, E41, E42, E51 |
 | (d) replaced outside the homelab | E06 the Kata image copy, E13 Authentik by Google, E24 garage-fsn1 by two object-storage providers, E26's second KMS, E38 the installer mirror |
@@ -175,6 +176,8 @@ at its row.
 | `api.clickup.com` | E48: staging's ploegd and Unfold read and write the *Staging fixture* List |
 | `api.fireworks.ai`, `inference.hetzner.com` | E44: staging's LiteLLM |
 | `grafana.com`, `storage.googleapis.com` | E46 |
+| `social.unfoldhq.dev` | E27: the social planner's public name, served through staging's Cloudflare Tunnel ([social-planner](../runbooks/social-planner.md)) |
+| `oauth2.googleapis.com`, `www.googleapis.com`, `lh3.googleusercontent.com`, `www.linkedin.com`, `api.linkedin.com`, `media.licdn.com`, `bsky.social`, `public.api.bsky.app`, `video.bsky.app`, `cdn.bsky.app`, `*.host.bsky.network`, `plc.directory`, `mastodon.social`, `files.mastodon.social` | E52 |
 | `api.github.com`, `mise.jdx.dev`, `mise-versions.jdx.dev`, `nodejs.org`, `registry.npmjs.org`, `go.dev`, `proxy.golang.org`, `sum.golang.org`, `pypi.org`, `files.pythonhosted.org`, `repo1.maven.org` | E48 |
 | `dl.google.com` | E48, E51 |
 | `tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev` | E48, E49 |

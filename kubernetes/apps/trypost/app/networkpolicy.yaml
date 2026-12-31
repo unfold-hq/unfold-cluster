@@ -1,0 +1,73 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: trypost
+spec:
+  description: The planner answers on 8000 to the tunnel connector alone. It reaches its own database, Google to sign people in, and the networks it may post to by name, and nothing else; its lookups go through Cilium's DNS proxy so the FQDN rule learns their addresses.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: trypost
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: unfold-staging-edge
+            app.kubernetes.io/name: cloudflared
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+              - matchName: oauth2.googleapis.com
+              - matchName: www.googleapis.com
+              - matchName: lh3.googleusercontent.com
+              - matchName: www.linkedin.com
+              - matchName: api.linkedin.com
+              - matchName: media.licdn.com
+              - matchName: bsky.social
+              - matchName: public.api.bsky.app
+              - matchName: video.bsky.app
+              - matchName: cdn.bsky.app
+              - matchName: plc.directory
+              - matchPattern: "*.host.bsky.network"
+              - matchName: mastodon.social
+              - matchName: files.mastodon.social
+    - toFQDNs:
+        - matchName: oauth2.googleapis.com
+        - matchName: www.googleapis.com
+        - matchName: lh3.googleusercontent.com
+        - matchName: www.linkedin.com
+        - matchName: api.linkedin.com
+        - matchName: media.licdn.com
+        - matchName: bsky.social
+        - matchName: public.api.bsky.app
+        - matchName: video.bsky.app
+        - matchName: cdn.bsky.app
+        - matchName: plc.directory
+        - matchPattern: "*.host.bsky.network"
+        - matchName: mastodon.social
+        - matchName: files.mastodon.social
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: trypost-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

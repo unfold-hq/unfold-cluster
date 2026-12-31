@@ -1,0 +1,355 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: trypost
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 30m
+  timeout: 10m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+      remediateLastFailure: true
+  values:
+    controllers:
+      trypost:
+        strategy: Recreate
+        pod:
+          labels:
+            cnpg.webgrip.io/client: trypost-db
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          priorityClassName: standard
+          terminationGracePeriodSeconds: 300
+          nodeSelector:
+            node.webgrip.io/pool: unfold
+          tolerations:
+            - key: node.webgrip.io/pool
+              operator: Equal
+              value: unfold
+              effect: NoSchedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 82
+            runAsGroup: 82
+            fsGroup: 82
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        defaultContainerOptionsStrategy: merge
+        defaultContainerOptions:
+          image:
+            repository: ghcr.io/trypostit/trypost
+            tag: v2.1.1@sha256:415018708c7e38af69f0db420e7da88853b2eaf2af1b8db59f7a3a3a30497cce
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          envFrom:
+            - secretRef:
+                name: trypost-generated
+            - secretRef:
+                name: trypost-google
+                optional: true
+            - secretRef:
+                name: trypost-linkedin
+                optional: true
+          env:
+            APP_ENV: production
+            APP_DEBUG: "false"
+            APP_URL: https://social.unfoldhq.dev
+            APP_LOCALE: nl
+            SELF_HOSTED: "true"
+            TRUSTED_PROXIES: "*"
+            LOG_CHANNEL: stderr
+            LOG_LEVEL: warning
+            MAIL_MAILER: log
+            DB_CONNECTION: pgsql
+            DB_SSLMODE: require
+            DB_HOST:
+              valueFrom:
+                secretKeyRef:
+                  name: trypost-db-app
+                  key: host
+            DB_PORT:
+              valueFrom:
+                secretKeyRef:
+                  name: trypost-db-app
+                  key: port
+            DB_DATABASE:
+              valueFrom:
+                secretKeyRef:
+                  name: trypost-db-app
+                  key: dbname
+            DB_USERNAME:
+              valueFrom:
+                secretKeyRef:
+                  name: trypost-db-app
+                  key: username
+            DB_PASSWORD:
+              valueFrom:
+                secretKeyRef:
+                  name: trypost-db-app
+                  key: password
+            PASSPORT_PRIVATE_KEY:
+              valueFrom:
+                secretKeyRef:
+                  name: trypost-passport
+                  key: tls.key
+            PASSPORT_PUBLIC_KEY:
+              valueFrom:
+                secretKeyRef:
+                  name: trypost-passport
+                  key: tls.crt
+            QUEUE_CONNECTION: database
+            DB_QUEUE_RETRY_AFTER: "960"
+            CACHE_STORE: database
+            FILESYSTEM_DISK: public
+            SESSION_DRIVER: database
+            SESSION_LIFETIME: "43200"
+            SESSION_SECURE_COOKIE: "true"
+            BROADCAST_CONNECTION: reverb
+            REVERB_APP_ID: "1001"
+            REVERB_APP_KEY: trypost-reverb-key
+            REVERB_HOST: 127.0.0.1
+            REVERB_PORT: "8080"
+            REVERB_SCHEME: http
+            GOOGLE_AUTH_ENABLED: "true"
+            GOOGLE_AUTH_CALLBACK: https://social.unfoldhq.dev/auth/google/callback
+            LINKEDIN_CLIENT_REDIRECT: https://social.unfoldhq.dev/accounts/linkedin/callback
+            LINKEDIN_ENABLED: "true"
+            LINKEDIN_PAGE_ENABLED: "false"
+            BLUESKY_ENABLED: "true"
+            MASTODON_ENABLED: "true"
+            X_ENABLED: "false"
+            TIKTOK_ENABLED: "false"
+            YOUTUBE_ENABLED: "false"
+            FACEBOOK_ENABLED: "false"
+            INSTAGRAM_ENABLED: "false"
+            INSTAGRAM_FACEBOOK_ENABLED: "false"
+            THREADS_ENABLED: "false"
+            PINTEREST_ENABLED: "false"
+            TELEGRAM_ENABLED: "false"
+            DISCORD_ENABLED: "false"
+            GOOGLE_BUSINESS_ENABLED: "false"
+        initContainers:
+          setup:
+            command:
+              - sh
+              - /etc/trypost/config/setup.sh
+            env:
+              TRYPOST_OWNER_NAME: Ryan
+              TRYPOST_OWNER_EMAIL: ryan@webgrip.nl
+              TRYPOST_OWNER_WORKSPACE: Unfold
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+                ephemeral-storage: 256Mi
+        containers:
+          app:
+            command:
+              - nginx
+              - -e
+              - stderr
+              - -c
+              - /etc/trypost/config/nginx.conf
+              - -g
+              - daemon off;
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 128Mi
+                ephemeral-storage: 512Mi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /up
+                    port: 8000
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /up
+                    port: 8000
+                  periodSeconds: 15
+                  timeoutSeconds: 10
+                  failureThreshold: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8000
+                  periodSeconds: 30
+                  failureThreshold: 3
+          php:
+            command: &run
+              - sh
+              - /etc/trypost/config/run.sh
+            args:
+              - php-fpm
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+                ephemeral-storage: 1Gi
+            probes: &settings-unchanged
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - sh
+                      - /etc/trypost/config/settings-unchanged.sh
+                  initialDelaySeconds: 60
+                  periodSeconds: 60
+                  timeoutSeconds: 5
+                  failureThreshold: 2
+          reverb:
+            command: *run
+            args:
+              - php
+              - artisan
+              - reverb:start
+              - --host=127.0.0.1
+              - --port=8080
+            lifecycle:
+              preStop:
+                exec:
+                  command:
+                    - sh
+                    - -c
+                    - kill -TERM 1
+            resources:
+              requests:
+                cpu: 5m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+                ephemeral-storage: 256Mi
+          scheduler:
+            command: *run
+            args:
+              - php
+              - artisan
+              - schedule:work
+            resources:
+              requests:
+                cpu: 20m
+                memory: 96Mi
+              limits:
+                memory: 512Mi
+                ephemeral-storage: 256Mi
+            probes: *settings-unchanged
+          publisher:
+            command: *run
+            args:
+              - php
+              - artisan
+              - queue:work
+              - --queue=social-linkedin,social-bluesky,social-mastodon,default,broadcasts,posthog
+              - --tries=1
+              - --timeout=930
+              - --memory=256
+              - --sleep=3
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+              limits:
+                memory: 512Mi
+                ephemeral-storage: 1Gi
+            probes: *settings-unchanged
+          background:
+            command: *run
+            args:
+              - php
+              - artisan
+              - queue:work
+              - --queue=media-imports,media-adoption,webhooks,analytics,rss-feeds,inbox-outbound,inbox,wallet
+              - --tries=1
+              - --timeout=630
+              - --memory=256
+              - --sleep=5
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+              limits:
+                memory: 512Mi
+                ephemeral-storage: 1Gi
+            probes: *settings-unchanged
+    service:
+      app:
+        controller: trypost
+        ports:
+          http:
+            port: 8000
+    persistence:
+      config:
+        type: configMap
+        name: trypost-config
+        globalMounts:
+          - path: /etc/trypost/config
+            readOnly: true
+          - path: /usr/local/etc/php-fpm.d/zzz-trypost.conf
+            subPath: php-fpm.conf
+            readOnly: true
+      settings:
+        type: custom
+        volumeSpec:
+          projected:
+            sources:
+              - secret:
+                  name: trypost-google
+                  optional: true
+              - secret:
+                  name: trypost-linkedin
+                  optional: true
+        advancedMounts:
+          trypost:
+            php: &settings
+              - path: /etc/trypost/settings
+                readOnly: true
+            reverb: *settings
+            scheduler: *settings
+            publisher: *settings
+            background: *settings
+      media:
+        existingClaim: trypost-media
+        globalMounts:
+          - path: /var/www/html/storage/app
+      public:
+        type: emptyDir
+        sizeLimit: 128Mi
+        advancedMounts:
+          trypost:
+            setup:
+              - path: /srv/public
+            app: &served
+              - path: /var/www/html/public
+                readOnly: true
+            php: *served

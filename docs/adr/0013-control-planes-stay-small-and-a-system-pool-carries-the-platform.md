@@ -141,3 +141,29 @@ PriorityClasses, disruption budgets and spread follow [Capacity and scale](../ar
 * 2026-12-24: [ADR 0019](0019-production-agents-run-on-their-own-pool.md) builds part 5's `runs`
   pool. Agents reach it through the RuntimeClass `gvisor-runs` instead of tolerations of their own,
   and the `gvisor` class keeps the tolerations staging needs.
+* 2026-12-26: the API servers ran out of room under `GOMEMLIMIT=1400MiB`. All three control planes
+  were at 100% CPU, about 1.6 of the 2 cores in the API server's garbage collector. Over 45 hours of
+  hourly samples the collector used 0.2 cores while the live heap was under 940 MiB and 1.6 cores
+  above it, at an unchanged request rate of about 21 a second. The rest of what Go counts against
+  the limit is about 450 MiB, so above 940 MiB there was no room left to collect into. API calls and
+  etcd timed out, leases expired, and the controllers that hold one restarted (the
+  cluster-autoscaler 34 times in 7 days). So:
+  * `GOMEMLIMIT` becomes 1600 MiB. That figure is an estimate from those samples, not a tested one;
+  * Flux (the operator and its four controllers) prefers the system pool and Kyverno's admission
+    controller prefers the system pool, then the hub. Both keep the control planes as a fallback, so
+    the cluster still recovers without a worker. They leave the recovery set above. Kyverno's two
+    replicas must sit on different nodes, and a rollout replaces them one at a time without a surge,
+    because a surge pod would land on a control plane and stay there;
+  * `UnfoldAPIServerCollectingGarbage` fires when the collector uses more than 0.8 cores for 30
+    minutes. It replaces the 1.5 GiB working set as the sign that the control planes have to grow,
+    because the new limit allows a larger one.
+  Apply the limit only after Flux and Kyverno have left the control planes: it lets each API server
+  take up to about 200 MiB more, and the kubelet evicts at 500 MiB available. If the alert returns at
+  1600 MiB, a 4 GB control plane is too small and only a larger server helps.
+* 2026-12-27: the API servers run with `--goaway-chance=0.001`. After the rollout of 2026-12-26 the
+  clients did not spread again: 14 hours later `unfold-cp-3` held 559 watches against 208 and 291 on
+  the other two, a live heap of 886 MiB against 373 and 512, and had the least memory left. With the
+  flag one request in a thousand is answered with a request to reconnect; requests and watches in
+  flight are not cut. The Kubernetes documentation names 0.001 as the starting point and advises
+  against it for a cluster with a single API server or no load balancer. That the watches even out
+  here is expected, not measured.

@@ -6,7 +6,11 @@ locals {
   }
 
   control_plane_component_env = {
-    KubeAPIServerConfig = { GOMEMLIMIT = "1400MiB" }
+    KubeAPIServerConfig = { GOMEMLIMIT = "1600MiB" }
+  }
+
+  control_plane_component_extra_args = {
+    KubeAPIServerConfig = { "goaway-chance" = "0.001" }
   }
 
   control_plane_component_requests_patches = [
@@ -17,6 +21,7 @@ locals {
         resources  = { requests = requests }
       },
       contains(keys(local.control_plane_component_env), kind) ? { env = local.control_plane_component_env[kind] } : {},
+      contains(keys(local.control_plane_component_extra_args), kind) ? { extraArgs = local.control_plane_component_extra_args[kind] } : {},
     ))
   ]
 

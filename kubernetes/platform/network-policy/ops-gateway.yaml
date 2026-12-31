@@ -1,0 +1,49 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: ops-gateway
+spec:
+  description: The ops Gateway's Envoy carries Cilium's ingress identity, which has no namespace label, so default-deny selects it and Envoy answers every request with 403 Access denied. This policy lets it take requests from outside the cluster and from the nodes, which is how tailnet clients arrive through a control plane's subnet route, and pass them only to the pods behind the ops HTTPRoutes. Talos's host firewall decides who reaches port 443 on the control planes. No pod may use the Gateway.
+  endpointSelector:
+    matchExpressions:
+      - key: reserved:ingress
+        operator: Exists
+  ingress:
+    - fromEntities:
+        - world
+        - host
+        - remote-node
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            k8s:app.kubernetes.io/name: vmauth-query
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            k8s:app: grafana
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ops-auth
+            k8s:app.kubernetes.io/component: oauth2-proxy
+      toPorts:
+        - ports:
+            - port: "4180"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: headlamp
+            k8s:app.kubernetes.io/name: headlamp
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP

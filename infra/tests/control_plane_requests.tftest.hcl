@@ -104,8 +104,13 @@ run "the_api_server_controller_manager_and_scheduler_request_what_they_use" {
   }
 
   assert {
-    condition     = one([for patch in local.control_plane_component_requests_patches : yamldecode(patch) if yamldecode(patch).kind == "KubeAPIServerConfig"]).env == { GOMEMLIMIT = "1400MiB" }
-    error_message = "the API server runs with GOMEMLIMIT=1400MiB, so its garbage collector works before a 4 GB control plane runs out and the kernel kills it (ADR 0013, 2026-10-26)"
+    condition     = one([for patch in local.control_plane_component_requests_patches : yamldecode(patch) if yamldecode(patch).kind == "KubeAPIServerConfig"]).env == { GOMEMLIMIT = "1600MiB" }
+    error_message = "the API server runs with GOMEMLIMIT=1600MiB: low enough that its garbage collector works before a 4 GB control plane runs out, and far enough above its live heap that the collector does not run without pause (ADR 0013, 2026-12-26)"
+  }
+
+  assert {
+    condition     = one([for patch in local.control_plane_component_requests_patches : yamldecode(patch) if yamldecode(patch).kind == "KubeAPIServerConfig"]).extraArgs == { "goaway-chance" = "0.001" }
+    error_message = "each API server asks one in a thousand requests to reconnect, so clients spread over the three again after a rollout instead of staying on the one that was up first (ADR 0013, 2026-12-27)"
   }
 
   assert {
@@ -125,5 +130,17 @@ run "the_api_server_controller_manager_and_scheduler_request_what_they_use" {
       evictionSoftGracePeriod = { "memory.available" = "30s" }
     }
     error_message = "eviction starts at 500 MiB available for 30s and is forced at 300 MiB; the disk and inode thresholds are stated too, because a kubelet given evictionHard without them drops their defaults"
+  }
+}
+
+run "etcd_serves_its_metrics_on_the_port_the_firewall_opens" {
+  command = plan
+
+  assert {
+    condition = anytrue([
+      for patch in local.control_plane_patches :
+      try(yamldecode(patch).cluster.etcd.extraArgs["listen-metrics-urls"], "") == "http://0.0.0.0:2383"
+    ])
+    error_message = "etcd must serve metrics on port 2383, the port host-firewall.tf admits and alloy-metrics scrapes"
   }
 }

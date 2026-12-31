@@ -1,0 +1,161 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: unfold-github
+  namespace: github-runners
+spec:
+  interval: 1h
+  releaseName: unfold-github
+  timeout: 10m
+  chartRef:
+    kind: OCIRepository
+    name: gha-runner-scale-set
+  install:
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+  values:
+    githubConfigUrl: https://github.com/webgrip
+    githubConfigSecret: github-app
+    runnerScaleSetName: unfold-github
+    minRunners: 0
+    maxRunners: 4
+    controllerServiceAccount:
+      namespace: arc-systems
+      name: arc-controller
+    listenerTemplate:
+      spec:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - name: listener
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 48Mi
+              limits:
+                memory: 128Mi
+                ephemeral-storage: 128Mi
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node.webgrip.io/pool
+                      operator: In
+                      values:
+                        - system
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: Exists
+        tolerations:
+          - key: node.webgrip.io/pool
+            operator: Equal
+            value: system
+            effect: NoSchedule
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule
+    template:
+      metadata:
+        annotations:
+          cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+        labels:
+          app.kubernetes.io/name: github-runner
+          app.kubernetes.io/part-of: github-runners
+      spec:
+        restartPolicy: Never
+        runtimeClassName: gvisor
+        automountServiceAccountToken: false
+        enableServiceLinks: false
+        terminationGracePeriodSeconds: 30
+        priorityClassName: ci-runner
+        nodeSelector:
+          node.webgrip.io/pool: ci
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          runAsGroup: 1001
+          fsGroup: 1001
+          seccompProfile:
+            type: RuntimeDefault
+        initContainers:
+          - name: copy-runner
+            image: ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
+            command:
+              - cp
+              - -r
+              - /home/runner/.
+              - /runner/
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 100m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+                ephemeral-storage: 5Gi
+            volumeMounts:
+              - name: runner-home
+                mountPath: /runner
+        containers:
+          - name: runner
+            image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+            command:
+              - bash
+              - -ec
+            args:
+              - |
+                export CHROME="$(ls /ms-playwright/chromium-*/chrome-linux*/chrome | head -n 1)"
+                exec /home/runner/run.sh
+            env:
+              - name: HOME
+                value: /home/runner
+            workingDir: /home/runner
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+              seccompProfile:
+                type: Localhost
+                localhostProfile: profiles/ci-runner.json
+            resources:
+              requests:
+                cpu: "3"
+                memory: 3Gi
+                ephemeral-storage: 5Gi
+              limits:
+                memory: 8Gi
+                ephemeral-storage: 30Gi
+            volumeMounts:
+              - name: runner-home
+                mountPath: /home/runner
+              - name: tmp
+                mountPath: /tmp
+        volumes:
+          - name: runner-home
+            emptyDir:
+              sizeLimit: 25Gi
+          - name: tmp
+            emptyDir:
+              sizeLimit: 5Gi

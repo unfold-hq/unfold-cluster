@@ -13,7 +13,7 @@ How the stack is built: [observability](../observability.md). Why: [ADR 0016](..
 
    ```sh
    kubectl -n observability get pods,pvc
-   kubectl -n observability get externalsecret          # all SecretSynced, except alertmanager-deadman until it is seeded
+   kubectl -n observability get externalsecret          # all SecretSynced
    kubectl -n observability get grafana,grafanadatasource,grafanadashboard
    kubectl get httproute -n observability               # grafana and query Accepted
    ```
@@ -27,14 +27,14 @@ How the stack is built: [observability](../observability.md). Why: [ADR 0016](..
 
 ## Watchdog
 
-`Watchdog` always fires. Alertmanager sends it every two minutes to uptime-kuma's push monitor, and
-the homelab's blackbox exporter reads it through `query.ops.unfoldhq.dev`. If uptime-kuma or the
-homelab's `UnfoldAlertingSilent` pages:
+`Watchdog` always fires. The homelab's blackbox exporter reads it through `query.ops.unfoldhq.dev`,
+together with the number of alerts Alertmanager received in the last five minutes. If the homelab's
+`UnfoldAlertingSilent` pages:
 
 1. `kubectl -n observability get pods`: is `vmalert-metrics`, `alertmanager` or `vmsingle` down?
-2. `kubectl -n observability logs deploy/alertmanager | grep -i deadman`: a missing or wrong
-   `ping_url` shows here.
-3. Only `UnfoldAlertingSilent` and Unfold looks healthy: the read path. From the homelab,
+2. In Grafana, `sum(increase(alertmanager_alerts_received_total{cluster="unfold"}[5m]))` is 0 or
+   empty: `vmalert-metrics` does not reach Alertmanager, or `alloy-metrics` does not scrape it.
+3. Unfold looks healthy: the read path. From the homelab,
    `kubectl -n observability logs deploy/unfold-gateway -c unfold-query`; on Unfold,
    `kubectl -n observability logs deploy/vmauth-query` and the HTTPRoute `query`.
 

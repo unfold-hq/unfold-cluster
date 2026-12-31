@@ -23,12 +23,6 @@ route:
         - revision
       group_wait: 10s
       group_interval: 1m
-    - receiver: deadman
-      matchers:
-        - alertname="Watchdog"
-      group_wait: 0s
-      group_interval: 1m
-      repeat_interval: 2m
     - receiver: critical
       matchers:
         - severity="critical"
@@ -65,11 +59,6 @@ receivers:
           authorization:
             type: Bearer
             credentials_file: /etc/alertmanager/ntfy/token
-  - name: deadman
-    webhook_configs:
-      - url_file: /etc/alertmanager/deadman/ping_url
-        send_resolved: false
-        max_alerts: 1
 inhibit_rules:
   - source_matchers:
       - severity="critical"

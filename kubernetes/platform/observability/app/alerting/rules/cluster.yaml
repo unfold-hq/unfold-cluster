@@ -10,9 +10,9 @@ groups:
           team: platform
         annotations:
           summary: "Unfold's alerting pipeline is alive"
-          description: "Always firing. Alertmanager sends it every two minutes to the dead-man's switch outside both clusters (uptime-kuma on the off-site box), which pages when the beat stops, and the homelab probes it through the query endpoint. It goes silent when vmalert, Alertmanager or VictoriaMetrics on Unfold stops. Runbook: docs/runbooks/observability.md#watchdog."
+          description: "Always firing. The homelab asks the query endpoint every minute whether it still fires and whether Alertmanager still receives alerts, and pages UnfoldAlertingSilent when either stops: vmalert, Alertmanager or VictoriaMetrics on Unfold is down, or the read path is. Runbook: docs/runbooks/observability.md#watchdog."
       - alert: UnfoldMetricsAbsent
-        expr: absent_over_time(up{cluster="unfold",job="apiserver"}[10m]) and on() count(last_over_time(up{cluster="unfold"}[7d])) > 0
+        expr: absent_over_time(up{cluster="unfold",job="apiserver"}[10m]) and on() count(last_over_time(up{cluster="unfold"}[30d])) > 0
         for: 5m
         labels:
           severity: critical
@@ -20,7 +20,7 @@ groups:
           team: platform
         annotations:
           summary: "VictoriaMetrics on Unfold has received no API server samples for 15 minutes"
-          description: "vmalert still runs and VictoriaMetrics still answers, but nothing has written an API server scrape for 15 minutes after doing so in the last 7 days. The cause is alloy-metrics in observability (not running, or its remote write to vmsingle failing). Runbook: docs/runbooks/observability.md#no-metrics."
+          description: "vmalert still runs and VictoriaMetrics still answers, but nothing has written an API server scrape for 15 minutes after doing so in the last 30 days. The cause is alloy-metrics in observability (not running, or its remote write to vmsingle failing). Runbook: docs/runbooks/observability.md#no-metrics."
       - alert: UnfoldEtcdMetricsAbsent
         expr: absent(etcd_server_has_leader{cluster="unfold"}) and on() count(up{cluster="unfold"}) > 0
         for: 30m
@@ -30,7 +30,17 @@ groups:
           team: platform
         annotations:
           summary: "Unfold collects metrics but none from etcd"
-          description: "etcd serves metrics on port 2383 of each control plane (infra/metrics-ports.tf). Without them the etcd alerts below cannot fire."
+          description: "etcd serves metrics on port 2383 of each control plane (listen-metrics-urls in infra/talos.tf), and Talos 1.14 only starts it with a changed setting at the next reboot of the node. Without them the etcd alerts below cannot fire."
+      - alert: UnfoldScrapeTargetDown
+        expr: count by (job) (up{cluster="unfold",job!~"apiserver|etcd"} == 0) > 0
+        for: 1h
+        labels:
+          severity: warning
+          cluster: unfold
+          team: platform
+        annotations:
+          summary: "{{ $value }} {{ $labels.job }} target(s) on Unfold have not answered a scrape for an hour"
+          description: "Alerts and dashboards built on these metrics are blind for those targets. When only targets on other nodes than alloy-metrics fail, look at the host firewall (docs/runbooks/host-firewall.md). The API server and etcd have alerts of their own."
       - alert: UnfoldLogShipperDropping
         expr: sum by (node, component_id) (increase(loki_write_dropped_entries_total{cluster="unfold",component_id=~"loki.write.(logs|audit)"}[15m])) > 0
         for: 0m
@@ -80,7 +90,7 @@ groups:
           team: platform
         annotations:
           summary: "Alertmanager on Unfold fails to deliver to {{ $labels.receiver }} ({{ $labels.integration }})"
-          description: "Alerts are not reaching that receiver. If the receiver is the one that would carry this alert, only the dead-man's switch notices; check the ntfy token and URL files mounted from OpenBao. Runbook: docs/runbooks/observability.md#notifications."
+          description: "Alerts are not reaching that receiver. If the receiver is the one that would carry this alert, it shows only in Grafana's Alerting list; check the ntfy token mounted from OpenBao. Runbook: docs/runbooks/observability.md#notifications."
   - name: unfold-platform
     interval: 1m
     rules:
@@ -94,6 +104,30 @@ groups:
         annotations:
           summary: "Unfold node {{ $labels.node }} is not Ready"
           description: "The kubelet on {{ $labels.node }} has not reported Ready for 10 minutes."
+      - alert: UnfoldNodeCPUSaturated
+        expr: |
+          sum by (node) (rate(container_cpu_usage_seconds_total{cluster="unfold",job="cadvisor",id="/",node!~"(unfold-)?ci-.+"}[10m]))
+          / on (node)
+          max by (node) (kube_node_status_capacity{cluster="unfold",resource="cpu"})
+          > 0.9
+        for: 1h
+        labels:
+          severity: warning
+          cluster: unfold
+          team: platform
+        annotations:
+          summary: "Unfold node {{ $labels.node }} has used {{ $value | humanizePercentage }} of its CPU for an hour"
+          description: "The CI nodes are left out, because a build may use everything. On a control plane this makes leader elections time out and controllers restart. kubectl top pods -A --sort-by=cpu names the consumer. The numbers come from the kubelet, not from node-exporter."
+      - alert: UnfoldContainerRestarting
+        expr: max by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{cluster="unfold"}[6h])) > 4
+        for: 15m
+        labels:
+          severity: warning
+          cluster: unfold
+          team: platform
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) restarted {{ $value | humanize }} times in 6 hours"
+          description: "The pod can look Running between two restarts. kubectl logs --previous shows why it stopped; a lost leader election points at a slow API server, not at this container."
       - alert: UnfoldAPIServerDown
         expr: (sum(up{cluster="unfold",job="apiserver"}) or vector(0)) == 0 and on() count(up{cluster="unfold"}) > 0
         for: 5m
@@ -114,6 +148,16 @@ groups:
         annotations:
           summary: "{{ $value }} Unfold API server(s) do not answer"
           description: "At least one control plane's API server has failed its scrape for 15 minutes."
+      - alert: UnfoldAPIServerCollectingGarbage
+        expr: rate(go_cpu_classes_gc_total_cpu_seconds_total{cluster="unfold",job="apiserver"}[10m]) > 0.8
+        for: 30m
+        labels:
+          severity: warning
+          cluster: unfold
+          team: platform
+        annotations:
+          summary: "The Unfold API server on {{ $labels.instance }} spends {{ $value | humanize }} CPU cores on garbage collection"
+          description: "Its live heap has come too close to GOMEMLIMIT (infra/control-plane-requests.tf), so the collector runs almost without pause and takes the CPU the control plane needs. Leader elections then time out, and controllers such as the cluster-autoscaler restart. Give the control planes less to carry or more memory; see docs/adr/0013-control-planes-stay-small-and-a-system-pool-carries-the-platform.md, 2026-12-26."
       - alert: UnfoldEtcdNoLeader
         expr: etcd_server_has_leader{cluster="unfold"} == 0
         for: 1m

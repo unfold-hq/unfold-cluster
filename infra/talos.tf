@@ -79,6 +79,9 @@ locals {
       cluster = {
         etcd = {
           advertisedSubnets = [local.network_range]
+          extraArgs = {
+            "listen-metrics-urls" = "http://0.0.0.0:${local.etcd_metrics_port}"
+          }
         }
         inlineManifests = local.inline_manifests
       }
@@ -208,7 +211,7 @@ resource "talos_machine_configuration_apply" "control_plane" {
   machine_configuration_input = data.talos_machine_configuration.control_plane.machine_configuration
   node                        = each.value.ipv4_address
   endpoint                    = each.value.ipv4_address
-  config_patches = concat(local.disk_encryption_patches[each.key], [
+  config_patches = concat(local.disk_encryption_patches[each.key], local.tailnet_node_firewall_patches, [
     local.tailscale_patch[each.key],
     yamlencode({
       apiVersion = "v1alpha1"
@@ -238,7 +241,7 @@ resource "talos_machine_configuration_apply" "worker" {
   machine_configuration_input = data.talos_machine_configuration.worker.machine_configuration
   node                        = each.value
   endpoint                    = each.value
-  config_patches = concat(local.disk_encryption_patches[each.key], local.worker_sandbox_patches[local.workers[each.key].pool], [
+  config_patches = concat(local.disk_encryption_patches[each.key], local.worker_sandbox_patches[local.workers[each.key].pool], local.tailnet_node_firewall_patches, [
     local.worker_pool_patch[local.workers[each.key].pool],
     local.tailscale_patch[each.key],
     yamlencode({

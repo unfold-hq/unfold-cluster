@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly usage="usage: test-observability-metrics.sh [--mutation-test]
+readonly usage="usage: test-observability-metrics.sh [--mutation-test] [--only rules|stack]
 
 Proves the metric half of the observability stack without a cluster:
 
@@ -25,8 +25,17 @@ Proves the metric half of the observability stack without a cluster:
 
   --mutation-test  also replaces each alert's expression, one at a time, with
                    one that never fires and with one that always fires, and
-                   requires the unit tests to fail both times; and breaks the
-                   relabel rules and requires the relabel check to fail.
+                   requires the unit tests to fail both times. Each alert runs
+                   alone with its own tests, which must pass unchanged. Breaks the
+                   relabel rules too and requires the relabel check to fail.
+
+  --only rules     runs rules and its mutations, and nothing else. They take
+                   nearly all of the time and need no glibc.
+  --only stack     runs pins, load and relabel, and the relabel mutations.
+                   Alloy is linked against glibc.
+
+Environment:
+  MUTATION_JOBS   how many rule mutations run at the same time, default 4
 
 Downloads vmutils (vmalert, vmalert-tool, vmauth), Alertmanager, Alloy and yq
 at pinned versions, checksum-verified, into a cache directory. Needs curl, jq,
@@ -58,6 +67,7 @@ readonly yq_version="v4.53.6"
 readonly yq_sha256_linux_amd64="c5f056448f973ae7d39b5401949648a78f2dc1947d6a8eb65be60d5c504b9385"
 
 readonly alloy_port="${OBSERVABILITY_TEST_PORT:-19600}"
+readonly mutation_jobs="${MUTATION_JOBS:-4}"
 
 readonly relabel_mutations=(
   's/regex         = "kyverno;kyverno;8000"/regex         = "kyverno;kyverno;9000"/'
@@ -67,12 +77,20 @@ readonly relabel_mutations=(
 )
 
 mutation_test=false
-case "${1:-}" in
-  "") ;;
-  --mutation-test) mutation_test=true ;;
-  -h | --help) echo "${usage}"; exit 0 ;;
-  *) echo "${usage}" >&2; exit 2 ;;
-esac
+only=all
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --mutation-test) mutation_test=true ;;
+    --only)
+      only="${2:-}"
+      case "${only}" in rules | stack) shift ;; *) echo "${usage}" >&2; exit 2 ;; esac
+      ;;
+    -h | --help) echo "${usage}"; exit 0 ;;
+    *) echo "${usage}" >&2; exit 2 ;;
+  esac
+  shift
+done
+readonly mutation_test only
 
 [ "$(uname -s)-$(uname -m)" = "Linux-x86_64" ] || { echo "only linux-amd64 binaries are pinned" >&2; exit 2; }
 
@@ -113,13 +131,20 @@ download_verified() {
   mv "${target}.partial" "${target}"
 }
 
-install_binaries() {
+install_rule_binaries() {
   mkdir -p "${work_dir}/bin"
   local vmutils="${cache_dir}/vmutils-linux-amd64-${vmutils_version}.tar.gz"
   download_verified "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/${vmutils_version}/vmutils-linux-amd64-${vmutils_version}.tar.gz" \
     "${vmutils_sha256_linux_amd64}" "${vmutils}"
   tar -xzf "${vmutils}" -C "${work_dir}/bin" vmalert-prod vmalert-tool-prod vmauth-prod
 
+  yq_bin="${cache_dir}/yq-${yq_version}"
+  download_verified "https://github.com/mikefarah/yq/releases/download/${yq_version}/yq_linux_amd64" \
+    "${yq_sha256_linux_amd64}" "${yq_bin}"
+  chmod 0755 "${yq_bin}"
+}
+
+install_stack_binaries() {
   local am="${cache_dir}/alertmanager-${alertmanager_version#v}.linux-amd64.tar.gz"
   download_verified "https://github.com/prometheus/alertmanager/releases/download/${alertmanager_version}/alertmanager-${alertmanager_version#v}.linux-amd64.tar.gz" \
     "${alertmanager_sha256_linux_amd64}" "${am}"
@@ -130,11 +155,6 @@ install_binaries() {
     "${alloy_sha256_linux_amd64_zip}" "${alloy_zip}"
   unzip -q -o "${alloy_zip}" -d "${work_dir}/bin"
   chmod 0755 "${work_dir}/bin/alloy-linux-amd64"
-
-  yq_bin="${cache_dir}/yq-${yq_version}"
-  download_verified "https://github.com/mikefarah/yq/releases/download/${yq_version}/yq_linux_amd64" \
-    "${yq_sha256_linux_amd64}" "${yq_bin}"
-  chmod 0755 "${yq_bin}"
 }
 
 stage_unit_tests() {
@@ -148,12 +168,13 @@ stage_unit_tests() {
 }
 
 run_unit_tests() {
-  local dir="$1" files="${2:-*.test.yaml}"
-  (cd "${dir}" && "${work_dir}/bin/vmalert-tool-prod" unittest --disableAlertgroupLabel --files "${files}") >"${work_dir}/unittest.log" 2>&1
+  local dir="$1"
+  mkdir -p "${dir}/tmp"
+  (cd "${dir}" && TMPDIR="${dir}/tmp" GOMAXPROCS=2 "${work_dir}/bin/vmalert-tool-prod" unittest --disableAlertgroupLabel --files "*.test.yaml") >"${dir}/unittest.log" 2>&1
 }
 
 test_files_for() {
-  grep -l "alertname: $1\$" "${tests_dir}"/*.test.yaml | xargs -n 1 basename | paste -sd, -
+  grep -l "alertname: $1\$" "${tests_dir}"/*.test.yaml | xargs -n 1 basename
 }
 
 alert_has_test() {
@@ -183,7 +204,7 @@ check_rules() {
   if run_unit_tests "${work_dir}/unit"; then
     pass "rules: every vmalert-tool unit test passes"
   else
-    record_failure "rules: vmalert-tool unit tests fail: $(grep -v '^\s*$' "${work_dir}/unittest.log" | tail -n 20)"
+    record_failure "rules: vmalert-tool unit tests fail: $(grep -v '^\s*$' "${work_dir}/unit/unittest.log" | tail -n 20)"
   fi
   check_rule_coverage
 }
@@ -211,27 +232,59 @@ check_load() {
   fi
 }
 
-replace_expression() {
-  local source="$1" alert="$2" expression="$3" target="$4"
-  "${yq_bin}" "(.groups[].rules[] | select(.alert == \"${alert}\") | .expr) = \"${expression}\"" "${source}" >"${target}"
+stage_one_alert() {
+  local target="$1" rule_file="$2" alert="$3" expression="$4" other file
+  mkdir -p "${target}"
+  for other in "${metric_rule_files[@]}"; do
+    echo 'groups: []' >"${target}/${other}"
+  done
+  ALERT="${alert}" EXPRESSION="${expression}" "${yq_bin}" '
+    del(.groups[].rules[].annotations)
+    | .groups[].rules |= map(select(.alert == strenv(ALERT)))
+    | .groups |= map(select(.rules | length > 0))
+    | (.groups[].rules[] | select(strenv(EXPRESSION) != "") | .expr) = strenv(EXPRESSION)
+  ' "${rules_dir}/${rule_file}" >"${target}/${rule_file}"
+  for file in $(test_files_for "${alert}"); do
+    ALERT="${alert}" "${yq_bin}" '
+      .tests[].alert_rule_test |= map(select(.alertname == strenv(ALERT)))
+      | .tests |= map(select(.alert_rule_test | length > 0))
+    ' "${tests_dir}/${file}" >"${target}/${file}"
+  done
+}
+
+run_rule_mutation() {
+  local dir="$1" file="$2" alert="$3" expression="$4" outcome=fail
+  stage_one_alert "${dir}" "${file}" "${alert}" "${expression}"
+  if run_unit_tests "${dir}"; then
+    outcome=pass
+  fi
+  echo "${outcome}" >"${dir}/outcome"
 }
 
 mutate_rules() {
-  local file alert expression mutant_dir="${work_dir}/mutant"
+  local file alert expression index outcome names=() expected=()
   for file in "${metric_rule_files[@]}"; do
     for alert in $("${yq_bin}" -r '.groups[].rules[].alert' "${rules_dir}/${file}"); do
-      for expression in "vector(1) > 2" "vector(1)"; do
+      for expression in "" "vector(1) > 2" "vector(1)"; do
         [ "${alert}" = Watchdog ] && [ "${expression}" = "vector(1)" ] && continue
-        stage_unit_tests "${mutant_dir}"
-        replace_expression "${mutant_dir}/${file}" "${alert}" "${expression}" "${mutant_dir}/${file}.new"
-        mv "${mutant_dir}/${file}.new" "${mutant_dir}/${file}"
-        if run_unit_tests "${mutant_dir}" "$(test_files_for "${alert}")"; then
-          record_failure "rule mutation ${alert} = ${expression}: the unit tests still pass"
-        else
-          pass "rule mutation ${alert} = ${expression}: the unit tests fail"
-        fi
+        while [ "$(jobs -pr | wc -l)" -ge "${mutation_jobs}" ]; do
+          wait -n || true
+        done
+        run_rule_mutation "${work_dir}/mutant-${#names[@]}" "${file}" "${alert}" "${expression}" &
+        background_pids+=("$!")
+        names+=("${alert} ${expression:+= }${expression:-unchanged}")
+        if [ -n "${expression}" ]; then expected+=(fail); else expected+=(pass); fi
       done
     done
+  done
+  wait || true
+  for index in "${!names[@]}"; do
+    outcome="$(cat "${work_dir}/mutant-${index}/outcome" 2>/dev/null || echo "did not finish")"
+    if [ "${outcome}" = "${expected[index]}" ]; then
+      pass "rule mutation ${names[index]}: ${outcome}"
+    else
+      record_failure "rule mutation ${names[index]}: ${outcome}, want ${expected[index]}"
+    fi
   done
 }
 
@@ -320,19 +373,21 @@ check_grafana_pin() {
   fi
 }
 
-install_binaries
-check_grafana_pin
-check_rules
-check_load
-check_relabel
-
-if [ "${mutation_test}" = true ]; then
-  mutate_rules
-  mutate_relabel
+install_rule_binaries
+if [ "${only}" != stack ]; then
+  check_rules
+  [ "${mutation_test}" = false ] || mutate_rules
+fi
+if [ "${only}" != rules ]; then
+  install_stack_binaries
+  check_grafana_pin
+  check_load
+  check_relabel
+  [ "${mutation_test}" = false ] || mutate_relabel
 fi
 
 if [ "${#failures[@]}" -gt 0 ]; then
   echo "${#failures[@]} check(s) failed" >&2
   exit 1
 fi
-echo "all observability metric checks passed"
+echo "the observability metric checks passed (${only})"

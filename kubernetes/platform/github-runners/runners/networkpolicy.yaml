@@ -6,7 +6,7 @@ metadata:
   namespace: github-runners
 spec:
   description: >-
-    A GitHub Actions job pod reaches GitHub for its job, the checkout, the actions it uses, its logs, artifacts and cache (the last two in GitHub's Azure blob storage) and the files it puts on a release (uploads.github.com), and the hosts a job installs its pinned toolchain and locked packages from: mise and Sigstore, against which mise checks signatures; nodejs.org and registry.npmjs.org; PyPI and, for uv's Python builds, releases.astral.sh. An Android build gets the Android SDK and Google's libraries from dl.google.com, Gradle from services.gradle.org, its plugins from plugins.gradle.org and plugins-artifacts.gradle.org, and its other libraries from Maven Central (repo.maven.apache.org). A deploy job also calls api.cloudflare.com and checks its own result under webgrip.dev. Nothing reaches the pod. DNS answers only these names and those under cluster.local, so a job cannot carry data out in DNS queries. A pipeline that needs another host adds it here, in its own rule, with the reason in this description.
+    A GitHub Actions job pod reaches GitHub for its job, the checkout, the actions it uses, its logs, artifacts and cache (the last two in GitHub's Azure blob storage) and the files it puts on a release (uploads.github.com), and the hosts a job installs its pinned toolchain and locked packages from: mise and Sigstore, against which mise checks signatures; nodejs.org and registry.npmjs.org; PyPI and, for uv's Python builds, releases.astral.sh. An Android build gets the Android SDK and Google's libraries from dl.google.com, Gradle from services.gradle.org, its plugins from plugins.gradle.org and plugins-artifacts.gradle.org, and its other libraries from Maven Central (repo.maven.apache.org), which redirects the React Native Android archive to repo.reactnative.dev. A deploy job also calls api.cloudflare.com and checks its own result under webgrip.dev. Nothing reaches the pod. DNS answers only these names and those under cluster.local, so a job cannot carry data out in DNS queries. A pipeline that needs another host adds it here, in its own rule, with the reason in this description.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: github-runner
@@ -47,6 +47,7 @@ spec:
               - matchName: plugins.gradle.org
               - matchName: plugins-artifacts.gradle.org
               - matchName: repo.maven.apache.org
+              - matchName: repo.reactnative.dev
               - matchName: api.cloudflare.com
               - matchPattern: "*.webgrip.dev"
     - toFQDNs:
@@ -93,6 +94,12 @@ spec:
         - matchName: plugins.gradle.org
         - matchName: plugins-artifacts.gradle.org
         - matchName: repo.maven.apache.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: repo.reactnative.dev
       toPorts:
         - ports:
             - port: "443"

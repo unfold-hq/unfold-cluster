@@ -15,26 +15,41 @@ kubectl --kubeconfig ~/.kube/unfold.yaml --server https://<control-plane-public-
 
 ## The offline seed
 
-Everything below assumes the owner's password manager, with its offline copy, holds the T0 seed. It
-must hold:
+The owner keeps encrypted recovery copies in a private password manager account that
+can be recovered without the homelab or the cluster. Keep account recovery material
+separately. Check who owns each entry before saving it. A folder is only a way to
+organise entries.
 
-| Value | Where the original is | Why it must be offline too |
+Start with the existing disk keys. Replacing either one can make existing data unreadable.
+Use the exact original values, including the encoding of the KMS key and all lines of the
+Talos bundle. The paths below are relative to the `secret` mount of the current OpenBao.
+
+| Recovery purpose | Path | Fields |
 | --- | --- | --- |
-| state passphrase | OpenBao `secret/unfold-cluster/tofu-state` | without it the state and the Talos secrets cannot be read |
-| the three Hetzner tokens | OpenBao `secret/hetzner/unfold-*` | an apply from a laptop |
-| state bucket keys | OpenBao `secret/unfold-cluster/tofu-state` | the same |
-| etcd backup age identity | OpenBao `secret/unfold-cluster/etcd-backup` | restoring etcd |
-| Talos secrets bundle | OpenBao `secret/unfold-cluster/talos-secrets` | the cluster's identity in a rebuild |
-| **disk KMS master key** | OpenBao `secret/unfold-cluster/disk-kms` (`master_key`), the state, the Headscale server | **missing from the seed until now**: it opens every encrypted node disk; with the homelab OpenBao and the state both lost, every encrypted disk is lost |
-| **`hcloud-luks` passphrase** | OpenBao `secret/unfold-main/hcloud-luks` (`encryption-passphrase`) | **missing from the seed until now**: it opens every encrypted volume; a rebuilt cluster cannot mount existing volumes without it |
+| Unlock node disks | `unfold-cluster/disk-kms` | `master_key` |
+| Mount existing encrypted volumes | `unfold-main/hcloud-luks` | `encryption-passphrase` |
+| Download and decrypt a snapshot | `unfold-cluster/etcd-backup` | `ETCD_BACKUP_READ_ACCESS_KEY`, `ETCD_BACKUP_READ_SECRET_KEY`, `ETCD_BACKUP_AGE_IDENTITY` |
+| Restore the backup writer | `unfold-cluster/etcd-backup` | `ETCD_BACKUP_WRITE_ACCESS_KEY`, `ETCD_BACKUP_WRITE_SECRET_KEY` |
+| Read and decrypt infrastructure state | `unfold-cluster/tofu-state` | `STATE_S3_ACCESS_KEY`, `STATE_S3_SECRET_KEY`, `STATE_PASSPHRASE` |
+| Preserve the cluster identity | `unfold-cluster/talos-secrets` | `bundle` |
+| Provision cloud infrastructure | `hetzner/unfold-tofu` | `HCLOUD_TOKEN` |
+| Restore the cloud controller and storage driver | `hetzner/unfold-cluster` | `HCLOUD_TOKEN_CLUSTER` |
+| Move the API address | `hetzner/unfold-vip` | `HCLOUD_TOKEN_VIP` |
+| Restore the autoscaler | `hetzner/unfold-autoscaler` | `HCLOUD_TOKEN_AUTOSCALER` |
 
-The owner copies the two missing values once, from a homelab-cluster checkout (the values go straight
-into the password manager, never into a file or a log):
+1. Transfer entries privately from the source to the encrypted store. Keep originals
+   intact. Avoid terminal output, clipboard history, screen sharing and plaintext exports.
+2. Verify each saved value against the original privately. Sync a second trusted device,
+   disconnect it from the network and check that the items remain readable after unlocking.
+   Record the check date and item references privately. Repeat after rotations.
+3. Prove an [isolated etcd restore](etcd-backup.md) with the read credentials and
+   the original age identity. An offline entry or successful upload alone does not prove recovery.
+   Follow the separate [OpenBao bootstrap](openbao-bootstrap.md) for the new vault keys.
 
-```sh
-bao kv get -field=master_key secret/unfold-cluster/disk-kms
-bao kv get -field=encryption-passphrase secret/unfold-main/hcloud-luks
-```
+Cross-check the [infrastructure inputs](../../.forgejo/workflows/infra.yml) and
+[restore inputs](../../.forgejo/workflows/etcd-backup-check.yml) before an operation.
+The table covers core recovery. An infrastructure apply also needs other inputs,
+including the identity provider and any enabled edge or bare-metal services.
 
 ## The homelab is down
 

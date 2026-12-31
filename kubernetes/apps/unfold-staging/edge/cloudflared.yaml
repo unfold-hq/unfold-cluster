@@ -127,7 +127,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: cloudflared
 spec:
-  description: The tunnel connector dials out to Cloudflare's tunnel edge on 7844 (QUIC over UDP, HTTP/2 over TCP as the fallback) and to api.cloudflare.com, by name through Cilium's DNS proxy. It forwards requests to the Unfold workbench on 4080 and webhook posts to ploegd on 8080, and to nothing else. Nothing reaches it.
+  description: The tunnel connector dials out to Cloudflare's tunnel edge on 7844 (QUIC over UDP, HTTP/2 over TCP as the fallback) and to api.cloudflare.com, by name through Cilium's DNS proxy. It forwards requests to the Unfold workbench on 4080, webhook posts to ploegd on 8080 and the social planner's requests to TryPost on 8000, and to nothing else. Nothing reaches it.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: cloudflared
@@ -180,4 +180,12 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: trypost
+            app.kubernetes.io/name: trypost
+      toPorts:
+        - ports:
+            - port: "8000"
               protocol: TCP

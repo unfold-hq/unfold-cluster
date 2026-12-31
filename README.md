@@ -14,6 +14,7 @@ This repository is public. Nothing secret is committed here, encrypted or not.
 | `kubernetes/platform/` | Platform components Flux owns: the Flux operator and instance, Cilium, Hetzner's cloud controller and CSI driver, network and admission policy, the etcd backup, the removal of the kube-proxy Talos installed first, the roles people sign in to, the `gvisor` and `kata` RuntimeClasses and their probes | Flux in the cluster |
 | `kubernetes/apps/unfold-staging/` | Unfold staging: Unfold and ploegd, their LiteLLM and databases, the agent workspaces under gVisor and the tunnel connector ([runbook](docs/runbooks/unfold-staging.md), ADR 0017) | Flux in the cluster |
 | `kubernetes/apps/unfold-production/` | Unfold production, written and tested but not deployed: nothing in `kubernetes/clusters/main` names it ([runbook](docs/runbooks/unfold-production.md), ADR 0019) | nobody yet |
+| `kubernetes/apps/trypost/` | The social media planner, TryPost, with its database ([runbook](docs/runbooks/social-planner.md)) | Flux in the cluster |
 | `access/` | The OIDC kubeconfig people use daily; no secret in it | people, with `mise.toml`'s kubectl, kubelogin and k9s |
 
 ## From nothing to GitOps

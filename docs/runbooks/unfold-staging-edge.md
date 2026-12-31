@@ -22,6 +22,7 @@ Cloudflare edge: TLS, then Access
 tunnel unfold-staging (remotely managed; the routes live in OpenTofu)
   │  ^/webhooks/  → http://ploeg.unfold-staging.svc.cluster.local:8080   ploegd checks each webhook's HMAC
   │  rest of host → http://unfold.unfold-staging.svc.cluster.local:4080  Unfold's own sign-in
+  │  social.unfoldhq.dev → http://trypost.trypost.svc.cluster.local:8000  the social planner, below
   │  anything else → 404
   ▼
 cloudflared in unfold-staging-edge, which dials out to Cloudflare; no port opens on any node
@@ -36,6 +37,11 @@ after which ploegd re-reads the tracker and never acts on the body).
 `infra/tests/unfold_staging_edge.tftest.hcl` pins the route order and the final 404, that only
 `/webhooks/` bypasses Access, that the service-token policy is Service Auth for that one token and
 nothing wider, that the record is proxied, and that nothing is declared unless the edge is enabled.
+
+The tunnel carries one more name, `social.unfoldhq.dev`, for the
+[social planner](social-planner.md#how-a-request-gets-in). Its route, record and Access applications
+are in [infra/social-planner-edge.tf](../../infra/social-planner-edge.tf); it uses this edge's
+identity provider and list of people.
 
 ## The certificate at the edge
 
@@ -74,10 +80,10 @@ which can reuse this client to federate the Webgrip staff.
 
 1. In the Google Cloud project that holds the Workspace's internal OAuth consent screen: APIs &
    Services → Credentials → Create credentials → OAuth client ID → Web application, named
-   `Unfold staging`, with two authorised redirect URIs:
+   `Unfold staging`, with three authorised redirect URIs:
    `https://<team name>.cloudflareaccess.com/cdn-cgi/access/callback` (the team name is under Zero
-   Trust → Settings) and `https://staging-app.unfoldhq.dev/api/auth/oidc/callback` (for Unfold's own
-   sign-in).
+   Trust → Settings), `https://staging-app.unfoldhq.dev/api/auth/oidc/callback` (for Unfold's own
+   sign-in) and `https://social.unfoldhq.dev/auth/google/callback` (for the social planner's).
 2. From a homelab-cluster checkout, store both values without echoing them:
    `just secret-set unfold-main/staging/google-oidc client-id` and
    `just secret-set unfold-main/staging/google-oidc client-secret`.

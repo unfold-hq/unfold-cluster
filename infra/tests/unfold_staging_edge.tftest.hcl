@@ -105,16 +105,17 @@ run "the_edge_is_off_unless_asked_for_so_the_rebuild_drill_never_takes_the_hostn
   }
 }
 
-run "the_tunnel_sends_webhooks_to_ploegd_everything_else_to_unfold_and_nothing_else_anywhere" {
+run "the_tunnel_sends_webhooks_to_ploegd_the_rest_of_staging_to_unfold_the_planner_to_trypost_and_nothing_else_anywhere" {
   command = plan
 
   assert {
     condition = jsonencode([for rule in cloudflare_zero_trust_tunnel_cloudflared_config.unfold_staging["unfold-staging"].config.ingress : [rule.hostname, rule.path, rule.service]]) == jsonencode([
       ["staging-app.unfoldhq.dev", "^/webhooks/", "http://ploeg.unfold-staging.svc.cluster.local:8080"],
       ["staging-app.unfoldhq.dev", null, "http://unfold.unfold-staging.svc.cluster.local:4080"],
+      ["social.unfoldhq.dev", null, "http://trypost.trypost.svc.cluster.local:8000"],
       [null, null, "http_status:404"],
     ])
-    error_message = "the ingress is exactly: /webhooks/ on the staging host to ploegd, the rest of the staging host to Unfold, and a 404 for any other request; the order matters, because cloudflared takes the first rule that matches"
+    error_message = "the ingress is exactly: /webhooks/ on the staging host to ploegd, the rest of the staging host to Unfold, the planner's host to TryPost, and a 404 for any other request; the order matters, because cloudflared takes the first rule that matches"
   }
 
   assert {

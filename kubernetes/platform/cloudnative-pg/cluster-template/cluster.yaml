@@ -26,10 +26,10 @@ spec:
       - hostssl all all all scram-sha-256
       - host all all all reject
   storage:
-    storageClass: hcloud-luks
+    storageClass: ${CNPG_STORAGE_CLASS:=hcloud-luks}
     size: ${CNPG_STORAGE_SIZE:=10Gi}
   walStorage:
-    storageClass: hcloud-luks
+    storageClass: ${CNPG_STORAGE_CLASS:=hcloud-luks}
     size: ${CNPG_WAL_SIZE:=10Gi}
   ephemeralVolumesSizeLimit:
     shm: 256Mi

@@ -138,10 +138,10 @@ spec:
                         - hostssl all all all scram-sha-256
                         - host all all all reject
                     storage:
-                      storageClass: hcloud-luks-drill
+                      storageClass: ${CNPG_DRILL_STORAGE_CLASS:=hcloud-luks-drill}
                       size: ${CNPG_STORAGE_SIZE:=10Gi}
                     walStorage:
-                      storageClass: hcloud-luks-drill
+                      storageClass: ${CNPG_DRILL_STORAGE_CLASS:=hcloud-luks-drill}
                       size: ${CNPG_WAL_SIZE:=10Gi}
                     ephemeralVolumesSizeLimit:
                       shm: 256Mi

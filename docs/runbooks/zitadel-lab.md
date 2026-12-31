@@ -1,7 +1,7 @@
 # Try ZITADEL on the Unfold cluster
 
 Use signed, reviewed [GitHub changes](https://github.com/unfold-hq/unfold-cluster/pulls) for each phase.
-Keep staging on Authentik. Only the namespace is enabled. The store, database, secrets
+Keep staging on Authentik. Only the namespace is enabled. The store, storage, database, secrets
 and application are separate suspended Flux units.
 No public DNS, tunnel, Unfold client or customer access is created.
 
@@ -20,7 +20,7 @@ admin token or permission to write bootstrap credentials. Keep rendered files pr
 ## Bring up one layer at a time
 
 1. Follow [the isolated store procedure](zitadel-lab-store.md) first. Leave the other
-   three units suspended. Verify the store, its CA and denied stable access. Use dedicated backup reader and writer credentials
+   four units suspended. Verify the store, its CA and denied stable access. Use dedicated backup reader and writer credentials
    scoped to the lab backup prefix, stored at `identity/lab/zitadel/backup-reader` and
    `identity/lab/zitadel/backup-writer`. Confirm the substitution values in ks.yaml.
    Verify the namespace has lost the old store label after Flux reconciliation.
@@ -31,7 +31,7 @@ admin token or permission to write bootstrap credentials. Keep rendered files pr
    LastName, Email.Address, a strong unique Password and PasswordChangeRequired set to true.
    Use an independent recovery identity. Back up the master key separately.
 3. Stop while the database or its restore drill uses a homelab-backed volume key.
-   Confirm independent encrypted storage and recovery first. Then set suspend to false
+   Complete [independent encrypted storage](zitadel-lab-storage.md) first. Then set suspend to false
    for zitadel-lab-secrets and zitadel-lab-db in the lab ks.yaml.
    Review and merge. Verify all ExternalSecrets, the login signing certificate, both
    database instances, a backup and an isolated restore before continuing.

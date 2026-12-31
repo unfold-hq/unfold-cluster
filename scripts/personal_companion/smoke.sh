@@ -24,6 +24,15 @@ for pass in 1 2; do
       })
       socket.once("connect", () => {
         socket.destroy()
+        const client = new WebSocket("ws://127.0.0.1:6770")
+        const timeout = setTimeout(() => process.exit(1), 5000)
+        client.onopen = () => client.send(JSON.stringify({id:"unpaired",method:"project.list"}))
+        client.onmessage = () => process.exit(1)
+        client.onerror = () => process.exit(1)
+        client.onclose = event => {
+          clearTimeout(timeout)
+          if (event.code !== 4001) process.exit(1)
+        }
         const identity = require("node:crypto").createHash("sha256").update(fs.readFileSync(".unfold/host-installation.json")).digest("hex")
         if (process.argv[1] === "1") fs.writeFileSync("installation.snapshot", identity, {flag:"wx"})
         else if (fs.readFileSync("installation.snapshot","utf8") !== identity) process.exit(1)

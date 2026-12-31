@@ -35,7 +35,7 @@ mise exec -- docker build --platform linux/amd64 --network=none -f scripts/perso
 mise exec -- sh scripts/personal_companion/smoke.sh
 ```
 
-The smoke test replaces the container with a second one on the same disposable volume. It checks TCP readiness, clean shutdown, host identity and project contents. It publishes no port and removes the volume on exit. Remove the temporary build directory after inspection.
+The smoke test replaces the container with a second one on the same disposable volume. It checks TCP readiness, rejection of a project request without a handshake, clean shutdown, host identity and project contents. It publishes no port and removes the volume on exit. Remove the temporary build directory after inspection.
 
 When updating the release, check the Debian asset digest against GitHub and update the server version together. Its suffix is the first 12 hex digits of SHA-256 over the concatenated files in [client artifact order](https://github.com/unfold-hq/unfold-client/blob/v0.1.0-alpha.8/src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts), including the mobile assets followed by the packaged browser. The image build verifies Node against the release marker.
 

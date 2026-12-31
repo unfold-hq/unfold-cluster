@@ -1,0 +1,75 @@
+# Try ZITADEL on the Unfold cluster
+
+Use the signed Forgejo review path for each phase. Keep staging on Authentik.
+The first merge reconciles only the namespace and registers three suspended Flux units.
+No public DNS, tunnel, Unfold client or customer access is created.
+
+## Preflight
+
+Run `mise exec -- uv run --with pyyaml python scripts/check_zitadel_lab.py`.
+Use the cluster context unfold-oidc. Check the Flux source revision, cert-manager,
+external-secrets-stores and plugin-barman-cloud readiness. Confirm capacity for two
+database instances, the existing backup template and two replicas of each service.
+Review the chart's init and setup hooks and confirm there is no machine owner, generated
+admin token or permission to write bootstrap credentials. Keep rendered files private.
+
+## Bring up one layer at a time
+
+1. After namespace reconciliation, verify that the lab can read only the required secret
+   paths under the cluster's OpenBao policy. Ensure the shared CNPG backup credentials
+   are approved for this lab. Do not copy production keys.
+2. Use the existing hidden-input workflow to seed `unfold-main/zitadel-lab/identity`.
+   Set masterkey to exactly 32 random ASCII bytes, login-cookie to an independent
+   random value of at least 32 characters without commas, and first-owner-config to
+   the YAML configuration of FirstInstance.Org.Human. Include UserName, FirstName,
+   LastName, Email.Address, a strong unique Password and PasswordChangeRequired set to true.
+   Use an independent recovery identity. Back up the master key separately.
+3. Set suspend to false for zitadel-lab-secrets and zitadel-lab-db in the lab ks.yaml.
+   Review and merge. Verify all ExternalSecrets, the login signing certificate, both
+   database instances, a backup and an isolated restore before continuing.
+4. Enable zitadel-lab in ks.yaml by the same route. Verify Flux revision, image
+   digests, init, setup, both Deployments and service names against the render.
+   Stop on a mismatch. Keep the existing identity provider available.
+
+## Connect from a single workstation
+
+Use an isolated test browser profile. Map auth-lab.unfoldhq.dev to 127.0.0.1
+on this workstation only. Use three terminals in the worktree.
+
+```sh
+mise exec -- kubectl --context unfold-oidc -n zitadel-lab port-forward --address 127.0.0.1 svc/zitadel 18080:8080
+mise exec -- kubectl --context unfold-oidc -n zitadel-lab port-forward --address 127.0.0.1 svc/zitadel-login 13000:3000
+mise exec -- caddy run --config docs/runbooks/zitadel-lab.Caddyfile --adapter caddyfile
+```
+
+Caddy does not install its local CA. Trust the verified local Caddy root only in the
+test profile. Do not bypass certificate warnings. Check the discovery document at
+`https://auth-lab.unfoldhq.dev:8443/.well-known/openid-configuration` for exactly
+`https://auth-lab.unfoldhq.dev:8443` as issuer. Open /ui/console, change the bootstrap
+password, register a passkey, test a second recovery identity, then remove the
+first-owner-config reference and bootstrap ExternalSecret through review and retire
+the stored bootstrap material. Keep the master key.
+
+## Google pilot
+
+Create an isolated lab organisation and enable Google only there. Use a dedicated
+Google web OAuth client in testing mode with one approved test account. Copy the
+exact redirect URI from the ZITADEL console, including the port. Store client
+credentials privately. Keep automatic linking by email and public registration off.
+Link the pre-created test user through an authenticated flow. Test sign-in with
+the organisation scope urn:zitadel:iam:org:id:{id} and verify an unrelated user
+cannot gain membership. Check Cilium denies if provider discovery or token exchange
+fails. Only the API has the Google HTTPS allowance.
+
+This loopback issuer is for browser testing. Unfold pods cannot use a workstation
+loopback address. Before integrating a separate Unfold lab client, provision a
+cluster-reachable TLS edge, verify issuer and callback URLs and retest federation.
+Do not repoint the staging client. Exercise revocation and tenant isolation with
+two test organisations before onboarding real users.
+
+## Stop
+
+Stop the forwards and Caddy, remove the local host mapping and discard the test
+profile. Revoke the Google test client if retiring the lab. Suspending reconciliation
+does not stop running workloads. Preserve the namespace, database, backups and keys
+until an explicit teardown review.

@@ -1,0 +1,191 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: zitadel
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  interval: 30m
+  timeout: 12m
+  chart:
+    spec:
+      chart: zitadel
+      version: 10.5.0
+      sourceRef:
+        kind: HelmRepository
+        name: zitadel
+  install:
+    remediation:
+      retries: 2
+  upgrade:
+    remediation:
+      retries: 2
+      remediateLastFailure: true
+  values:
+    nodeSelector:
+      node.webgrip.io/pool: unfold
+    tolerations:
+    - key: node.webgrip.io/pool
+      operator: Equal
+      value: unfold
+      effect: NoSchedule
+    replicaCount: 2
+    pdb:
+      enabled: true
+      minAvailable: 1
+    topologySpreadConstraints:
+    - topologyKey: kubernetes.io/hostname
+      maxSkew: 1
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          identity.unfoldhq.dev/part: api
+    ingress:
+      enabled: false
+    image:
+      repository: ghcr.io/zitadel/zitadel
+      tag: v4.23.2@sha256:4faf6b9c782592d2292f608baa730b9f93d24bba0104d0eb77475e7f6be95323
+    fullnameOverride: zitadel
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+        ephemeral-storage: 256Mi
+    podAdditionalLabels:
+      cnpg.webgrip.io/client: zitadel-lab-db
+      identity.unfoldhq.dev/part: api
+    securityContext:
+      runAsNonRoot: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    zitadel:
+      masterkeySecretName: zitadel-master
+      dbSslCaCrtSecret: zitadel-lab-db-ca
+      configSecretName: zitadel-first-owner
+      configSecretKey: config-yaml
+      configmapConfig:
+        ExternalDomain: auth-lab.unfoldhq.dev
+        ExternalPort: 8443
+        ExternalSecure: true
+        TLS:
+          Enabled: false
+        Database:
+          Postgres:
+            Host: zitadel-lab-db-rw.zitadel-lab.svc.cluster.local
+            Port: 5432
+            Database: zitadel
+            User:
+              Username: zitadel
+              SSL:
+                Mode: verify-full
+        DefaultInstance:
+          OIDCSettings:
+            AccessTokenLifetime: 5m
+          LoginPolicy:
+            AllowRegister: false
+          Restrictions:
+            DisallowPublicOrgRegistration: true
+          Features:
+            LoginV2:
+              Required: true
+              BaseURI: https://auth-lab.unfoldhq.dev:8443/ui/v2/login
+        FirstInstance:
+          InstanceName: Unfold Lab
+          Org:
+            Name: Unfold Lab
+            Machine: null
+        OIDC:
+          DefaultLoginURLV2: https://auth-lab.unfoldhq.dev:8443/ui/v2/login/login?authRequest=
+          DefaultLogoutURLV2: https://auth-lab.unfoldhq.dev:8443/ui/v2/login/logout?post_logout_redirect=
+    env:
+    - name: ZITADEL_DATABASE_POSTGRES_USER_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: zitadel-lab-db-app
+          key: password
+    postgresql:
+      enabled: false
+    initJob:
+      enabled: true
+      podAdditionalLabels:
+        cnpg.webgrip.io/client: zitadel-lab-db
+        identity.unfoldhq.dev/part: setup
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+          ephemeral-storage: 256Mi
+      command: zitadel
+    setupJob:
+      enabled: true
+      podAdditionalLabels:
+        cnpg.webgrip.io/client: zitadel-lab-db
+        identity.unfoldhq.dev/part: setup
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+          ephemeral-storage: 256Mi
+    cleanupJob:
+      enabled: false
+    tools:
+      wait4x:
+        image:
+          tag: 3.6@sha256:bec7ac18547781d854562c3729d3195c3880116d6758c49fdf4573ad58805f14
+        resources:
+          requests:
+            cpu: 10m
+            memory: 24Mi
+          limits:
+            memory: 96Mi
+            ephemeral-storage: 256Mi
+    login:
+      fullnameOverride: zitadel-login
+      nodeSelector:
+        node.webgrip.io/pool: unfold
+      tolerations:
+      - key: node.webgrip.io/pool
+        operator: Equal
+        value: unfold
+        effect: NoSchedule
+      replicaCount: 2
+      pdb:
+        enabled: true
+        minAvailable: 1
+      topologySpreadConstraints:
+      - topologyKey: kubernetes.io/hostname
+        maxSkew: 1
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            identity.unfoldhq.dev/part: login
+      ingress:
+        enabled: false
+      image:
+        repository: ghcr.io/zitadel/zitadel-login
+        tag: v4.23.2@sha256:a1fb209813750e6ca03b04d204c90c854d9b41ad3faa9951895ad9dc493873bf
+      loginServiceKeySecretName: zitadel-login-signer
+      sessionCookieSecretName: zitadel-cookie
+      podAdditionalLabels:
+        identity.unfoldhq.dev/part: login
+      resources:
+        requests:
+          cpu: 100m
+          memory: 192Mi
+        limits:
+          memory: 768Mi
+          ephemeral-storage: 256Mi

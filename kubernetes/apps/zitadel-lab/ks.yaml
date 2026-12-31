@@ -1,0 +1,87 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: zitadel-lab-namespace
+  namespace: flux-system
+spec:
+  suspend: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 15m
+  path: ./kubernetes/apps/zitadel-lab/namespace
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: zitadel-lab-db
+  namespace: flux-system
+spec:
+  suspend: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 15m
+  path: ./kubernetes/apps/zitadel-lab/db
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substitute:
+      CNPG_CLUSTER: zitadel-lab-db
+      CNPG_NAMESPACE: zitadel-lab
+      CNPG_DATABASE: zitadel
+      CNPG_OWNER: zitadel
+      CNPG_INSTANCES: '2'
+      CNPG_ENABLE_PDB: 'true'
+  dependsOn:
+  - name: zitadel-lab-namespace
+  - name: external-secrets-stores
+  - name: plugin-barman-cloud
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: zitadel-lab-secrets
+  namespace: flux-system
+spec:
+  suspend: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 15m
+  path: ./kubernetes/apps/zitadel-lab/secrets
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+  - name: zitadel-lab-namespace
+  - name: external-secrets-stores
+  - name: cert-manager
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: zitadel-lab
+  namespace: flux-system
+spec:
+  suspend: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 15m
+  path: ./kubernetes/apps/zitadel-lab/app
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+  - name: zitadel-lab-db
+  - name: zitadel-lab-secrets

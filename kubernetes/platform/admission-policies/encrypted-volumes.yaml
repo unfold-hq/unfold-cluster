@@ -23,11 +23,13 @@ spec:
   validations:
     - expression: >-
         variables.storageClass == 'hcloud-luks'
+        || (variables.storageClass == 'openbao-luks' && variables.claim == 'openbao/openbao-data')
         || (variables.storageClass == 'hcloud-luks-drill' && variables.restoreDrillCluster)
         || (variables.claim in variables.unencryptedClaimGrants
           && variables.unencryptedClaimGrants[variables.claim] == variables.storageClass)
       messageExpression: >-
         'PersistentVolumeClaims use the LUKS-encrypted StorageClass hcloud-luks; hcloud-luks-drill, which deletes its volume, is only for a CloudNativePG cluster named *-drill. '
+        + 'openbao-luks is reserved for openbao/openbao-data. '
         + variables.claim + ' asks for ' + (variables.storageClass == '' ? 'no StorageClass' : variables.storageClass)
       reason: Forbidden
 ---

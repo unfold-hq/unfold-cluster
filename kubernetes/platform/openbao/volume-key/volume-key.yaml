@@ -1,0 +1,38 @@
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: openbao-volume-key
+spec:
+  length: 64
+  digits: 16
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: openbao-volume-key
+  annotations:
+    wellhead.dev/origin: minted
+    wellhead.dev/how: Generated for a new empty volume only. Escrow the original and remove the generator before the first mount.
+    wellhead.dev/docs: https://github.com/unfold-hq/unfold-cluster/blob/main/docs/runbooks/openbao-bootstrap.md
+    wellhead.dev/rotate-on-compromise: "false"
+spec:
+  refreshPolicy: CreatedOnce
+  refreshInterval: "0"
+  target:
+    name: openbao-volume-key
+    creationPolicy: Orphan
+    deletionPolicy: Retain
+    immutable: true
+    template:
+      engineVersion: v2
+      data:
+        encryption-passphrase: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: openbao-volume-key

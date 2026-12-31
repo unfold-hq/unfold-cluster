@@ -2,6 +2,31 @@
 
 The CronJob `etcd-backup/etcd-backup` takes a snapshot of etcd every six hours through the Talos API, compresses it with zstd, encrypts it with age and writes it to the bucket `unfold-cluster-etcd` on garage-fsn1. The workflow `etcd-backup-check` restores the newest snapshot every day at 07:40 UTC.
 
+## Separate the backup destination from the state backend
+
+The [backup target](../../scripts/etcd-backup-target.sh) supplies the restore check and lifecycle
+step. The [writer](../../kubernetes/platform/etcd-backup/cronjob.yaml) and its
+[egress policy](../../kubernetes/platform/etcd-backup/networkpolicy.yaml) must match it.
+The [target check](../../scripts/test-etcd-backup-target.sh) renders the manifests and runs
+both workflow steps with stubbed commands and an empty environment. It needs no credentials.
+Run it with `MISE_ENV=ci mise exec -- ./scripts/test-etcd-backup-target.sh`.
+
+The current target still shares the Garage host with OpenTofu. Changing `STATE_ENDPOINT`
+or `STATE_REGION` now affects only the state backend. The operating workflows still run on
+Forgejo. A GitHub merge cannot switch the live restore check or lifecycle job by itself.
+
+For a new endpoint, provision a dedicated bucket that supports path-style HTTPS and test its
+write and read roles independently. Preserve the existing age key. Restore an encrypted test
+snapshot before moving scheduled writes. Confirm expiry, free space and the check's
+`QUOTA_MIB` assumption with the provider. The lifecycle step replaces the bucket policy for
+object expiry, so never point it at a shared bucket or a provider-managed retention policy.
+
+Move the writer, both egress hostnames, the backup target and credentials together during
+a reviewed window. Hold infrastructure applies until both workflow steps use the same
+destination as the running writer. Check a fresh upload and isolated restore before retiring
+the previous target or its keys. To roll back, restore the previous destination and credentials
+together. Leave both copies intact.
+
 ## What tells you it stopped
 
 | Signal | Says |
@@ -20,7 +45,11 @@ A failed run leaves its pods behind, because the Job uses `restartPolicy: Never`
 
 ## The server's disk is full
 
-The log ends with `LMDB: No space left on device`. garage-fsn1 keeps every bucket and Garage's own database on one disk, so nothing can be stored there any more, whatever the quotas say. This stopped the backups on 2026-12-21. Only the server's owner can make room: [emergency relief](https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/docs/techdocs/docs/runbooks/garage-offsite.md#emergency-relief) in the homelab's runbook.
+Check the storage host's free bytes as well as bucket usage. A proxy can return HTTP 502
+while Garage has no S3 listener, even when the service manager reports it running. A listing
+with room under the bucket quota does not prove that the host can store another snapshot.
+Check the listener and recent errors before retrying. One possible error is
+`LMDB: No space left on device`. garage-fsn1 keeps every bucket and Garage's own database on one disk, so nothing can be stored there any more, whatever the quotas say. This stopped the backups on 2026-12-21. Only the server's owner can make room: [emergency relief](https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/docs/techdocs/docs/runbooks/garage-offsite.md#emergency-relief) in the homelab's runbook.
 
 Do not run an `infra` apply until a backup succeeds again. OpenTofu keeps its state on the same disk, so an apply can change servers and then fail to record it.
 

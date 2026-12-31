@@ -1,0 +1,26 @@
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: zitadel-lab
+  namespace: zitadel-lab
+spec:
+  provider:
+    vault:
+      server: https://openbao.openbao.svc.cluster.local:8200
+      path: secret
+      version: v2
+      caProvider:
+        type: ConfigMap
+        name: openbao-ca
+        key: ca.crt
+      auth:
+        jwt:
+          path: jwt-zitadel-lab
+          role: zitadel-lab
+          kubernetesServiceAccountToken:
+            serviceAccountRef:
+              name: zitadel-lab-reader
+              audiences: [openbao-zitadel-lab]
+            audiences: []
+            expirationSeconds: 600

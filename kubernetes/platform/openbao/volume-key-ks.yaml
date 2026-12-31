@@ -1,0 +1,25 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: openbao-volume-key
+  namespace: flux-system
+spec:
+  suspend: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m
+  path: ./kubernetes/platform/openbao/volume-key
+  prune: true
+  deletionPolicy: Delete
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: openbao-bootstrap
+    - name: external-secrets
+  wait: false
+  healthChecks:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: openbao-volume-key
+      namespace: openbao

@@ -18,16 +18,31 @@ spec:
       expression: request.namespace + '/' + object.metadata.name
     - name: unencryptedClaimGrants
       expression: "{'zot/zot-data': 'hcloud-volumes'}"
-    - name: restoreDrillCluster
-      expression: object.metadata.?labels[?'cnpg.io/cluster'].orValue('').endsWith('-drill')
+    - name: cnpgCluster
+      expression: object.metadata.?labels[?'cnpg.io/cluster'].orValue('')
+    - name: labData
+      expression: >-
+        variables.cnpgCluster == 'zitadel-lab-db'
+        && object.metadata.name.matches('^zitadel-lab-db-[1-9][0-9]*(-wal)?$')
+        && variables.storageClass == 'zitadel-lab-luks'
+    - name: labDrill
+      expression: >-
+        variables.cnpgCluster == 'zitadel-lab-db-drill'
+        && object.metadata.name.matches('^zitadel-lab-db-drill-[1-9][0-9]*(-wal)?$')
+        && variables.storageClass == 'zitadel-lab-luks-drill'
   validations:
     - expression: >-
-        variables.storageClass == 'hcloud-luks'
-        || (variables.storageClass == 'hcloud-luks-drill' && variables.restoreDrillCluster)
+        request.namespace == 'zitadel-lab'
+        ? (variables.labData || variables.labDrill)
+        : variables.storageClass == 'hcloud-luks'
+        || (variables.storageClass == 'openbao-luks' && variables.claim == 'openbao/openbao-data')
+        || (variables.storageClass == 'hcloud-luks-drill' && variables.cnpgCluster.endsWith('-drill'))
         || (variables.claim in variables.unencryptedClaimGrants
           && variables.unencryptedClaimGrants[variables.claim] == variables.storageClass)
       messageExpression: >-
         'PersistentVolumeClaims use the LUKS-encrypted StorageClass hcloud-luks; hcloud-luks-drill, which deletes its volume, is only for a CloudNativePG cluster named *-drill. '
+        + 'openbao-luks is reserved for openbao/openbao-data. '
+        + 'zitadel-lab requires zitadel-lab-luks for database claims and zitadel-lab-luks-drill for restore claims. '
         + variables.claim + ' asks for ' + (variables.storageClass == '' ? 'no StorageClass' : variables.storageClass)
       reason: Forbidden
 ---

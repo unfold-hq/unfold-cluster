@@ -1,0 +1,13 @@
+{
+  "role_type": "jwt",
+  "user_claim": "sub",
+  "bound_audiences": ["openbao-zitadel-lab"],
+  "bound_subject": "system:serviceaccount:zitadel-lab:zitadel-lab-reader",
+  "token_policies": ["zitadel-lab"],
+  "token_no_default_policy": true,
+  "token_ttl": "5m",
+  "token_explicit_max_ttl": "5m",
+  "clock_skew_leeway": -1,
+  "expiration_leeway": -1,
+  "not_before_leeway": -1
+}

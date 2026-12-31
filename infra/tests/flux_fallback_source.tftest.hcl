@@ -73,43 +73,31 @@ variables {
   admin_cidrs          = ["203.0.113.7/32"]
 }
 
-run "the_forgejo_fallback_source_is_warm_verified_and_applies_nothing_by_itself" {
+run "flux_accepts_only_the_canonical_github_source_and_reviewed_signers" {
   command = plan
 
   assert {
-    condition     = local.flux_git_repository.spec.url == "https://github.com/unfold-hq/unfold-cluster.git"
-    error_message = "the canonical source must belong to unfold-hq, including the source seeded in a rebuild"
-  }
-
-  assert {
-    condition     = contains(yamldecode(file("${path.module}/../kubernetes/clusters/main/kustomization.yaml")).resources, "../../platform/flux-fallback-source")
-    error_message = "Flux must apply kubernetes/platform/flux-fallback-source, or the fallback source is never fetched and nobody knows whether it works until GitHub is down"
-  }
-
-  assert {
-    condition     = try(yamldecode(file("${path.module}/../kubernetes/platform/flux-fallback-source/gitrepository.yaml")).spec.verify, null) == yamldecode(file("${path.module}/../kubernetes/clusters/main/flux-system/gitrepository.yaml")).spec.verify
-    error_message = "the fallback source must check the newest commit against the same trusted signers as flux-system; a fallback without the check would deploy whatever reaches Forgejo's main"
-  }
-
-  assert {
     condition = alltrue([
-      try(yamldecode(file("${path.module}/../kubernetes/platform/flux-fallback-source/gitrepository.yaml")).spec.ref, null) == yamldecode(file("${path.module}/../kubernetes/clusters/main/flux-system/gitrepository.yaml")).spec.ref,
-      yamldecode(file("${path.module}/../kubernetes/platform/flux-fallback-source/gitrepository.yaml")).spec.url == "https://forgejo.webgrip.dev/webgrip/unfold-cluster.git",
-      yamldecode(file("${path.module}/../kubernetes/platform/flux-fallback-source/kustomization.yaml")).namespace == "flux-system",
+      local.flux_git_repository.spec.url == "https://github.com/unfold-hq/unfold-cluster.git",
+      local.flux_git_repository.spec.ref.branch == "main",
+      local.flux_git_repository.spec.verify.mode == "HEAD",
+      local.flux_git_repository.spec.verify.secretRef.name == "trusted-signers",
+      toset(keys(local.trusted_signers)) == toset(["github.asc", "ryan.sshpub"]),
     ])
-    error_message = "the fallback source must read this repository's main branch on Forgejo, in flux-system where the trusted-signers Secret is"
+    error_message = "The cluster and the bootstrap seed require a verified GitHub main and exactly the GitHub and owner signers."
   }
 
   assert {
     condition = alltrue([
       for f in fileset("${path.module}/../kubernetes", "**/*.yaml") :
-      f == "platform/flux-fallback-source/gitrepository.yaml" || !strcontains(file("${path.module}/../kubernetes/${f}"), "unfold-cluster-forgejo")
+      !strcontains(file("${path.module}/../kubernetes/${f}"), "unfold-cluster-forgejo")
+      && !strcontains(file("${path.module}/../kubernetes/${f}"), "platform/flux-fallback-source")
     ])
-    error_message = "nothing may reference the fallback source: a Kustomization on it would apply Forgejo's tree beside GitHub's, and switching to it is a break-glass step (docs/runbooks/break-glass.md), not a merge"
+    error_message = "The retired repository must have no active source, reference or bootstrap entry."
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/../kubernetes/platform/network-policy/flux-system-egress.yaml"), "        - matchName: forgejo.webgrip.dev\n")
-    error_message = "source-controller-egress must name forgejo.webgrip.dev, or the fallback source cannot be fetched once flux-system's egress is enforced"
+    condition     = !strcontains(file("${path.module}/../kubernetes/platform/network-policy/flux-system-egress.yaml"), "forgejo.webgrip.dev")
+    error_message = "Flux no longer needs the former source host in its egress policy."
   }
 }

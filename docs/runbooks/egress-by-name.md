@@ -152,7 +152,7 @@ Symptoms: the `flux-system` GitRepository or a HelmRepository stops reconciling 
 
 A fix merged to `main` cannot arrive while source-controller cannot reach GitHub, so it needs one hand step by the owner, with the admin kubeconfig:
 
-1. Merge the fix (or the revert of the change that broke it) in Forgejo, so `main` already holds the corrected policy when Flux recovers.
+1. Merge the fix (or the revert of the change that broke it) in GitHub, so `main` already holds the corrected policy when Flux recovers.
 2. Remove the default deny Flux is stuck behind, for the controller that is blocked (source-controller for fetches, kustomize-controller or helm-controller for applies):
 
    ```sh

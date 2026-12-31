@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
-import { androidGateway } from './android-gateway.mjs'
+import { androidGateway } from '../kubernetes/apps/unfold-staging/edge/android/android-gateway.mjs'
 
 test('Android approval, project access and revocation through the local Unfold fixture', {
   skip: !process.env.UNFOLD_SOURCE

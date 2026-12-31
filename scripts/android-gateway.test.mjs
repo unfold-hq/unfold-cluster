@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
-import { androidGateway } from './android-gateway.mjs'
+import { androidGateway } from '../kubernetes/apps/unfold-staging/edge/android/android-gateway.mjs'
 
 async function local(t, server) {
   server.listen(0, '127.0.0.1')
@@ -52,4 +52,22 @@ test('redirects never carry the authorization to a different address', async t =
   const reply = await fetch(base + '/android/v1/api/client-projects', { headers: { authorization: 'Bearer vle_' + 'a'.repeat(43) } })
   assert.equal(reply.status, 502)
   assert.equal(reached, false)
+})
+
+test('ticket starts have their own limit and cannot exhaust normal polling capacity', async t => {
+  const upstream = await local(t, createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end('{}')
+  }))
+  const base = await local(t, androidGateway(upstream)) + '/android/v1/api'
+  for (let i = 0; i < 7; ++i) {
+    const started = await fetch(base + '/auth/editor', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client: 'android' })
+    })
+    assert.equal(started.status, i < 6 ? 200 : 429)
+  }
+  const poll = await fetch(base + '/auth/editor/abcdefghijkl', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret: 'a'.repeat(43) })
+  })
+  assert.equal(poll.status, 200)
 })

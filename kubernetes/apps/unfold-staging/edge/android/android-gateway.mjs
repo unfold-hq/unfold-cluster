@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { createServer } from 'node:http'
 
 const prefix = '/android/v1'
@@ -22,7 +23,25 @@ function permitted(path, body) {
   return body.action === 'steer' && only(...target, 'epoch', 'operation', 'text')
 }
 
-async function relay(req, res, upstream) {
+const staging = 'http://unfold.unfold-staging.svc.cluster.local:4080'
+
+function admission() {
+  const entries = new Map()
+  return (source, login) => {
+    const now = Date.now()
+    const ip = isIP(source) ? source : 'unknown'
+    if (entries.size >= 4096) {
+      for (const [key, state] of entries) if (now >= state.until) entries.delete(key)
+      if (!entries.has(ip) && entries.size >= 4096) return false
+    }
+    const current = entries.get(ip)
+    const bucket = current && now < current.until ? current : { until: now + 60000, starts: 0, requests: 0 }
+    entries.set(ip, bucket)
+    return ++bucket.requests <= 120 && (!login || ++bucket.starts <= 6)
+  }
+}
+
+async function relay(req, res, upstream, admit) {
   const end = (status, data = {}) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
     res.end(JSON.stringify(data))
@@ -30,6 +49,8 @@ async function relay(req, res, upstream) {
   const { headers, method, url } = req
   if (!url.startsWith(prefix + '/api/')) return end(404)
   const path = url.slice(prefix.length)
+  const source = upstream === staging ? headers['cf-connecting-ip'] : req.socket.remoteAddress
+  if (!admit(source, path === '/api/auth/editor')) return end(429)
   const login = path === '/api/auth/editor' || collect.test(path)
   const read = path === '/api/client-projects' || detail.test(path)
   if (!(read || login || changes.has(path))) return end(404)
@@ -72,11 +93,12 @@ async function relay(req, res, upstream) {
 
 export function androidGateway(upstream) {
   const origin = new URL(upstream)
-  if (origin.origin !== upstream || origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1') {
+  const admit = admission()
+  if (upstream !== staging && (origin.origin !== upstream || origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1')) {
     throw new Error('Expected the loopback origin of the Unfold server')
   }
   return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, (req, res) => {
-    relay(req, res, upstream).catch(() => {
+    relay(req, res, upstream, admit).catch(() => {
       if (!res.headersSent) res.writeHead(502, { 'cache-control': 'no-store' })
       res.end()
     })
@@ -84,5 +106,6 @@ export function androidGateway(upstream) {
 }
 
 if (import.meta.main) {
-  androidGateway(process.argv[2]).listen(8787, '127.0.0.1')
+  if (process.argv[2] === '--staging') androidGateway(staging).listen(8787, '0.0.0.0')
+  else androidGateway(process.argv[2]).listen(8787, '127.0.0.1')
 }

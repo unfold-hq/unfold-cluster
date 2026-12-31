@@ -20,6 +20,8 @@ jobs:
         version: 2026.11.12
         mise_env: ci
         cache: false
+    - name: Match the controller egress to the vault listener
+      run: mise exec -- uv run --with pyyaml python scripts/check_vault_route.py
     - name: Check recovery against offline disk and controller fixtures
       run: mise exec -- uv run python scripts/test_openbao_recovery.py
     - run: mise exec -- uv run --with pyyaml python scripts/check_openbao.py

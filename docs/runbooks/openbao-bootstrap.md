@@ -63,8 +63,7 @@ Plan CA rotation, server certificate reload and recovery before onboarding consu
 
 The network policy admits ESO to 8200 and local Raft peers to 8201. Outbound traffic is denied.
 This deliberately provides no API/JWKS, backup, public listener or unrestricted admin ingress.
-Add each required flow with the auth/bootstrap/snapshot change that needs it. ESO also needs its
-own matching egress change. A port-forward or read-only health probe is not a consumer sync test.
+Add each required flow with the auth/bootstrap/snapshot change that needs it. The [controller route](external-secrets.md#the-independent-vault) permits only the vault listener. A port-forward or read-only health probe is not a consumer sync test.
 
 ## Initialise and hand over
 

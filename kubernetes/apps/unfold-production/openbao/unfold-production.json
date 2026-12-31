@@ -1,0 +1,13 @@
+{
+  "role_type": "jwt",
+  "user_claim": "sub",
+  "bound_audiences": ["openbao-unfold-production"],
+  "bound_subject": "system:serviceaccount:unfold-production:unfold-production-reader",
+  "token_policies": ["unfold-production"],
+  "token_no_default_policy": true,
+  "token_ttl": "5m",
+  "token_explicit_max_ttl": "5m",
+  "clock_skew_leeway": -1,
+  "expiration_leeway": -1,
+  "not_before_leeway": -1
+}

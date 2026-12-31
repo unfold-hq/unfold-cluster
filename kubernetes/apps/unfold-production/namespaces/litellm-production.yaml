@@ -1,0 +1,58 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: litellm-production-reader
+  namespace: litellm-production
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: litellm-production-token
+  namespace: litellm-production
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["litellm-production-reader"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: litellm-production-token
+  namespace: litellm-production
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: litellm-production-token
+subjects:
+  - kind: ServiceAccount
+    name: external-secrets
+    namespace: external-secrets
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: litellm-production-vault
+  namespace: litellm-production
+spec:
+  provider:
+    vault:
+      server: https://openbao.openbao.svc.cluster.local:8200
+      path: secret
+      version: v2
+      caProvider:
+        type: ConfigMap
+        name: openbao-ca
+        key: ca.crt
+      auth:
+        jwt:
+          path: jwt-litellm-production
+          role: litellm-production
+          kubernetesServiceAccountToken:
+            serviceAccountRef:
+              name: litellm-production-reader
+              audiences: [openbao-litellm-production]
+            audiences: []
+            expirationSeconds: 600

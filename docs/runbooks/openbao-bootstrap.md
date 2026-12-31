@@ -95,6 +95,26 @@ the namespace and certificates first. For an existing volume, restore a reviewed
 to the recorded provider volume and verify its identity before allowing a consumer. Never let a
 new claim dynamically provision a replacement during this procedure.
 
+### Check the retained volume before mounting
+
+Suspend the storage and server Flux units and the HelmRelease by reviewed change. Remove the
+key unit completely. Once the static claim is bound, the owner checks the Kubernetes context
+independently and runs [the read-only check](../../scripts/check_openbao_recovery.py) with
+the original numeric volume ID from the offline record. Never derive the expected ID from
+the cluster being checked.
+
+```sh
+mise exec -- uv run python scripts/check_openbao_recovery.py --context "$RECOVERY_CONTEXT" --volume-id "$RECORDED_VOLUME_ID"
+```
+
+The check needs list access to Flux Kustomizations, HelmReleases, StatefulSets, Pods, ExternalSecrets,
+Password generators, PVCs, PVs and VolumeAttachments. It makes no writes and never requests Secrets.
+It rejects an active controller, a remaining generator, a pod, a stale claim UID, a different
+provider disk or CSI credential reference, a terminating binding or an attachment. Missing
+permissions stop the check. Freeze other changes while recovering and verify the provider also
+shows the volume detached. Passing does not establish that the keys, disk contents or snapshot
+are correct. Do not apply this check to a new disk for a snapshot drill.
+
 The owner restores the original immutable CSI Secret and the distinct static seal from the
 independent records. Restore the original key ID and verify both records privately. If a replacement
 credential appeared, stop and investigate before allowing any mount. Never initialise an existing

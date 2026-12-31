@@ -14,6 +14,7 @@ browser, editor, forge or tracker
   ▼
 Cloudflare edge: TLS, then Access
   │  /webhooks/*  → Access application "Unfold staging webhooks", bypass for everyone
+  │  /android/v1/api/* → Android gateway checks mobile requests after the edge rollout
   │  everything else → Access application "Unfold staging"
   │      a person in a browser: Google Workspace (or a one-time PIN until the Google client exists), listed addresses only, 8 h session
   │      a client without a browser: the service token "unfold-staging editors <generation>", in the headers CF-Access-Client-Id and CF-Access-Client-Secret
@@ -21,6 +22,7 @@ Cloudflare edge: TLS, then Access
   ▼
 tunnel unfold-staging (remotely managed; the routes live in OpenTofu)
   │  ^/webhooks/  → http://ploeg.unfold-staging.svc.cluster.local:8080   ploegd checks each webhook's HMAC
+  │  ^/android/ → http://android-gateway.unfold-staging-edge.svc.cluster.local:8787
   │  rest of host → http://unfold.unfold-staging.svc.cluster.local:4080  Unfold's own sign-in
   │  social.unfoldhq.dev → http://trypost.trypost.svc.cluster.local:8000  the social planner, below
   │  anything else → 404
@@ -35,7 +37,7 @@ one control at the edge (none: forges cannot answer Access) and one at the origi
 after which ploegd re-reads the tracker and never acts on the body).
 
 `infra/tests/unfold_staging_edge.tftest.hcl` pins the route order and the final 404, that only
-`/webhooks/` bypasses Access, that the service-token policy is Service Auth for that one token and
+`/webhooks/` and `/android/v1/api/` bypass the browser gate, that the service-token policy is Service Auth for that one token and
 nothing wider, that the record is proxied, and that nothing is declared unless the edge is enabled.
 
 The tunnel carries one more name, `social.unfoldhq.dev`, for the
@@ -197,6 +199,10 @@ to the configuration in a pull request, apply, then remove the block.
   token expires, when someone who held the pair should lose it, and when the pair may have leaked.
 
 ## Android project access
+
+The public route is proposed until the protected infrastructure workflow has applied it. [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md) separates GitHub verification from deployment. Do not apply a plan containing node changes or other unrelated resources for this rollout. Confirm the gateway pod and service are ready first. Review the tunnel change and the path-specific application and policy. The application depends on the tunnel configuration. The connector routes the entire reserved Android namespace to the restricted gateway so an unknown operation cannot fall through to the browser server.
+
+After propagation, an unauthenticated GET to `/android/v1/api/client-projects` must return 401 without a redirect. Check that the normal site and `/api/auth/oidc` still redirect to Access, and test sign-in, project access and revocation from the phone. If the route is unavailable, keep the browser build. Remove the path exception before reverting the connector route.
 
 The staging edge Kustomization installs [android-gateway](../../kubernetes/apps/unfold-staging/edge/android/helmrelease.yaml) with no service account token. Its ClusterIP listens on 8787 for the staging connector only. Its only application destination is the staging Unfold service on 4080. Installing it alone leaves the public tunnel and browser gate unchanged.
 

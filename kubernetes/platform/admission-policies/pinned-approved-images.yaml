@@ -76,7 +76,8 @@ spec:
         'ghcr.io/ploeg-hq/ploegd:',
         'ghcr.io/ploeg-hq/ploeg-worker:',
         'ghcr.io/berriai/litellm-non_root:',
-        'docker.io/cloudflare/cloudflared:']
+        'docker.io/cloudflare/cloudflared:',
+        'ghcr.io/trypostit/trypost:']
     - name: images
       expression: >-
         object.spec.containers.map(c, c.image)

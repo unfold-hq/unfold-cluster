@@ -38,6 +38,7 @@ spec:
         - matchName: github.com
         - matchName: forgejo.webgrip.dev
         - matchName: charts.hetzner.cloud
+        - matchName: charts.zitadel.com
         - matchName: helm.cilium.io
         - matchName: kedacore.github.io
         - matchName: prometheus-community.github.io

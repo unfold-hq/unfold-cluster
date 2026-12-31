@@ -37,4 +37,5 @@ resources:
   - ../../platform/runtime-security
   - ../../platform/ops-consoles
   - ../../apps/unfold-staging
+  - ../../apps/zitadel-lab
   - ../../apps/trypost

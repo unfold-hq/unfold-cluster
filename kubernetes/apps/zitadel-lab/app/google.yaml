@@ -1,0 +1,36 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: google-oidc
+spec:
+  endpointSelector:
+    matchLabels:
+      identity.unfoldhq.dev/part: api
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: UDP
+      - port: '53'
+        protocol: TCP
+      rules:
+        dns:
+        - matchPattern: '**.cluster.local'
+        - matchName: accounts.google.com
+        - matchName: oauth2.googleapis.com
+        - matchName: www.googleapis.com
+        - matchName: openidconnect.googleapis.com
+  - toFQDNs:
+    - matchName: accounts.google.com
+    - matchName: oauth2.googleapis.com
+    - matchName: www.googleapis.com
+    - matchName: openidconnect.googleapis.com
+    toPorts:
+    - ports:
+      - port: '443'
+        protocol: TCP

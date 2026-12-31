@@ -1,0 +1,17 @@
+{
+    auto_https disable_redirects
+    skip_install_trust
+    admin off
+}
+
+https://auth-lab.unfoldhq.dev:8443 {
+    bind 127.0.0.1
+    tls internal
+    @login path /ui/v2/login /ui/v2/login/*
+    handle @login {
+        reverse_proxy 127.0.0.1:13000
+    }
+    handle {
+        reverse_proxy h2c://127.0.0.1:18080
+    }
+}

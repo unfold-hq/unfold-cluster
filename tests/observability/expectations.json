@@ -196,6 +196,16 @@
       "count": 0
     },
     {
+      "name": "the homelab copy carries the same Tetragon fields while both stores are fed",
+      "store": "homelab",
+      "query": "source:=tetragon event:=process_exec binary:=\"/bin/sh\" namespace:=zot",
+      "fields": {
+        "cluster": "unfold",
+        "in_init_tree": "false",
+        "parent_binary": "/usr/bin/runc"
+      }
+    },
+    {
       "name": "a client-certificate call by the local Talos health check is kept for the break-glass rule to judge",
       "store": "audit",
       "query": "auditID:=b2",

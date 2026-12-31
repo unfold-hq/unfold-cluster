@@ -122,7 +122,7 @@ verification correctly refused the new PGP-signed head while the old artifact re
 The operator account cannot patch GitRepository resources. Do not disable verification or read
 private credentials to work around that restriction.
 
-The integration pull request promotes the already reviewed OpenBao, source and telemetry commits
+The integration pull request promotes the reviewed dormant OpenBao and source changes
 from their old feature-branch target to main and includes the public trust files approved in
 [Forgejo #290](https://forgejo.webgrip.dev/webgrip/unfold-cluster/pulls/290). Merge that integration
 first, so the subsequent GitHub reconciliation preserves the new public key.
@@ -133,6 +133,8 @@ key and restores the declared GitHub URL. Observe the bootstrap revision, then t
 revision and Ready conditions before revoking the old mirror deploy key or enforcing the main
 ruleset. The current agent identity cannot perform this administrator step.
 
-The integration includes retirement of duplicate telemetry exports; confirm the local ingestion
-and paging prerequisites from the observability runbook. OpenBao remains suspended and outside
-the cluster root. No vault, stable identity or new notification receiver is activated by it.
+Keep the existing telemetry exports and network permissions during source recovery. Retire
+the duplicate streams in a separate review after checking local metrics, application and
+audit log ingestion, independent paging, the external watchdog and the ACL-only plan.
+OpenBao remains suspended and outside the cluster root. No vault, stable identity or new
+notification receiver is activated by the signing recovery.

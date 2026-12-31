@@ -50,7 +50,7 @@ tests:
     input_series:
       - series: 'loki_write_dropped_entries_total{cluster="unfold",node="unfold-app-1",component_id="loki.write.logs"}'
         values: "0x10 5x20"
-      - series: 'loki_write_dropped_entries_total{cluster="unfold",node="unfold-app-1",component_id="loki.write.other"}'
+      - series: 'loki_write_dropped_entries_total{cluster="unfold",node="unfold-app-1",component_id="loki.write.homelab_logs"}'
         values: "0x10 500x20"
     alert_rule_test:
       - eval_time: 15m
@@ -62,7 +62,7 @@ tests:
     input_series:
       - series: 'loki_write_dropped_entries_total{cluster="unfold",node="unfold-app-1",component_id="loki.write.logs"}'
         values: "0x30"
-      - series: 'loki_write_dropped_entries_total{cluster="unfold",node="unfold-app-1",component_id="loki.write.other"}'
+      - series: 'loki_write_dropped_entries_total{cluster="unfold",node="unfold-app-1",component_id="loki.write.homelab_logs"}'
         values: "0x10 500x20"
     alert_rule_test:
       - eval_time: 15m
@@ -96,7 +96,7 @@ tests:
     input_series:
       - series: 'prometheus_remote_storage_samples_pending{cluster="unfold",job="alloy-metrics",url="http://vmsingle.observability.svc.cluster.local:8428/api/v1/write"}'
         values: "900000x30"
-      - series: 'prometheus_remote_storage_samples_pending{cluster="unfold",job="alloy-metrics",url="http://other.invalid:8427/api/v1/write"}'
+      - series: 'prometheus_remote_storage_samples_pending{cluster="unfold",job="alloy-metrics",url="http://unfold-gateway.webgrip.dev:8427/api/v1/write"}'
         values: "0x30"
     alert_rule_test:
       - eval_time: 20m
@@ -108,7 +108,7 @@ tests:
     input_series:
       - series: 'prometheus_remote_storage_samples_pending{cluster="unfold",job="alloy-metrics",url="http://vmsingle.observability.svc.cluster.local:8428/api/v1/write"}'
         values: "10x30"
-      - series: 'prometheus_remote_storage_samples_pending{cluster="unfold",job="alloy-metrics",url="http://other.invalid:8427/api/v1/write"}'
+      - series: 'prometheus_remote_storage_samples_pending{cluster="unfold",job="alloy-metrics",url="http://unfold-gateway.webgrip.dev:8427/api/v1/write"}'
         values: "9000000x30"
     alert_rule_test:
       - eval_time: 20m

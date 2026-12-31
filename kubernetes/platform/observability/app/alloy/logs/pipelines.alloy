@@ -1,5 +1,5 @@
 loki.process "pod" {
-	forward_to = [loki.write.logs.receiver]
+	forward_to = [loki.write.logs.receiver, loki.write.homelab_logs.receiver]
 
 	stage.cri { }
 
@@ -22,7 +22,7 @@ loki.process "pod" {
 }
 
 loki.process "talos" {
-	forward_to = [loki.write.logs.receiver]
+	forward_to = [loki.write.logs.receiver, loki.write.homelab_logs.receiver]
 
 	stage.json {
 		expressions = {
@@ -77,7 +77,7 @@ loki.process "talos" {
 }
 
 loki.process "audit" {
-	forward_to = [loki.write.audit.receiver]
+	forward_to = [loki.write.audit.receiver, loki.write.homelab_audit.receiver]
 
 	stage.json {
 		expressions = {
@@ -124,7 +124,7 @@ loki.process "audit" {
 }
 
 loki.process "hubble_egress" {
-	forward_to = [loki.write.logs.receiver]
+	forward_to = [loki.write.logs.receiver, loki.write.homelab_logs.receiver]
 
 	stage.json {
 		expressions = {
@@ -187,7 +187,7 @@ loki.process "hubble_egress" {
 }
 
 loki.process "tetragon" {
-	forward_to = [loki.write.logs.receiver]
+	forward_to = [loki.write.logs.receiver, loki.write.homelab_logs.receiver]
 
 	stage.replace {
 		expression = "(,\"node_labels\":\\{[^{}]*\\}|\"node_labels\":\\{[^{}]*\\},?)"

@@ -350,11 +350,6 @@ prometheus.remote_write "unfold" {
 		url  = "http://vmsingle.observability.svc.cluster.local:8428/api/v1/write"
 	}
 
-	endpoint {
-		name = "homelab"
-		url  = "http://unfold-gateway.webgrip.dev:8427/api/v1/write"
-	}
-
 	wal {
 		truncate_frequency = "15m"
 		max_keepalive_time = "2h"

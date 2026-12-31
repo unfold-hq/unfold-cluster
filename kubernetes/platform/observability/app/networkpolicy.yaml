@@ -4,7 +4,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: alloy-metrics
 spec:
-  description: alloy-metrics scrapes the API server, the kubelets, etcd and the host ports (node-exporter, alloy-logs, Cilium, Hubble, Tetragon), kube-state-metrics, CoreDNS, Flux, KEDA, the cluster-autoscaler, cert-manager, Trivy, Kyverno and the observability pods, and writes to vmsingle. Until the homelab stops receiving Unfold, it also writes a copy to the homelab gateway on the tailnet; its DNS lookups go through Cilium's DNS proxy, which is how the policy learns that address.
+  description: alloy-metrics scrapes the API server, the kubelets, etcd and the host ports (node-exporter, alloy-logs, Cilium, Hubble, Tetragon), kube-state-metrics, CoreDNS, Flux, KEDA, the cluster-autoscaler, cert-manager, Trivy, Kyverno and the observability pods, and writes to vmsingle.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: alloy-metrics
@@ -21,7 +21,6 @@ spec:
               protocol: TCP
           rules:
             dns:
-              - matchName: unfold-gateway.webgrip.dev
               - matchPattern: '*.cluster.local'
     - toEntities:
         - kube-apiserver
@@ -190,12 +189,6 @@ spec:
       toPorts:
         - ports:
             - port: "3000"
-              protocol: TCP
-    - toFQDNs:
-        - matchName: unfold-gateway.webgrip.dev
-      toPorts:
-        - ports:
-            - port: "8427"
               protocol: TCP
 ---
 apiVersion: cilium.io/v2

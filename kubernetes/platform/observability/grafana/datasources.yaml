@@ -82,6 +82,40 @@ spec:
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDatasource
 metadata:
+  name: ploeg-staging
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  valuesFrom:
+    - targetPath: secureJsonData.password
+      valueFrom:
+        secretKeyRef:
+          name: grafana-ploeg-staging
+          key: password
+  datasource:
+    name: ploeg-staging
+    type: grafana-postgresql-datasource
+    uid: ploeg-staging
+    access: proxy
+    url: ploeg-db-r.unfold-staging.svc.cluster.local:5432
+    user: ploeg_grafana
+    isDefault: false
+    editable: false
+    jsonData:
+      database: app
+      sslmode: require
+      maxOpenConns: 8
+      maxIdleConns: 2
+      connMaxLifetime: 14400
+      postgresVersion: 1800
+      timescaledb: false
+    secureJsonData:
+      password: ${password}
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
   name: unfold-desktop-mine
 spec:
   instanceSelector:

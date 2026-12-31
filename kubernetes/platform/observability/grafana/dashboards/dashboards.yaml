@@ -76,3 +76,81 @@ spec:
   configMapRef:
     name: grafana-dashboards
     key: unfold-staging-desktop-shared.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: ploeg-engine
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: ploeg-engine.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: ploeg-spend
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: ploeg-spend.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: ploeg-work
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: ploeg-work.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-databases
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: unfold-databases.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-services
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: unfold-services.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-start
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: unfold-start.json

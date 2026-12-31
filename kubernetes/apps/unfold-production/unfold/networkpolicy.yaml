@@ -91,12 +91,24 @@ kind: CiliumNetworkPolicy
 metadata:
   name: ploegd
 spec:
-  description: Adds to the chart's NetworkPolicy what it cannot express. The tunnel connector may only POST to /webhooks/, so Cloudflare Access and Unfold's sign-in are not bypassed through ploegd's other routes. ploegd reaches GitHub and the ClickUp API over HTTPS by name, through Cilium's DNS proxy, and the Kubernetes API, which it asks whether a credential gateway's token is real.
+  description: Adds to the chart's NetworkPolicy what it cannot express. The tunnel connector may only POST to /webhooks/, so Cloudflare Access and Unfold's sign-in are not bypassed through ploegd's other routes. alloy-metrics may only GET /metrics. ploegd reaches GitHub and the ClickUp API over HTTPS by name, through Cilium's DNS proxy, and the Kubernetes API, which it asks whether a credential gateway's token is real.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: ploeg
       ploeg.webgrip.dev/component: daemon
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: alloy-metrics
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: "/metrics"
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: unfold-production-edge

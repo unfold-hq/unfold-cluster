@@ -1,0 +1,2136 @@
+{
+  "uid": "ploeg-work",
+  "title": "Unfold 2: work and delivery",
+  "description": "What waits for a person, how much work reaches the main branch, and how long that takes. Reads Ploeg's own database.",
+  "tags": [
+    "unfold",
+    "unfold-product",
+    "ploeg"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "weekStart": "monday",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "refresh": "5m",
+  "fiscalYearStartMonth": 0,
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "datasource",
+        "name": "ploeg",
+        "label": "Environment",
+        "query": "grafana-postgresql-datasource",
+        "regex": "/^ploeg-/",
+        "multi": false,
+        "includeAll": false,
+        "refresh": 1,
+        "current": {
+          "selected": true,
+          "text": "ploeg-staging",
+          "value": "ploeg-staging"
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "type": "query",
+        "name": "team",
+        "label": "Team",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ploeg}"
+        },
+        "query": "SELECT DISTINCT team FROM work_items WHERE team <> '' ORDER BY 1",
+        "definition": "",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "team",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "type": "query",
+        "name": "repository",
+        "label": "Repository",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ploeg}"
+        },
+        "query": "SELECT DISTINCT target_owner || '/' || target_repo FROM work_items WHERE target_repo <> '' ORDER BY 1",
+        "definition": "",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "target_owner || '/' || target_repo",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "type": "custom",
+        "name": "per",
+        "label": "Per",
+        "query": "hour,day,week,month",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "selected": true,
+          "text": "day",
+          "value": "day"
+        },
+        "options": [
+          {
+            "selected": false,
+            "text": "hour",
+            "value": "hour"
+          },
+          {
+            "selected": true,
+            "text": "day",
+            "value": "day"
+          },
+          {
+            "selected": false,
+            "text": "week",
+            "value": "week"
+          },
+          {
+            "selected": false,
+            "text": "month",
+            "value": "month"
+          }
+        ],
+        "hide": 0
+      }
+    ]
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "unfold-product"
+      ],
+      "title": "Unfold",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "ploeg-agents"
+      ],
+      "title": "Agents",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "desktop"
+      ],
+      "title": "Desktop",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Now",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Needs a person",
+      "description": "An agent stopped and somebody has to decide.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM items WHERE state = 'needs_human'",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 1
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Waits for review",
+      "description": "A pull request is ready for a person.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM items WHERE state = 'awaiting_review'",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Waits longest for a person",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT EXTRACT(EPOCH FROM now() - min(updated_at))::float8 FROM items WHERE state IN ('needs_human', 'awaiting_review')",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "nothing waits",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 86400
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 259200
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Agents work on it",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM items WHERE state = 'active'",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "In the queue",
+      "description": "Waits until an agent is free, or until its next try.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM items WHERE state = 'queued'",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Proposed",
+      "description": "Work an agent suggested. It starts only when a person approves it.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM items WHERE state = 'proposed'",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "What waits for a person",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT i.title AS \"Work Item\", i.team AS \"Team\", CASE i.state WHEN 'needs_human' THEN 'Decide' ELSE 'Review' END AS \"Do\", EXTRACT(EPOCH FROM now() - i.updated_at)::float8 AS \"Waits\", COALESCE(replace(s.close_reason, '_', ' '), '') AS \"Because\", p.label AS \"Pull request\", CASE WHEN p.merge_state = 'conflicted' THEN 'conflict' ELSE p.ci_state END AS \"Checks\", i.attempts AS \"Tries\", i.url AS link FROM items i LEFT JOIN LATERAL (SELECT close_reason FROM shifts WHERE work_item_id = i.id ORDER BY id DESC LIMIT 1) s ON true LEFT JOIN LATERAL (SELECT label, merge_state, ci_state FROM prs WHERE work_item_id = i.id AND state = 'open' ORDER BY id DESC LIMIT 1) p ON true WHERE i.state IN ('needs_human', 'awaiting_review') ORDER BY i.updated_at LIMIT 100",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "minWidth": 60
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Nothing waits for a person"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Work Item"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the ticket",
+                    "url": "${__data.fields.link:raw}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Team"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Do"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Decide": {
+                        "text": "Decide",
+                        "color": "#fbb315",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Review": {
+                        "text": "Review",
+                        "color": "#338ced",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Waits"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "#fbb315",
+                      "value": 86400
+                    },
+                    {
+                      "color": "#dc3c3d",
+                      "value": 259200
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Because"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 230
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pull request"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Checks"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "success": {
+                        "text": "pass",
+                        "color": "#0aac23",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "failure": {
+                        "text": "fail",
+                        "color": "#dc3c3d",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "error": {
+                        "text": "fail",
+                        "color": "#dc3c3d",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "pending": {
+                        "text": "busy",
+                        "color": "#898781",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "conflict": {
+                        "text": "conflict",
+                        "color": "#dc3c3d",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tries"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "link"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "In this period",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "New Work Items",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM items WHERE $__timeFilter(created_at)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Pull requests opened",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM prs WHERE $__timeFilter(opened)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 16,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Merged",
+      "description": "What reached the main branch.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM prs WHERE $__timeFilter(merged_at)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 16,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Merged, of what was decided",
+      "description": "The rest was closed without merging.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT (count(*) FILTER (WHERE state = 'merged'))::float8 / NULLIF(count(*), 0) FROM prs WHERE (state = 'merged' AND $__timeFilter(merged_at)) OR (state = 'closed' AND $__timeFilter(closed))",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "none decided",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "From task to pull request",
+      "description": "Typical time from the moment Ploeg got the task until its first pull request. Half took less.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM first_opened - arrived)::float8) FROM (SELECT min(opened) AS first_opened, min(created_at) AS arrived FROM prs GROUP BY work_item_id) t WHERE $__timeFilter(first_opened)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "none opened",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 16,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "From pull request to merge",
+      "description": "Typical time that people and checks needed. Half took less.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM merged_at - opened)::float8) FROM prs WHERE $__timeFilter(merged_at)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "none merged",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 16,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "New work against merged work",
+      "description": "When new work stays higher for weeks, the pile grows.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT time, sum(arrived)::float8 AS \"New\", sum(merged)::float8 AS \"Merged\" FROM (SELECT date_trunc('${per:raw}', created_at) AS time, 1 AS arrived, 0 AS merged FROM items WHERE $__timeFilter(created_at) UNION ALL SELECT date_trunc('${per:raw}', merged_at), 0, 1 FROM prs WHERE $__timeFilter(merged_at)) t GROUP BY 1 ORDER BY 1",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "no data",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "showPoints": "never",
+            "pointSize": 6,
+            "drawStyle": "bars",
+            "lineInterpolation": "linear",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8
+          },
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "New"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#898781"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Merged"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0aac23"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "How long work takes",
+      "description": "Typical times, by when the work was merged. The first line is the agents' part, the second the part of people and checks.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT date_trunc('${per:raw}', merged_at) AS time, percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM opened - created_at)::float8) AS \"Task to pull request\", percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM merged_at - opened)::float8) AS \"Pull request to merge\" FROM prs WHERE $__timeFilter(merged_at) GROUP BY 1 ORDER BY 1",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Nothing merged",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "pointSize": 6,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8
+          },
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Task to pull request"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pull request to merge"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 18,
+      "type": "row",
+      "title": "Where it gets stuck",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 19,
+      "type": "table",
+      "title": "How attempts ended",
+      "description": "A Shift is one whole attempt at a Work Item.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT COALESCE(NULLIF(replace(s.close_reason, '_', ' '), ''), 'not recorded') AS \"Ended because\", count(*) AS \"Shifts\", count(*)::float8 / sum(count(*)) OVER () AS \"Part\", sum(s.spent)::float8 AS \"Spent\" FROM shifts s JOIN items i ON i.id = s.work_item_id WHERE $__timeFilter(s.closed_at) GROUP BY 1 ORDER BY 2 DESC",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "minWidth": 60
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "No Shift ended"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Shifts"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Part"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Spent"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 20,
+      "type": "barchart",
+      "title": "Rounds before an attempt ended",
+      "description": "Each round is another turn of the agents after a review asked for changes.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT CASE WHEN r.n = 4 THEN '4 or more' ELSE r.n::text END AS \"Rounds\", count(s.id) AS \"Shifts\" FROM generate_series(0, 4) r(n) LEFT JOIN (SELECT s.id, s.round FROM shifts s JOIN items i ON i.id = s.work_item_id WHERE $__timeFilter(s.closed_at)) s ON LEAST(s.round, 4) = r.n GROUP BY r.n ORDER BY r.n",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "orientation": "vertical",
+        "xField": "Rounds",
+        "stacking": "none",
+        "showValue": "always",
+        "barWidth": 0.8,
+        "groupWidth": 0.75,
+        "barRadius": 0.1,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelSpacing": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "no data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 21,
+      "type": "stat",
+      "title": "Sent back by a person",
+      "description": "Merged pull requests for which a review asked for changes first.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT (count(*) FILTER (WHERE EXISTS (SELECT 1 FROM pull_request_reviews v WHERE v.pull_request_id = prs.id AND v.state = 'changes_requested')))::float8 / NULLIF(count(*), 0) FROM prs WHERE $__timeFilter(merged_at)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "none merged",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "Merged and undone later",
+      "description": "Reverts Ploeg found in this period.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(DISTINCT r.pull_request_id) FROM pull_request_reverts r JOIN prs ON prs.id = r.pull_request_id WHERE $__timeFilter(r.detected_at)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 1
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 38,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Open with failing checks",
+      "description": "Now, whatever the period.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM prs WHERE state = 'open' AND ci_state IN ('failure', 'error')",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 1
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 38,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "Open with a conflict",
+      "description": "Now, whatever the period.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT count(*) FROM prs WHERE state = 'open' AND merge_state = 'conflicted'",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 1
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 38,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": 25,
+      "type": "table",
+      "title": "Per repository",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH items AS (SELECT id, team, state, title, url, attempts, created_at, updated_at, target_owner || '/' || target_repo AS repository FROM work_items WHERE team IN (${team:sqlstring}) AND target_owner || '/' || target_repo IN (${repository:sqlstring})), prs AS (SELECT p.id, p.work_item_id, i.team, i.repository, p.repo_owner || '/' || p.repo_name || ' #' || p.number AS label, p.state, p.ci_state, p.merge_state, COALESCE(p.opened_at, p.first_seen_at) AS opened, p.merged_at, COALESCE(p.closed_at, p.updated_at) AS closed, i.created_at FROM pull_requests p JOIN items i ON i.id = p.work_item_id) SELECT repository AS \"Repository\", count(*) FILTER (WHERE $__timeFilter(opened)) AS \"Opened\", count(*) FILTER (WHERE $__timeFilter(merged_at)) AS \"Merged\", count(*) FILTER (WHERE state = 'closed' AND $__timeFilter(closed)) AS \"Closed without merging\", count(*) FILTER (WHERE state = 'open') AS \"Open now\", percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM merged_at - opened)::float8) FILTER (WHERE $__timeFilter(merged_at)) AS \"Pull request to merge\" FROM prs GROUP BY 1 HAVING count(*) FILTER (WHERE $__timeFilter(opened) OR $__timeFilter(merged_at) OR state = 'open') > 0 ORDER BY 3 DESC, 2 DESC",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "minWidth": 60
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "No pull requests"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Opened"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Merged"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Closed without merging"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Open now"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pull request to merge"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 8
+      }
+    }
+  ]
+}

@@ -16,3 +16,11 @@ spec:
           - ploeg_observer
         passwordSecret:
           name: ploeg-scaler
+      - name: ploeg_grafana
+        ensure: present
+        login: true
+        connectionLimit: 10
+        inRoles:
+          - ploeg_observer
+        passwordSecret:
+          name: ploeg-grafana

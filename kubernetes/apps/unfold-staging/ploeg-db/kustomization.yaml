@@ -5,5 +5,8 @@ namespace: unfold-staging
 resources:
   - ../../../platform/cloudnative-pg/cluster-template
   - scaler-login.externalsecret.yaml
+  - grafana-login.externalsecret.yaml
+  - grafana-reader.rbac.yaml
+  - grafana-networkpolicy.yaml
 patches:
   - path: queue-readers.patch.yaml

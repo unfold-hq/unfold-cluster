@@ -17,6 +17,7 @@ resources:
   - ../../platform/external-secrets
   - ../../platform/wellhead
   - ../../platform/cert-manager
+  - ../../platform/openbao
   - ../../platform/volume-encryption
   - ../../platform/cloudnative-pg
   - ../../platform/etcd-backup

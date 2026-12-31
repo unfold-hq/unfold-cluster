@@ -175,6 +175,10 @@ at its row.
 | `region1.v2.argotunnel.com`, `region2.v2.argotunnel.com`, `*.v2.argotunnel.com` | E27: the tunnel edge staging's `cloudflared` dials out to |
 | `api.clickup.com` | E48: staging's ploegd and Unfold read and write the *Staging fixture* List |
 | `api.fireworks.ai`, `inference.hetzner.com` | E44: staging's LiteLLM |
+| `charts.zitadel.com` | E37. Lab chart downloads stop if the index is unavailable. |
+| `accounts.google.com`, `openidconnect.googleapis.com` | E43. Lab federation requires provider discovery and user info. |
+| `auth-lab.unfoldhq.dev` | E27. Reserved lab issuer, currently workstation-only. |
+| `identity.unfoldhq.dev` | Kubernetes label prefix only, no DNS lookup. |
 | `grafana.com`, `storage.googleapis.com` | E46 |
 | `social.unfoldhq.dev` | E27: the social planner's public name, served through staging's Cloudflare Tunnel ([social-planner](../runbooks/social-planner.md)) |
 | `oauth2.googleapis.com`, `www.googleapis.com`, `lh3.googleusercontent.com`, `www.linkedin.com`, `api.linkedin.com`, `media.licdn.com`, `bsky.social`, `public.api.bsky.app`, `video.bsky.app`, `cdn.bsky.app`, `*.host.bsky.network`, `plc.directory`, `mastodon.social`, `files.mastodon.social` | E52 |

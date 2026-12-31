@@ -6,3 +6,13 @@ resources:
 - ../../../platform/cloudnative-pg/cluster-template
 components:
 - ../../../platform/cloudnative-pg/cluster-template/backup
+patches:
+- target:
+    group: external-secrets.io
+    kind: ExternalSecret
+  patch: |-
+    - op: replace
+      path: /spec/secretStoreRef
+      value:
+        kind: SecretStore
+        name: zitadel-lab

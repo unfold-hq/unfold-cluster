@@ -15,10 +15,14 @@ admin token or permission to write bootstrap credentials. Keep rendered files pr
 
 ## Bring up one layer at a time
 
-1. After namespace reconciliation, verify that the lab can read only the required secret
-   paths under the cluster's OpenBao policy. Ensure the shared CNPG backup credentials
-   are approved for this lab. Do not copy production keys.
-2. Use the existing hidden-input workflow to seed `unfold-main/zitadel-lab/identity`.
+1. Keep all three units suspended. The namespaced SecretStore named `zitadel-lab`
+   is a prerequisite and is deliberately absent until independent OpenBao is ready.
+   Never point the new name at the old gateway. Verify the store, its CA and narrowly scoped
+   role, including a denied stable read. Use dedicated backup reader and writer credentials
+   scoped to the lab backup prefix, stored at `identity/lab/zitadel/backup-reader` and
+   `identity/lab/zitadel/backup-writer`. Confirm the substitution values in ks.yaml.
+   Verify the namespace has lost the old store label after Flux reconciliation.
+2. Seed `identity/lab/zitadel/bootstrap` in the independent store using hidden input.
    Set masterkey to exactly 32 random ASCII bytes, login-cookie to an independent
    random value of at least 32 characters without commas, and first-owner-config to
    the YAML configuration of FirstInstance.Org.Human. Include UserName, FirstName,
@@ -33,6 +37,7 @@ admin token or permission to write bootstrap credentials. Keep rendered files pr
 
 ## Connect from a single workstation
 
+The standard operator role cannot port-forward. This section requires separately approved access. Keep the operator role unchanged.
 Use an isolated test browser profile. Map auth-lab.unfoldhq.dev to 127.0.0.1
 on this workstation only. Use three terminals in the worktree.
 

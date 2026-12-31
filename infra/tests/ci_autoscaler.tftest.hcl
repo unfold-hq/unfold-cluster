@@ -302,8 +302,8 @@ run "the_hub_worker_and_the_ci_pool_run_gvisor" {
 
 
   assert {
-    condition     = var.worker_pools["unfold"].node_count == 1 && var.worker_pools["ci"].node_count == 1 && var.worker_pools["ci"].server_type == "cpx42" && contains(var.autoscaled_worker_pools, "ci")
-    error_message = "the baseline is one fixed CPX42 in the CI pool, which the autoscaler grows when CI overflows it"
+    condition     = var.worker_pools["unfold"].node_count == 2 && var.worker_pools["ci"].node_count == 1 && var.worker_pools["ci"].server_type == "cpx42" && contains(var.autoscaled_worker_pools, "ci")
+    error_message = "two hub hosts keep the CI baseline at one fixed CPX42 with autoscaled overflow"
   }
 }
 

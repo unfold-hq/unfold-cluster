@@ -21,4 +21,5 @@ jobs:
         cache: false
     - run: mise exec -- uv run --with pyyaml python scripts/check_human_access.py
     - run: mise exec -- uv run --with pyyaml python scripts/check_zitadel_lab.py
+    - run: mise exec -- uv run --with pyyaml python scripts/test_production_stores.py
     name: identity-check / render

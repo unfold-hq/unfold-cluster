@@ -20,12 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BUCKET: unfold-cluster-etcd
-  PREFIX: unfold-main
   MAX_AGE_HOURS: "7"
   QUOTA_MIB: "20480"
-  S3_ENDPOINT: ${{ vars.STATE_ENDPOINT }}
-  S3_REGION: ${{ vars.STATE_REGION }}
 
 jobs:
   restore-latest-snapshot:
@@ -47,7 +43,10 @@ jobs:
 
       - name: Download the newest snapshot and refuse a stale one
         id: fetch
-        run: ./scripts/fetch-newest-etcd-snapshot.sh "${RUNNER_TEMP}/etcd-bucket.xml" "${RUNNER_TEMP}/snapshot.snap.age"
+        run: |
+          set -eu
+          . ./scripts/etcd-backup-target.sh
+          ./scripts/fetch-newest-etcd-snapshot.sh "${RUNNER_TEMP}/etcd-bucket.xml" "${RUNNER_TEMP}/snapshot.snap.age"
 
       - name: Restore it into a throwaway etcd and read the cluster back
         env:

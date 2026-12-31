@@ -107,13 +107,15 @@ homelab Grafana ── unfold-query.observability:8481 (vmauth in the homelab ga
 The token is generated in the homelab and pushed to OpenBao `secret/unfold-main/observability/query-token`;
 Unfold's External Secrets hands it to `vmauth-query`. The audit store cannot be reached this way.
 
-## While the homelab copy still exists
+## Local telemetry cutover
 
-This change also writes every sample and log line to the homelab gateway's 8427, so the homelab's
-`vmalert-unfold` and `vmalert-unfold-runtime` keep working until this stack has proven itself. An
-Unfold alert pages twice in that time. Retiring the copy is a follow-up pull request here (the
-`homelab_*` sinks, the second remote-write endpoint and the tailnet's 8427 rules) and the prepared
-homelab change on its branch `hl-unfold-obs-removal`.
+Before merging, confirm current metrics and both general and audit log streams in local Grafana.
+Verify local alert rules and a test page, and coordinate retirement of the old duplicate alert rules.
+The copy stops for all three streams. Existing remote historical data is unchanged.
+Check Alloy delivery errors and the three streams again after rollout. Verify the Headscale policy
+after the infrastructure apply. Roll back by reverting the PR and reconciling the network rules
+before restoring exports. Samples missed by the old receiver will not be replayed automatically.
+The read-only query path, watchdog, ntfy, identity, queue and vault remain separate dependencies.
 
 ## Tests
 
@@ -137,7 +139,7 @@ Authentik for Headscale and `authentik-relay` (443).
 
 ### Who may connect
 
-The tailnet decides. Headscale's policy (`infra/templates/headscale-acl.hujson`) lets every node role open `tag:homelab-gateway` on 8427 (alloy-logs ships a copy of each node's logs from its host network until the homelab copy is retired), `tag:cp` alone on 8200 and 9150 (External Secrets and KEDA run only on the control planes), `tag:headscale` and `tag:hub` on 443 (Headscale's browser login and `authentik-relay`), and `tag:homelab-gateway` itself only `10.64.0.10:443`, the ops Gateway ([node roles](runbooks/infra-workflow.md#node-roles-on-the-tailnet)); besides them only the devices people register (`autogroup:member`) reach those ports ([browser login](runbooks/headscale-browser-login.md)). On Unfold, only alloy-metrics, External Secrets, the KEDA operator and `authentik-relay` have a Cilium egress rule to the gateway name, and alloy-logs runs on the host network. The 8427 copy carries no bearer token; it goes away with the homelab copy.
+Headscale permits the control planes to reach 8200, control planes and the system pool to reach 9150, and Headscale and the hub to reach 443. The gateway retains its ops read path. Local vmauth still uses 8427 internally.
 
 ### How the policy and the key get there, with nobody typing them
 

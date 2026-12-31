@@ -8,8 +8,7 @@ Proves the log half of the observability stack end to end, without a cluster:
   pipelines  runs Grafana Alloy at the version alloy-logs runs, with the real
              kubernetes/platform/observability/app/alloy/logs/pipelines.alloy and
              talos.alloy, file sources and sinks from tests/observability/alloy,
-             and three real VictoriaLogs servers (Unfold's logs and audit stores
-             and the homelab copy). It feeds every fixture in
+             and two real VictoriaLogs servers (logs and audit). It feeds every fixture in
              tests/observability/fixtures (pod, Talos service and kernel lines
              over TCP like Talos sends them, the API audit log, Hubble's egress
              flow log, Tetragon's export file), then checks each record in
@@ -54,7 +53,6 @@ readonly yq_sha256_linux_amd64="c5f056448f973ae7d39b5401949648a78f2dc1947d6a8eb6
 readonly base_port="${OBSERVABILITY_TEST_PORT:-19500}"
 readonly logs_port="${base_port}"
 readonly audit_port="$((base_port + 1))"
-readonly homelab_port="$((base_port + 2))"
 readonly alloy_port="$((base_port + 3))"
 readonly talos_services_port=6050
 readonly talos_kernel_port=6051
@@ -149,7 +147,6 @@ store_url() {
   case "$1" in
     logs) echo "http://127.0.0.1:${logs_port}" ;;
     audit) echo "http://127.0.0.1:${audit_port}" ;;
-    homelab) echo "http://127.0.0.1:${homelab_port}" ;;
   esac
 }
 
@@ -163,15 +160,14 @@ wait_for_http() {
 
 start_stores() {
   local name port
-  for name in logs audit homelab; do
+  for name in logs audit; do
     port="${logs_port}"
     [ "${name}" = audit ] && port="${audit_port}"
-    [ "${name}" = homelab ] && port="${homelab_port}"
     "${victorialogs_bin}" -storageDataPath "${work_dir}/data-${name}" -httpListenAddr "127.0.0.1:${port}" \
       -retentionPeriod 100y >"${work_dir}/vl-${name}.log" 2>&1 &
     background_pids+=("$!")
   done
-  for name in logs audit homelab; do
+  for name in logs audit; do
     wait_for_http "$(store_url "${name}")/health" || { echo "VictoriaLogs ${name} did not start within ${ready_timeout_seconds}s; its log:" >&2; tail -n 30 "${work_dir}/vl-${name}.log" >&2; exit 1; }
   done
 }
@@ -185,7 +181,7 @@ start_alloy() {
   cp "${test_dir}/alloy/sources.alloy" "${test_dir}/alloy/sinks.alloy" "${config_dir}/"
   NODE_NAME=unfold-cp-1 \
     FIXTURE_DIR="${work_dir}/fixtures" \
-    LOGS_URL="$(store_url logs)" AUDIT_URL="$(store_url audit)" HOMELAB_URL="$(store_url homelab)" \
+    LOGS_URL="$(store_url logs)" AUDIT_URL="$(store_url audit)" \
     "${alloy_bin}" run --stability.level=experimental \
     --server.http.listen-addr "127.0.0.1:${alloy_port}" \
     --storage.path "${work_dir}/alloy-data" "${config_dir}" >"${work_dir}/alloy.log" 2>&1 &

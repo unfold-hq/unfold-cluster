@@ -182,22 +182,20 @@ run "only_the_control_planes_reach_openbao_and_only_they_and_the_system_pool_the
 
   assert {
     condition = alltrue([
-      for port in ["8200", "9150", "8427"] : anytrue([
+      for port in ["8200", "9150"] : anytrue([
         for rule in jsondecode(local.headscale_policy).acls :
         contains(rule.src, "tag:cp") && contains(rule.dst, "tag:homelab-gateway:${port}")
       ])
     ])
-    error_message = "the control planes run External Secrets (8200), KEDA (9150) and Vector (8427), so they must keep each of those ports"
+    error_message = "the control planes run External Secrets (8200), and KEDA (9150), so they must keep each of those ports"
   }
 
   assert {
     condition = alltrue([
-      for tag in values(local.tailnet_tag_by_pool) : anytrue([
-        for rule in jsondecode(local.headscale_policy).acls :
-        contains(rule.src, tag) && contains(rule.dst, "tag:homelab-gateway:8427")
-      ])
+      for rule in jsondecode(local.headscale_policy).acls :
+      alltrue([for dest in rule.dst : !strcontains(dest, "8427")])
     ])
-    error_message = "Vector runs on every node's host network and ships its logs to the gateway's 8427, so every role keeps that port"
+    error_message = "The retired telemetry gateway port must stay closed."
   }
 
   assert {

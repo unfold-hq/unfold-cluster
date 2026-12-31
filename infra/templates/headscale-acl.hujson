@@ -21,7 +21,7 @@
         "${tag}:*",
 %{ endfor ~}
         "tag:headscale:*",
-        "tag:homelab-gateway:8200,8427,9150",
+        "tag:homelab-gateway:8200,9150",
         "${node_route}:*"
       ]
     },
@@ -29,11 +29,6 @@
       "action": "accept",
       "src": ["tag:cp"],
       "dst": ["tag:homelab-gateway:8200"]
-    },
-    {
-      "action": "accept",
-      "src": ${jsonencode(concat(["tag:cp"], worker_tags))},
-      "dst": ["tag:homelab-gateway:8427"]
     },
     {
       "action": "accept",

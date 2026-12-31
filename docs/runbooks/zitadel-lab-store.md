@@ -49,7 +49,7 @@ subject and one audience. The controller can request a token for that account on
 in this namespace. In [ESO v2.11.0](https://github.com/external-secrets/external-secrets/blob/v2.11.0/providers/v1/vault/auth_jwt.go)
 an omitted additional audience defaults to `vault`. The empty list prevents this extra
 audience. The [policy](../../kubernetes/apps/zitadel-lab/openbao/policy.hcl) permits
-three exact data reads, self lookup and self revocation. No default policy is attached.
+three exact data reads, self lookup, self revocation and inspection of the current token’s own permissions via [sys/capabilities-self](https://github.com/openbao/openbao/blob/main/internal/vault/policy/policy_store.go). No default policy is attached.
 
 ## Prove the boundary
 
@@ -57,7 +57,7 @@ three exact data reads, self lookup and self revocation. No default policy is at
    the SecretStore Ready condition and the audit log for the expected role. A missing
    CA, vault or role must stop the rollout. Never substitute another vault.
 2. In an isolated owner session check the actual lab token's capabilities without
-   displaying it. Each of the three exact paths in the policy must grant only
+   displaying it. Use `bao token capabilities PATH` for each path with the lab identity already authenticated. Never pass a token argument. Each of the three exact paths in the policy must grant only
    `read`. Require `deny` for `secret/data/identity/stable/zitadel/bootstrap`,
    `secret/data/identity/lab/zitadel/other` and `secret/metadata/identity/lab/zitadel`.
    Check that a wrong service account and a wrong audience cannot log in. Verify

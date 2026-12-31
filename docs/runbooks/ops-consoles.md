@@ -62,7 +62,8 @@ Three controls hold the path: the Headscale policy lets only `tag:hub` (and the 
 open the gateway's 443; the Cilium policy lets only the relay pod open it, and only the oauth2-proxy
 pods and Headlamp reach the relay; and the relay forwards one authority. `scripts/test-ops-consoles.sh
 --mutation-test` proves the relay tunnels Authentik, refuses other hosts and ports, and that the
-allowlist is what decides.
+allowlist is what decides. It also checks that a randomly assigned listener such as 44312
+survives replacement of the upstream port 443 before Envoy starts.
 
 Clients:
 

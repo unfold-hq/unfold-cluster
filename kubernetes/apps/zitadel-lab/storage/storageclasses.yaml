@@ -1,0 +1,28 @@
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: zitadel-lab-luks
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+provisioner: csi.hetzner.cloud
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+parameters:
+  csi.storage.k8s.io/node-publish-secret-name: volume-key
+  csi.storage.k8s.io/node-publish-secret-namespace: zitadel-lab-storage
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: zitadel-lab-luks-drill
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+provisioner: csi.hetzner.cloud
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+parameters:
+  csi.storage.k8s.io/node-publish-secret-name: volume-key
+  csi.storage.k8s.io/node-publish-secret-namespace: zitadel-lab-storage

@@ -122,3 +122,47 @@ spec:
       disableMetricsLookup: true
       prometheusType: Prometheus
       timeInterval: 1m
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: unfold-staging-desktop-mine
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  datasource:
+    name: unfold-staging-desktop-mine
+    type: prometheus
+    uid: unfold-staging-desktop-mine
+    access: proxy
+    url: http://unfold.unfold-staging.svc.cluster.local:4080/api/insight/desktop/mine
+    editable: false
+    jsonData:
+      httpMethod: GET
+      oauthPassThru: true
+      disableMetricsLookup: true
+      prometheusType: Prometheus
+      timeInterval: 1m
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: unfold-staging-desktop-shared
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  datasource:
+    name: unfold-staging-desktop-shared
+    type: prometheus
+    uid: unfold-staging-desktop-shared
+    access: proxy
+    url: http://unfold.unfold-staging.svc.cluster.local:4080/api/insight/desktop/shared
+    editable: false
+    jsonData:
+      httpMethod: GET
+      oauthPassThru: true
+      disableMetricsLookup: true
+      prometheusType: Prometheus
+      timeInterval: 1m

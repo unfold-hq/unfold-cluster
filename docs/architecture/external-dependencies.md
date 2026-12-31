@@ -177,6 +177,7 @@ at its row.
 | `api.fireworks.ai`, `inference.hetzner.com` | E44: staging's LiteLLM |
 | `charts.zitadel.com` | E37. Lab chart downloads stop if the index is unavailable. |
 | `accounts.google.com`, `openidconnect.googleapis.com` | E43. Lab federation requires provider discovery and user info. |
+| `auth.unfoldhq.dev` | E27. Proposed production ZITADEL issuer. Activation requires verified discovery and client registration. |
 | `auth-lab.unfoldhq.dev` | E27. Reserved lab issuer, currently workstation-only. |
 | `identity.unfoldhq.dev` | Kubernetes label prefix only, no DNS lookup. |
 | `grafana.com`, `storage.googleapis.com` | E46 |

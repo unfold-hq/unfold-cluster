@@ -4,7 +4,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: unfold
 spec:
-  description: The workbench serves desktop summary queries to Grafana and answers the tunnel connector, its own agent workspaces and the chart's Helm test pod on 4080. It reaches ploegd, production's LiteLLM, the Kubernetes API (it creates the workspace pods), GitHub and the ClickUp API over HTTPS by name, and the homelab Authentik only through authentik-relay. Its lookups go through Cilium's DNS proxy so the FQDN rules learn GitHub's and ClickUp's addresses.
+  description: The workbench serves desktop summary queries to Grafana and answers the tunnel connector, its own agent workspaces and the chart's Helm test pod on 4080. It reaches ploegd, production's LiteLLM, the Kubernetes API (it creates the workspace pods), GitHub, ClickUp and the stable sign-in service over HTTPS by name.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: unfold
@@ -49,6 +49,7 @@ spec:
           rules:
             dns:
               - matchPattern: "**.cluster.local"
+              - matchName: auth.unfoldhq.dev
               - matchName: github.com
               - matchName: api.github.com
               - matchName: api.clickup.com
@@ -70,14 +71,8 @@ spec:
         - ports:
             - port: "4000"
               protocol: TCP
-    - toEndpoints:
-        - matchLabels:
-            app.kubernetes.io/name: authentik-relay
-      toPorts:
-        - ports:
-            - port: "3128"
-              protocol: TCP
     - toFQDNs:
+        - matchName: auth.unfoldhq.dev
         - matchName: github.com
         - matchName: api.github.com
         - matchName: api.clickup.com
@@ -132,45 +127,6 @@ spec:
         - matchName: github.com
         - matchName: api.github.com
         - matchName: api.clickup.com
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: authentik-relay
-spec:
-  description: The relay carries the workbench's sign-in calls to the homelab Authentik through the homelab gateway, which only the hub's tailnet tag may open on 443 (ADR 0006). It forwards one authority, authentik.webgrip.dev:443. It resolves unfold-gateway.webgrip.dev through Cilium's DNS proxy, which is how the FQDN rule learns the gateway's tailnet address, and may open nothing else.
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: authentik-relay
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            app.kubernetes.io/name: unfold
-            app.kubernetes.io/instance: unfold
-      toPorts:
-        - ports:
-            - port: "3128"
-              protocol: TCP
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            k8s-app: kube-dns
-      toPorts:
-        - ports:
-            - port: "53"
-              protocol: UDP
-            - port: "53"
-              protocol: TCP
-          rules:
-            dns:
-              - matchName: unfold-gateway.webgrip.dev
-    - toFQDNs:
-        - matchName: unfold-gateway.webgrip.dev
       toPorts:
         - ports:
             - port: "443"

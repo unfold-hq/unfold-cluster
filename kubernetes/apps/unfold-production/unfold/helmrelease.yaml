@@ -88,20 +88,14 @@ spec:
       environment: production
     extraEnv:
       - name: UNFOLD_GRAFANA_ISSUER
-        value: https://authentik.webgrip.dev/application/o/unfold-grafana/
+        value: https://auth.unfoldhq.dev
       - name: UNFOLD_GRAFANA_AUDIENCE
-        value: unfold-grafana
+        value: "${UNFOLD_PRODUCTION_GRAFANA_AUDIENCE}"
       - name: UNFOLD_TASK_CLICKUP_TOKEN
         valueFrom:
           secretKeyRef:
             name: clickup-bot
             key: CLICKUP_API_TOKEN
-      - name: NODE_USE_ENV_PROXY
-        value: "1"
-      - name: HTTPS_PROXY
-        value: http://authentik-relay.unfold-production.svc.cluster.local:3128
-      - name: NO_PROXY
-        value: localhost,127.0.0.1,.svc,.cluster.local,github.com,api.github.com,api.clickup.com,10.66.0.0/16,10.65.0.0/16
     workspaceNamespace: unfold-production-workspaces
     createWorkspaceNamespace: false
     workspaceProvisioner: pod
@@ -142,9 +136,9 @@ spec:
     config:
       auth:
         oidc:
-          issuer: https://authentik.webgrip.dev/application/o/unfold-production/
-          clientId: unfold-production
-          displayName: Homelab login
+          issuer: https://auth.unfoldhq.dev
+          clientId: "${UNFOLD_PRODUCTION_OIDC_CLIENT_ID}"
+          displayName: Unfold
           scopes:
             - openid
             - email

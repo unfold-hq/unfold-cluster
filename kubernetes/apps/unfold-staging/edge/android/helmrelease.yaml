@@ -53,6 +53,7 @@ spec:
               limits:
                 cpu: 500m
                 memory: 192Mi
+                ephemeral-storage: 64Mi
             probes:
               readiness:
                 enabled: true

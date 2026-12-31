@@ -7,6 +7,8 @@ No existing consumer or secret source is switched by these files.
 The image admission prerequisite must be merged and reconciled first. Render with the pinned
 app-template chart and inspect the complete resulting StatefulSet before approving activation.
 The official image tag and digest were resolved from docker.io/openbao/openbao:2.7.4.
+Before enabling this component, add openbao-check / render to GitHub's required checks alongside
+the 15 initial verification jobs. The owner performs every pull request merge.
 
 ## Required before activation
 

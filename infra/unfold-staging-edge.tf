@@ -81,7 +81,7 @@ locals {
 
   unfold_staging_webhook_path = "/webhooks/"
 
-  unfold_staging_ingress = [
+  unfold_staging_ingress = concat([
     {
       hostname = var.unfold_staging_hostname
       path     = "^${local.unfold_staging_webhook_path}"
@@ -92,12 +92,13 @@ locals {
       path     = null
       service  = local.unfold_staging_origins.unfold
     },
+    ], local.social_planner_ingress, [
     {
       hostname = null
       path     = null
       service  = "http_status:404"
     },
-  ]
+  ])
 
   unfold_staging_access_session = "8h"
 

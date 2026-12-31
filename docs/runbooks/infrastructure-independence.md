@@ -16,6 +16,17 @@ This procedure is not a report of a completed migration. Infrastructure merges a
 
 ## 1. Preserve and move source
 
+Ownership was transferred on 2026-12-31: [unfold-cluster](https://github.com/unfold-hq/unfold-cluster)
+is public and [unfold-desktop](https://github.com/unfold-hq/unfold-desktop) remains private. The
+cluster main commit remained b0a9066f4f61558ee4b5ce5dc0dd3591e799aa26. Branch and tag inventories
+showed no missing refs after transfer. This does not mean the runtime cutover happened.
+
+The explicit source-URL change is reviewed separately from CI and the dormant vault. It retains
+signature verification. Before approving the GitHub delivery cutover, establish a trusted signing
+path for the first new main commit and stop the old Forgejo mirror writer. The old fallback and
+Forgejo signing key still exist at this stage and must be retired in the final trust cutover.
+Do not treat the repository transfer or this URL edit as proof of that retirement.
+
 Inventory every branch, tag, open pull request, package, deployment key, ruleset, GitHub App,
 webhook and mirror writer for the two repositories before changing ownership. Preserve the
 private desktop repository's visibility. Prefer transferring the existing GitHub repositories

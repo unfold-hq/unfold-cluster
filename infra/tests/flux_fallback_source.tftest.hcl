@@ -77,6 +77,11 @@ run "the_forgejo_fallback_source_is_warm_verified_and_applies_nothing_by_itself"
   command = plan
 
   assert {
+    condition     = local.flux_git_repository.spec.url == "https://github.com/unfold-hq/unfold-cluster.git"
+    error_message = "the canonical source must belong to unfold-hq, including the source seeded in a rebuild"
+  }
+
+  assert {
     condition     = contains(yamldecode(file("${path.module}/../kubernetes/clusters/main/kustomization.yaml")).resources, "../../platform/flux-fallback-source")
     error_message = "Flux must apply kubernetes/platform/flux-fallback-source, or the fallback source is never fetched and nobody knows whether it works until GitHub is down"
   }

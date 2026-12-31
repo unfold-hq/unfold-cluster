@@ -4,7 +4,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: unfold
 spec:
-  description: The workbench answers the tunnel connector, its own agent workspaces and the chart's Helm test pod on 4080. It reaches ploegd, production's LiteLLM, the Kubernetes API (it creates the workspace pods), GitHub and the ClickUp API over HTTPS by name, and the homelab Authentik only through authentik-relay. Its lookups go through Cilium's DNS proxy so the FQDN rules learn GitHub's and ClickUp's addresses.
+  description: The workbench serves desktop summary queries to Grafana and answers the tunnel connector, its own agent workspaces and the chart's Helm test pod on 4080. It reaches ploegd, production's LiteLLM, the Kubernetes API (it creates the workspace pods), GitHub and the ClickUp API over HTTPS by name, and the homelab Authentik only through authentik-relay. Its lookups go through Cilium's DNS proxy so the FQDN rules learn GitHub's and ClickUp's addresses.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: unfold
@@ -21,7 +21,7 @@ spec:
           rules:
             http:
               - method: GET
-                path: "/api/insight/desktop/(mine|shared)/api/v1/query([?].*)?"
+                path: "^/api/insight/desktop/(mine|shared)/api/v1/query([?].*)?$"
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: unfold-production-edge

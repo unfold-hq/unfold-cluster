@@ -153,7 +153,10 @@ spec:
             admin:
               - unfold-app-admins
             operator: []
-            viewer: []
+            viewer:
+              - unfold-staging-product
+      tenancy:
+        enforce: true
       maxConcurrentSessions: 1
       maxBudgetUsd: 0.50
       ploeg:
@@ -185,16 +188,19 @@ spec:
             - --check
         - id: unfold-desktop
           name: Unfold Desktop
+          tenant: product
           description: Unfold Desktop work
           url: https://github.com/unfold-hq/unfold-client.git
           baseBranch: main
         - id: unfold-vscode
           name: Unfold VSCode
+          tenant: product
           description: Unfold VSCode work
           url: https://github.com/unfold-hq/unfold.git
           baseBranch: development
         - id: unfold-server
           name: Unfold Server
+          tenant: product
           description: Unfold Server work
           url: https://github.com/unfold-hq/unfold.git
           baseBranch: development
@@ -221,6 +227,7 @@ spec:
           project: "1500520000183415"
           repositoryId: unfold-desktop
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-vscode
           name: Unfold VSCode Extension
@@ -229,6 +236,7 @@ spec:
           project: "1500520000177490"
           repositoryId: unfold-vscode
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-ci
           name: CI & dependencies
@@ -237,6 +245,7 @@ spec:
           project: "1500520000063741"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-docs
           name: Docs, journeys & decisions
@@ -245,6 +254,7 @@ spec:
           project: "1500520000063742"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-milestones
           name: Milestones
@@ -253,6 +263,7 @@ spec:
           project: "1500520000063743"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-connections
           name: Connections & intake
@@ -261,6 +272,7 @@ spec:
           project: "1500520000063748"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-insight
           name: Insight & cost
@@ -269,6 +281,7 @@ spec:
           project: "1500520000063749"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-cutover
           name: One-engine cutover
@@ -277,6 +290,7 @@ spec:
           project: "1500520000063750"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-review
           name: Review & delivery
@@ -285,6 +299,7 @@ spec:
           project: "1500520000063751"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-sessions
           name: Sessions, editors & AI clients
@@ -293,6 +308,7 @@ spec:
           project: "1500520000063752"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
         - id: unfold-work
           name: Work Item page & Now
@@ -301,6 +317,7 @@ spec:
           project: "1500520000063753"
           repositoryId: unfold-server
           tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          tenant: product
           executionOwner: interactive
     ploeg:
       enabled: true

@@ -120,7 +120,9 @@ The [staging release](../../kubernetes/apps/unfold-staging/unfold/helmrelease.ya
 | Unfold VSCode | `unfold-vscode` | Unfold VSCode Extension |
 | Unfold Server | `unfold-server` | Three Engineering Lists and six Product Lists |
 
-The sources use the existing bot. Everyone who can read these sources on staging can read its tickets. Check that audience before rollout. The bot retains its upstream write permissions. The interactive sources create no Ploeg targets, subscriptions or automatic assignments. Reports stay in Unfold because otherwise the first interactive List would receive them. Leave the reports List and the homelab Lists out.
+Apply the staging identity mapping first. A fresh sign-in must carry `unfold/default/admin` for fixture administrators. Only a separate, individual product grant supplies `unfold/product/admin` or `unfold/product/viewer`. Verify this before rollout. The server enforces Tenant membership before reading the bot's Lists. An existing administrator without a product membership must see no product sources. With a product administrator session, open Projects and choose **Add projects**. Readers can see tickets but cannot import them or hand them off.
+
+Keep enforcement on while any product source or project remains, including during rollback. Revoke existing sessions when access changes. The sources use the existing bot. The bot retains its upstream write permissions. The interactive sources create no Ploeg targets, subscriptions or automatic assignments. Reports stay in Unfold because otherwise the first interactive List would receive them. Leave the reports List and the homelab Lists out.
 
 Run `MISE_ENV=ci mise exec -- ./scripts/test-staging-lists.sh`. After rollout, verify each project in Desktop under Tickets and check the List names. A ticket mutation or paid Run is unnecessary.
 

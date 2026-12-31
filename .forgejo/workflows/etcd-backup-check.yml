@@ -54,13 +54,16 @@ jobs:
         run: |
           set -eu
           umask 077
-          printf '%s\n' "${AGE_IDENTITY}" > "${RUNNER_TEMP}/age-identity.txt"
-          AGE_IDENTITY_FILE="${RUNNER_TEMP}/age-identity.txt" ./scripts/verify-etcd-snapshot.sh "${RUNNER_TEMP}/snapshot.snap.age"
+          unset S3_ACCESS_KEY S3_SECRET_KEY
+          printf '%s\n' "${AGE_IDENTITY}" | (
+            unset AGE_IDENTITY
+            AGE_IDENTITY_FILE=- ./scripts/verify-etcd-snapshot.sh "${RUNNER_TEMP}/snapshot.snap.age"
+          )
 
       - name: Refuse a bucket with less than a day of room left
         if: always()
         run: ./scripts/check-etcd-bucket-room.sh < "${RUNNER_TEMP}/etcd-bucket.xml"
 
-      - name: Remove the restore key and snapshot from the runner
+      - name: Remove the listing and snapshot from the runner
         if: always()
-        run: rm -f "${RUNNER_TEMP}/age-identity.txt" "${RUNNER_TEMP}/snapshot.snap.age"
+        run: rm -f "${RUNNER_TEMP}/etcd-bucket.xml" "${RUNNER_TEMP}/snapshot.snap.age"

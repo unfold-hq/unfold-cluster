@@ -1,14 +1,10 @@
 # Independent OpenBao bootstrap
 
-This is a suspended, single-replica starting point for [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
-The [three Flux units](../../kubernetes/platform/openbao/kustomization.yaml) are absent from
-the cluster root and suspended, as is the HelmRelease. The storage and one-time volume key
-can be prepared independently of the server. No existing consumer changes.
+Only [openbao-bootstrap](../../kubernetes/platform/openbao/bootstrap-ks.yaml) is enabled in the cluster root. This prepares a namespace, a local certificate authority and server certificate, a non-default storage class and an unbound claim. The volume key unit, server unit and HelmRelease remain suspended. No existing consumer changes. This is desired state. Verify the reconciled revision and resources before advancing.
 
-The image admission prerequisite must be merged and reconciled first. Render with the pinned
-app-template chart and inspect the complete resulting StatefulSet before approving activation.
+Before enabling the workload, verify admission and inspect the complete StatefulSet rendered with the pinned chart as required by [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
 The official image tag and digest were resolved from docker.io/openbao/openbao:2.7.4.
-The prepared GitHub ruleset includes openbao-check / render alongside the 15 other checks.
+The GitHub ruleset includes openbao-check / render alongside the 15 other checks.
 Verify that ruleset is active before enabling this component. The owner performs every pull request merge.
 
 ## Prepare a fresh volume

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
+import json
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -12,6 +14,11 @@ APP = ROOT / "kubernetes/apps/zitadel-lab"
 
 def documents(name):
     return list(yaml.safe_load_all((APP / name).read_text()))
+
+
+def render(area):
+    output = subprocess.check_output(["kubectl", "kustomize", str(APP / area)], text=True)
+    return list(yaml.safe_load_all(output))
 
 
 def named(name):
@@ -28,7 +35,20 @@ class Broker(unittest.TestCase):
     def test_isolated_units(self):
         self.assertIn("apps/zitadel-lab", (ROOT / "kubernetes/clusters/main/kustomization.yaml").read_text())
         units = named("ks.yaml")
-        self.assertEqual(len(units), 4)
+        self.assertFalse(units["zitadel-lab-namespace"]["suspend"])
+        self.assertEqual({name for name, spec in units.items() if spec["suspend"]},
+                         {"zitadel-lab-store", "zitadel-lab-db", "zitadel-lab-secrets", "zitadel-lab"})
+        store = units["zitadel-lab-store"]
+        self.assertTrue(store["wait"])
+        self.assertEqual(store["healthCheckExprs"], [{
+            "apiVersion": "external-secrets.io/v1", "kind": "SecretStore",
+            "current": "has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')"}])
+        self.assertEqual({x["name"] for x in store["dependsOn"]},
+                         {"zitadel-lab-namespace", "external-secrets", "openbao"})
+        for child in ("zitadel-lab-db", "zitadel-lab-secrets"):
+            dependencies = {x["name"] for x in units[child]["dependsOn"]}
+            self.assertIn("zitadel-lab-store", dependencies)
+            self.assertNotIn("external-secrets-stores", dependencies)
         for unit in units.values():
             self.assertIsInstance(unit["suspend"], bool)
             location = ROOT / unit["path"]
@@ -97,13 +117,11 @@ class Broker(unittest.TestCase):
 
 
     def test_lab_store_and_backup_credentials(self):
-        import subprocess
         labels = documents("namespace/namespace.yaml")[0]["metadata"]["labels"]
         self.assertFalse(any("openbao-homelab" in key for key in labels))
         variables = named("ks.yaml")["zitadel-lab-db"]["postBuild"]["substitute"]
         for area, count in (("db", 2), ("secrets", 3)):
-            output = subprocess.check_output(["kubectl", "kustomize", str(APP / area)], text=True)
-            refs = [obj for obj in yaml.safe_load_all(output) if obj["kind"] == "ExternalSecret"]
+            refs = [obj for obj in render(area) if obj["kind"] == "ExternalSecret"]
             self.assertEqual(len(refs), count)
             for obj in refs:
                 self.assertEqual(obj["metadata"]["namespace"], "zitadel-lab")
@@ -114,6 +132,69 @@ class Broker(unittest.TestCase):
                     self.assertEqual(variables[variable], "identity/lab/zitadel/backup-" + role)
                     for item in obj["spec"]["data"]:
                         self.assertTrue(item["remoteRef"]["key"].startswith("${" + variable + ":="))
+
+    def test_lab_store_uses_a_single_namespaced_identity(self):
+        rendered = render("store")
+        by_kind = {item["kind"]: item for item in rendered}
+        self.assertEqual(len(rendered), 5)
+        for obj in rendered:
+            expected = "external-secrets" if obj["kind"] == "CiliumNetworkPolicy" else "zitadel-lab"
+            self.assertEqual(obj["metadata"]["namespace"], expected)
+        store = by_kind["SecretStore"]
+        self.assertEqual(store["metadata"]["name"], "zitadel-lab")
+        vault = store["spec"]["provider"]["vault"]
+        self.assertEqual(vault["server"], "https://openbao.openbao.svc.cluster.local:8200")
+        self.assertEqual((vault["path"], vault["version"]), ("secret", "v2"))
+        self.assertEqual(vault["caProvider"], {"type": "ConfigMap", "name": "openbao-ca", "key": "ca.crt"})
+        self.assertEqual(vault["auth"], {"jwt": {
+            "path": "jwt-zitadel-lab", "role": "zitadel-lab",
+            "kubernetesServiceAccountToken": {"serviceAccountRef": {
+                "name": "zitadel-lab-reader", "audiences": ["openbao-zitadel-lab"]},
+                "audiences": [], "expirationSeconds": 600}}})
+        self.assertFalse(by_kind["ServiceAccount"]["automountServiceAccountToken"])
+        account = by_kind["ServiceAccount"]["metadata"]["name"]
+        self.assertEqual(account, "zitadel-lab-reader")
+        role = by_kind["Role"]
+        self.assertEqual(role["rules"], [{"apiGroups": [""], "resources": ["serviceaccounts/token"],
+                                         "verbs": ["create"], "resourceNames": [account]}])
+        binding = by_kind["RoleBinding"]
+        self.assertEqual(binding["roleRef"], {"apiGroup": "rbac.authorization.k8s.io", "kind": "Role",
+                                               "name": role["metadata"]["name"]})
+        self.assertEqual(binding["subjects"], [{"kind": "ServiceAccount", "name": "external-secrets",
+                                                 "namespace": "external-secrets"}])
+        policy = by_kind["CiliumNetworkPolicy"]["spec"]
+        self.assertEqual(policy["endpointSelector"]["matchLabels"], {"app.kubernetes.io/name": "external-secrets"})
+        dns, api = policy["egress"]
+        self.assertEqual(dns["toPorts"][0]["rules"]["dns"], [{"matchName": "openbao.openbao.svc.cluster.local"}])
+        self.assertEqual(api, {"toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "openbao",
+                           "app.kubernetes.io/name": "openbao"}}],
+                           "toPorts": [{"ports": [{"port": "8200", "protocol": "TCP"}]}]})
+
+    def test_bao_grants_match_the_five_consumers(self):
+        auth = APP / "openbao"
+        role = json.loads((auth / "role.json").read_text())
+        self.assertEqual(role, {
+            "role_type": "jwt", "user_claim": "sub", "bound_audiences": ["openbao-zitadel-lab"],
+            "bound_subject": "system:serviceaccount:zitadel-lab:zitadel-lab-reader",
+            "token_policies": ["zitadel-lab"], "token_no_default_policy": True,
+            "token_ttl": "5m", "token_explicit_max_ttl": "5m", "clock_skew_leeway": -1,
+            "expiration_leeway": -1, "not_before_leeway": -1})
+        grants = {"secret/data/identity/lab/zitadel/" + key: "read"
+                  for key in ["bootstrap", "backup-reader", "backup-writer"]}
+        grants["auth/token/lookup-self"] = "read"
+        grants["auth/token/revoke-self"] = "update"
+        expected = '\n'.join(f'path "{path}" {{\n  capabilities = ["{verb}"]\n}}\n'
+                             for path, verb in grants.items())
+        self.assertEqual((auth / "policy.hcl").read_text(), expected)
+        for area in ("store", "secrets", "db", "app", "namespace"):
+            for obj in render(area):
+                self.assertNotIn("openbao-homelab", json.dumps(obj))
+                self.assertNotIn("unfold-gateway", json.dumps(obj))
+                if obj["kind"] == "ExternalSecret":
+                    spec = obj["spec"]
+                    self.assertNotIn("dataFrom", spec)
+                    for item in spec["data"]:
+                        self.assertNotIn("sourceRef", item)
 
     def test_lab_boundaries(self):
         self.assertEqual(self.config["ExternalPort"], 8443)

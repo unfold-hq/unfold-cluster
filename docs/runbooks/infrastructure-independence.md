@@ -22,7 +22,8 @@ cluster main commit remained b0a9066f4f61558ee4b5ce5dc0dd3591e799aa26. Branch an
 showed no missing refs after transfer. This does not mean the runtime cutover happened.
 
 The explicit source-URL change is reviewed separately from CI and the dormant vault. It retains
-signature verification. Before approving the GitHub delivery cutover, establish a trusted signing
+signature verification. [The signing bootstrap](https://forgejo.webgrip.dev/webgrip/unfold-cluster/pulls/290)
+is the first reviewable trust prerequisite. Before approving the GitHub delivery cutover, establish a trusted signing
 path for the first new main commit and stop the old Forgejo mirror writer. The old fallback and
 Forgejo signing key still exist at this stage and must be retired in the final trust cutover.
 Do not treat the repository transfer or this URL edit as proof of that retirement.

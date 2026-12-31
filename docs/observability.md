@@ -93,6 +93,12 @@ do not reach the phone, and nothing pages when both are down. An ntfy on the off
   supply chain, moved from the homelab; the two spend panels stay on the homelab's **Unfold cloud
   costs** dashboard) and `kubernetes/platform/ops-consoles/dashboards/`.
 
+### Desktop measurements
+
+The Unfold folder contains My desktop and Desktop across the team. Each uses a separate Prometheus-compatible data source that forwards the signed-in viewer’s OAuth access token to the production application. The server verifies the Grafana issuer, audience and subject against an enabled Unfold account. Local Grafana accounts and missing or unmatched subjects receive no data. Keep query caching, public sharing and snapshots off for personal results. Do not copy these results into the shared metrics store.
+
+Deploy the matching server first. Before inviting users, sign in with two different SSO accounts. Enable collection for only one account and create a session. After the next batch, verify that only that account sees the new count, including through Explore. Switch collection off and confirm that the count disappears. A shared row requires five consenting accounts for the same action and outcome over seven completed UTC days. The personal window includes today. The only supported instant query is `desktop_summary`. Generic Prometheus health probes and arbitrary expressions are unsupported.
+
 ## The homelab reads
 
 ```

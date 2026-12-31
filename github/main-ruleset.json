@@ -93,6 +93,10 @@
           {
             "context": "worker-model-path-check / check",
             "integration_id": 15368
+          },
+          {
+            "context": "openbao-check / render",
+            "integration_id": 15368
           }
         ]
       }

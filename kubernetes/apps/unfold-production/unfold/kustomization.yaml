@@ -5,12 +5,7 @@ namespace: unfold-production
 resources:
   - ocirepository.yaml
   - secrets.yaml
-  - relay.yaml
   - networkpolicy.yaml
   - helmrelease.yaml
   - executor
   - clickup-webhook
-configMapGenerator:
-  - name: authentik-relay
-    files:
-      - authentik-relay.yaml

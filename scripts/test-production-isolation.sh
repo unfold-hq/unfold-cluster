@@ -221,6 +221,11 @@ going_live_problems() {
 problems_in() {
   local tree="$1" objects="$2"
   render "${tree}" "${objects}" || { echo "production does not render"; return; }
+  yq -o=json '.spec.values' "${tree}/${production}/unfold/helmrelease.yaml" | jq -r '
+    select(.config.auth.oidc.issuer != "https://auth.unfoldhq.dev" or .auth.localLogin != false or
+      any(.extraEnv[]; .name == "HTTPS_PROXY") or
+      [.extraEnv[] | select(.name == "UNFOLD_GRAFANA_ISSUER").value] != [.config.auth.oidc.issuer])
+    | "production must use the stable issuer directly"'
   placement_problems "${objects}"
   going_live_problems "${tree}"
 }
@@ -288,6 +293,9 @@ run_mutations() {
     "${main_cluster}" "${wire}" "${staging_release}" '.spec.values.workspacePodRuntimeClassName = "gvisor"'
   expect_problem "going live without a runs group" "the cluster-autoscaler has no runs group" \
     "${main_cluster}" "${wire}" "${autoscaler_release}" 'del(.spec.values.autoscalingGroups[] | select(.name == "runs"))'
+  expect_problem "using the lab for production sign-in" "production must use the stable issuer directly" \
+    "${release}" '.spec.values.config.auth.oidc.issuer = "https://auth-lab.unfoldhq.dev"'
+  expect_problem "going live without a registered client" "UNFOLD_PRODUCTION_OIDC_CLIENT_ID still holds its placeholder" "${main_cluster}" "${wire}"
   expect_problem "going live with placeholders" "UNFOLD_PRODUCTION_CLICKUP_LIST_ID still holds its placeholder" "${main_cluster}" "${wire}"
 }
 

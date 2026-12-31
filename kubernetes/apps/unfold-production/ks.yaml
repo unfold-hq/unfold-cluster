@@ -162,6 +162,8 @@ spec:
     name: flux-system
   postBuild:
     substitute:
+      UNFOLD_PRODUCTION_OIDC_CLIENT_ID: nobody
+      UNFOLD_PRODUCTION_GRAFANA_AUDIENCE: nobody
       UNFOLD_PRODUCTION_HOSTNAME: app.unfoldhq.dev
       UNFOLD_PRODUCTION_CLICKUP_WORKSPACE_ID: '"0"'
       UNFOLD_PRODUCTION_CLICKUP_LIST_ID: '"0"'

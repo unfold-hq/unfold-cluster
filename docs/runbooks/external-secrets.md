@@ -49,6 +49,12 @@ internet. How the gateway, its key and the policy are set up, with no hand steps
 Until the gateway is up the store reports `NotReady` and every ExternalSecret that uses it stays
 unsynced. Nothing else breaks: no consumer waits on the store's health.
 
+## The independent vault
+
+The [controller policy](../../kubernetes/platform/external-secrets/app/networkpolicy.yaml) also permits the External Secrets controller to reach only the OpenBao pods in the openbao namespace on TCP 8200. The [vault policy](../../kubernetes/platform/openbao/app/networkpolicy.yaml) admits that peer. The [lab store](../../kubernetes/apps/zitadel-lab/store/store.yaml) uses HTTPS. This route grants no vault role and changes no consumer. Run `mise exec -- uv run --with pyyaml python scripts/check_vault_route.py` to compare the rendered peers and port.
+
+Before removing the previous gateway rule, preserve internal DNS resolution for the vault and prove a new lab sync and rotation with the [independent store](zitadel-lab-store.md). Keep the store suspended until trust, backup and recovery have been verified.
+
 ## When the cluster is rebuilt
 
 A rebuild makes a new service-account key, so every login fails on the token signature and the

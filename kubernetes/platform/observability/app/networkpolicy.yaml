@@ -576,7 +576,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: grafana
 spec:
-  description: Grafana answers the ops Gateway's Envoy (the Cilium ingress identity, grafana.ops.unfoldhq.dev), alloy-metrics and its operator. It reads vmsingle, both log stores and Alertmanager, reaches Authentik only through ops-auth/authentik-relay (HTTPS_PROXY), and downloads its one plugin (the VictoriaLogs data source) from grafana.com, which redirects to storage.googleapis.com.
+  description: Grafana answers the ops Gateway's Envoy (the Cilium ingress identity, grafana.ops.unfoldhq.dev), alloy-metrics and its operator. It queries Unfold for desktop summaries, reads vmsingle, both log stores and Alertmanager, reaches Authentik only through ops-auth/authentik-relay (HTTPS_PROXY), and downloads its one plugin (the VictoriaLogs data source) from grafana.com, which redirects to storage.googleapis.com.
   endpointSelector:
     matchLabels:
       app: grafana
@@ -599,6 +599,24 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: unfold-production
+            app.kubernetes.io/name: unfold
+            app.kubernetes.io/instance: unfold
+      toPorts:
+        - ports:
+            - port: "4080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: unfold-staging
+            app.kubernetes.io/name: unfold
+            app.kubernetes.io/instance: unfold
+      toPorts:
+        - ports:
+            - port: "4080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
             k8s-app: kube-dns
       toPorts:
@@ -609,6 +627,8 @@ spec:
               protocol: TCP
           rules:
             dns:
+              - matchName: unfold.unfold-production.svc.cluster.local
+              - matchName: unfold.unfold-staging.svc.cluster.local
               - matchName: grafana.com
               - matchName: storage.googleapis.com
               - matchPattern: '*.cluster.local'

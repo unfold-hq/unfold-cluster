@@ -1,14 +1,10 @@
 # Independent OpenBao bootstrap
 
-This is a suspended, single-replica starting point for [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
-The [three Flux units](../../kubernetes/platform/openbao/kustomization.yaml) are absent from
-the cluster root and suspended, as is the HelmRelease. The storage and one-time volume key
-can be prepared independently of the server. No existing consumer changes.
+Only [openbao-bootstrap](../../kubernetes/platform/openbao/bootstrap-ks.yaml) is enabled in the cluster root. This prepares a namespace, a local certificate authority and server certificate, a non-default storage class and an unbound claim. The volume key unit, server unit and HelmRelease remain suspended. No existing consumer changes. This is desired state. Verify the reconciled revision and resources before advancing.
 
-The image admission prerequisite must be merged and reconciled first. Render with the pinned
-app-template chart and inspect the complete resulting StatefulSet before approving activation.
+Before enabling the workload, verify admission and inspect the complete StatefulSet rendered with the pinned chart as required by [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
 The official image tag and digest were resolved from docker.io/openbao/openbao:2.7.4.
-The prepared GitHub ruleset includes openbao-check / render alongside the 15 other checks.
+The GitHub ruleset includes openbao-check / render alongside the 15 other checks.
 Verify that ruleset is active before enabling this component. The owner performs every pull request merge.
 
 ## Prepare a fresh volume
@@ -63,8 +59,7 @@ Plan CA rotation, server certificate reload and recovery before onboarding consu
 
 The network policy admits ESO to 8200 and local Raft peers to 8201. Outbound traffic is denied.
 This deliberately provides no API/JWKS, backup, public listener or unrestricted admin ingress.
-Add each required flow with the auth/bootstrap/snapshot change that needs it. ESO also needs its
-own matching egress change. A port-forward or read-only health probe is not a consumer sync test.
+Add each required flow with the auth/bootstrap/snapshot change that needs it. The [controller route](external-secrets.md#the-independent-vault) permits only the vault listener. A port-forward or read-only health probe is not a consumer sync test.
 
 ## Initialise and hand over
 
@@ -111,7 +106,10 @@ The check needs list access to Flux Kustomizations, HelmReleases, StatefulSets, 
 Password generators, PVCs, PVs and VolumeAttachments. It makes no writes and never requests Secrets.
 It rejects an active controller, a remaining generator, a pod, a stale claim UID, a different
 provider disk or CSI credential reference, a terminating binding or an attachment. Missing
-permissions stop the check. Freeze other changes while recovering and verify the provider also
+permissions stop the check. Exactly one PV in the cluster must reference the recorded Hetzner
+volume ID through the Hetzner CSI driver. Even a released PV with another name can have a
+remaining attachment. Investigate duplicate references before mounting the disk.
+Freeze other changes while recovering and verify the provider also
 shows the volume detached. Passing does not establish that the keys, disk contents or snapshot
 are correct. Do not apply this check to a new disk for a snapshot drill.
 

@@ -6,7 +6,6 @@ resources:
   - ../../platform/flux-operator
   - ../../platform/flux-instance
   - ../../platform/gateway-api
-  - ../../platform/flux-fallback-source
   - ../../platform/priority-classes
   - ../../platform/cilium
   - ../../platform/hetzner-charts
@@ -18,6 +17,7 @@ resources:
   - ../../platform/external-secrets
   - ../../platform/wellhead
   - ../../platform/cert-manager
+  - ../../platform/openbao
   - ../../platform/volume-encryption
   - ../../platform/cloudnative-pg
   - ../../platform/etcd-backup

@@ -1,0 +1,13 @@
+{
+  "role_type": "jwt",
+  "user_claim": "sub",
+  "bound_audiences": ["openbao-observability-alerts"],
+  "bound_subject": "system:serviceaccount:observability:observability-alerts-reader",
+  "token_policies": ["observability-alerts"],
+  "token_no_default_policy": true,
+  "token_ttl": "5m",
+  "token_explicit_max_ttl": "5m",
+  "clock_skew_leeway": -1,
+  "expiration_leeway": -1,
+  "not_before_leeway": -1
+}

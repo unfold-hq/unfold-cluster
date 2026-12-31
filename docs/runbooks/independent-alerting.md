@@ -29,9 +29,8 @@ with a link to Grafana. Raw audit details and log lines stay inside the cluster.
 
 1. Register the incoming webhooks and an Oh Dear cron monitor accepting HTTP POST at
    `ping.ohdear.app`. Confirm one minute between pings and test the monitor's own outage contact separately.
-2. Establish the namespaced `observability-alerts` SecretStore backed by the independent OpenBao.
-   Grant read on exactly `observability/alertmanager/destinations` in the KV mount. Verify denial
-   for neighbouring paths. The owner provisions the six properties listed in
+2. Follow [Connect the independent store](#connect-the-independent-store) below. The owner
+   provisions the six properties listed in
    [the ExternalSecret](../../kubernetes/platform/observability/independent/destinations/external.yaml).
    Keep the values outside Git and command history.
 3. Reconcile only the [destinations directory](../../kubernetes/platform/observability/independent/destinations/kustomization.yaml)
@@ -44,6 +43,35 @@ with a link to Grafana. Raw audit details and log lines stay inside the cluster.
    Update the test that currently enforces dormancy to require the overlay instead. Inspect the render.
    Only the Alertmanager configuration, its mount and its outbound destinations should change.
    Keep the old credential and external check available for rollback.
+
+## Connect the independent store
+
+The [store](../../kubernetes/platform/observability/independent/store/kustomization.yaml)
+and destinations are separate from the running configuration. Complete the
+[vault recovery checks](openbao-bootstrap.md#required-before-the-first-mount) and verify
+audit delivery before granting access. Use an authenticated owner session with the independent
+vault. The repository's default Wellhead task targets the old gateway.
+
+1. Verify the cluster issuer and its public signing keys using the
+   [service account procedure](zitadel-lab-store.md#establish-trust). Set up a dedicated JWT
+   mount named `jwt-observability-alerts` with that issuer and those verified keys.
+   Install the [policy](../../kubernetes/platform/observability/independent/openbao/policy.hcl)
+   and [role](../../kubernetes/platform/observability/independent/openbao/role.json), both named
+   `observability-alerts`. Compare any existing configuration before updating it.
+2. Verify the vault CA fingerprint independently. Publish only the public CA certificate as
+   `ca.crt` in ConfigMap `observability/openbao-ca`. Reconcile the store directory in its
+   own reviewed change. Preserve the network policy's `external-secrets` namespace.
+   Update the dormancy test for this stage. Keep the destinations and delivery overlay disabled.
+3. Check that the namespaced SecretStore is Ready. In an isolated owner session verify that only
+   `observability/observability-alerts-reader` with audience `openbao-observability-alerts`
+   can log in to this role. Confirm that the token can only read
+   `secret/data/observability/alertmanager/destinations` in KV v2. Test denial for neighbouring
+   paths, metadata listing, a different service account and a different audience. Confirm the
+   audit events without printing tokens or destination URLs. Stop on any unexpected access.
+
+To withdraw access, first restore the previous delivery route. Revoke issued tokens, disable the
+dedicated role and remove the store and its binding through review. Check for any retained
+destination Secret and rotate the external credentials if compromised.
 
 ## Verification and rollback
 

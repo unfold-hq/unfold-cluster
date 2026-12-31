@@ -3,6 +3,14 @@
 The owner decisions are in [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
 This procedure is not a report of a completed migration. Infrastructure merges and cutovers need owner approval.
 
+## Verified source recovery, 2026-12-31
+
+Flux applied the trusted bootstrap `02a1eb8`, then the [signed GitHub merge](https://github.com/unfold-hq/unfold-cluster/pull/5)
+at `8b2dc8b`. Both source and root reported Ready, with HEAD verification enabled.
+The following inventory records the earlier starting point. The Forgejo fallback procedure
+is historical after source retirement. Use [source recovery](break-glass.md#github-is-down-or-a-signature-is-refused).
+Independent credentials, alert delivery, restore and operator access require separate verification.
+
 ## Verified starting point, 2026-12-31
 
 * Forgejo main and the running Flux revision were b0a9066f4f61558ee4b5ce5dc0dd3591e799aa26.
@@ -53,8 +61,8 @@ and non-fast-forward updates. It grants no bypass. The owner selected manual mer
 formal GitHub approvals: agent pull requests currently use the owner's account, which cannot
 approve itself. Renovate's repository rule already disables automerge.
 
-The ruleset is prepared, not active. After the signing bootstrap reconciles and the old mirror
-writer is stopped, update the existing ruleset with:
+Confirm the current rules through the API. After the signing bootstrap reconciles and the old mirror
+writer stops, an authorised administrator can apply the reviewed rules with the following commands.
 
 ```sh
 mise exec -- gh api --method PUT repos/unfold-hq/unfold-cluster/rulesets/25791226 --input github/main-ruleset.json
@@ -115,7 +123,7 @@ Rollback before credential revocation restores the old source and network rules 
 affected consumer. After revocation, issue replacement scoped credentials; do not silently restore
 retired homelab trust. Preserve existing disk, database and vault encryption keys throughout.
 
-## Recover the signing bootstrap after the GitHub merge
+## Historical signing recovery before retiring the Forgejo signer
 
 On 2026-12-31, GitHub main advanced before the Forgejo signing bootstrap reached Flux. Source
 verification correctly refused the new PGP-signed head while the old artifact remained in service.

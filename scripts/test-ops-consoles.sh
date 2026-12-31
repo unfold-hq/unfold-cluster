@@ -105,14 +105,19 @@ start_stand_in_gateway() {
 
 relay_pid=""
 relay_port=""
+render_relay() {
+  local config="$1" relay_port="$2" upstream_port="$3"
+  sed -e "s/port_value: 3128$/port_value: ${relay_port}/" \
+      -e "s/address: 0.0.0.0/address: 127.0.0.1/" \
+      -e "s/address: unfold-gateway.webgrip.dev/address: 127.0.0.1/" \
+      -e "s/port_value: 443$/port_value: ${upstream_port}/" \
+      "${config}"
+}
+
 start_relay() {
   local config="$1"
   relay_port="$(free_port)"
-  sed -e "s/port_value: 3128/port_value: ${relay_port}/" \
-      -e "s/address: 0.0.0.0/address: 127.0.0.1/" \
-      -e "s/address: unfold-gateway.webgrip.dev/address: 127.0.0.1/" \
-      -e "s/port_value: 443/port_value: ${upstream_port}/" \
-      "${config}" >"${work_dir}/relay.yaml"
+  render_relay "${config}" "${relay_port}" "${upstream_port}" >"${work_dir}/relay.yaml"
   "${envoy_bin}" -c "${work_dir}/relay.yaml" --base-id "$((RANDOM % 60000 + 1))" \
     --log-level warn >"${work_dir}/envoy.log" 2>&1 &
   relay_pid="$!"
@@ -153,6 +158,11 @@ expect_refused() {
 }
 
 check_relay() {
+  local ports
+  ports="$(render_relay "${relay_config}" 44312 54321 | awk '$1 == "port_value:" { print $2 }')"
+  if [ "${ports}" != $'44312\n54321' ]; then
+    record_failure "relay: gateway substitution changed a listener port beginning with 443"
+  fi
   start_stand_in_gateway
   start_relay "${relay_config}"
   expect_tunnel relay authentik.webgrip.dev:443

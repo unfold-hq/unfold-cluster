@@ -24,3 +24,55 @@ spec:
   configMapRef:
     name: grafana-dashboards
     key: unfold-supply-chain.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-desktop-mine
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: unfold-desktop-mine.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-desktop-shared
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: unfold-desktop-shared.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-staging-desktop-mine
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: unfold-staging-desktop-mine.json
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-staging-desktop-shared
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  folderRef: unfold
+  configMapRef:
+    name: grafana-dashboards
+    key: unfold-staging-desktop-shared.json

@@ -1,0 +1,15 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zitadel-lab-db-1
+  namespace: zitadel-lab
+  labels:
+    cnpg.io/cluster: zitadel-lab-db
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: hcloud-luks
+  resources:
+    requests:
+      storage: 10Gi

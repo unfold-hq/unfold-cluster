@@ -15,35 +15,48 @@ kubectl --kubeconfig ~/.kube/unfold.yaml --server https://<control-plane-public-
 
 ## The offline seed
 
-Everything below assumes the owner's password manager, with its offline copy, holds the T0 seed. It
-must hold:
+The owner keeps encrypted recovery copies in a private password manager account that
+can be recovered without the homelab or the cluster. Keep account recovery material
+separately. Check who owns each entry before saving it. A folder is only a way to
+organise entries.
 
-| Value | Where the original is | Why it must be offline too |
+Start with the existing disk keys. Replacing either one can make existing data unreadable.
+Use the exact original values, including the encoding of the KMS key and all lines of the
+Talos bundle. The paths below are relative to the `secret` mount of the current OpenBao.
+
+| Recovery purpose | Path | Fields |
 | --- | --- | --- |
-| state passphrase | OpenBao `secret/unfold-cluster/tofu-state` | without it the state and the Talos secrets cannot be read |
-| the three Hetzner tokens | OpenBao `secret/hetzner/unfold-*` | an apply from a laptop |
-| state bucket keys | OpenBao `secret/unfold-cluster/tofu-state` | the same |
-| etcd backup age identity | OpenBao `secret/unfold-cluster/etcd-backup` | restoring etcd |
-| Talos secrets bundle | OpenBao `secret/unfold-cluster/talos-secrets` | the cluster's identity in a rebuild |
-| **disk KMS master key** | OpenBao `secret/unfold-cluster/disk-kms` (`master_key`), the state, the Headscale server | **missing from the seed until now**: it opens every encrypted node disk; with the homelab OpenBao and the state both lost, every encrypted disk is lost |
-| **`hcloud-luks` passphrase** | OpenBao `secret/unfold-main/hcloud-luks` (`encryption-passphrase`) | **missing from the seed until now**: it opens every encrypted volume; a rebuilt cluster cannot mount existing volumes without it |
+| Unlock node disks | `unfold-cluster/disk-kms` | `master_key` |
+| Mount existing encrypted volumes | `unfold-main/hcloud-luks` | `encryption-passphrase` |
+| Download and decrypt a snapshot | `unfold-cluster/etcd-backup` | `ETCD_BACKUP_READ_ACCESS_KEY`, `ETCD_BACKUP_READ_SECRET_KEY`, `ETCD_BACKUP_AGE_IDENTITY` |
+| Restore the backup writer | `unfold-cluster/etcd-backup` | `ETCD_BACKUP_WRITE_ACCESS_KEY`, `ETCD_BACKUP_WRITE_SECRET_KEY` |
+| Read and decrypt infrastructure state | `unfold-cluster/tofu-state` | `STATE_S3_ACCESS_KEY`, `STATE_S3_SECRET_KEY`, `STATE_PASSPHRASE` |
+| Preserve the cluster identity | `unfold-cluster/talos-secrets` | `bundle` |
+| Provision cloud infrastructure | `hetzner/unfold-tofu` | `HCLOUD_TOKEN` |
+| Restore the cloud controller and storage driver | `hetzner/unfold-cluster` | `HCLOUD_TOKEN_CLUSTER` |
+| Move the API address | `hetzner/unfold-vip` | `HCLOUD_TOKEN_VIP` |
+| Restore the autoscaler | `hetzner/unfold-autoscaler` | `HCLOUD_TOKEN_AUTOSCALER` |
 
-The owner copies the two missing values once, from a homelab-cluster checkout (the values go straight
-into the password manager, never into a file or a log):
+1. Transfer entries privately from the source to the encrypted store. Keep originals
+   intact. Avoid terminal output, clipboard history, screen sharing and plaintext exports.
+2. Verify each saved value against the original privately. Sync a second trusted device,
+   disconnect it from the network and check that the items remain readable after unlocking.
+   Record the check date and item references privately. Repeat after rotations.
+3. Prove an [isolated etcd restore](etcd-backup.md) with the read credentials and
+   the original age identity. An offline entry or successful upload alone does not prove recovery.
+   Follow the separate [OpenBao bootstrap](openbao-bootstrap.md) for the new vault keys.
 
-```sh
-bao kv get -field=master_key secret/unfold-cluster/disk-kms
-bao kv get -field=encryption-passphrase secret/unfold-main/hcloud-luks
-```
+Cross-check the [infrastructure inputs](../../.forgejo/workflows/infra.yml) and
+[restore inputs](../../.forgejo/workflows/etcd-backup-check.yml) before an operation.
+The table covers core recovery. An infrastructure apply also needs other inputs,
+including the identity provider and any enabled edge or bare-metal services.
 
 ## The homelab is down
 
-Still works: every running workload, Flux on the last verified commit, node reboots while
-`unfold-headscale` is up, the etcd backup CronJob (it writes to garage-fsn1, not the homelab), the
-break-glass admin kubeconfig.
-
-Stops: deploys through pull requests, secret syncs and rotation, plan and apply, OIDC login, new
-tailnet devices, every alert, CI.
+The signed GitHub source and hosted verification can continue during a homelab outage.
+The last applied workloads remain in place. Secret sync, operator sign-in, alerts, runner
+provisioning and credentialed infrastructure operations can still depend on the homelab.
+Check each required service before attempting a rollout. Check offsite storage separately.
 
 **Read the cluster.** The admin kubeconfig comes from the state, which lives on garage-fsn1. From a
 checkout of this repository, with the state keys and passphrase from the offline seed:
@@ -57,18 +70,9 @@ mise exec -- tofu init -backend-config="bucket=unfold-cluster-tfstate" -backend-
 
 The admin kubeconfig is `system:masters` and cannot be revoked; delete the file when done.
 
-**Deploy a change without Forgejo.** Flux accepts any commit on the GitHub mirror's `main` signed by a
-key in `kubernetes/clusters/main/flux-system/trusted-signers/`, the owner's included. The mirror's
-ruleset `main: no rollback` lets only the mirror's token push, so:
-
-1. In GitHub, *Settings → Rules → Rulesets → main: no rollback*, add yourself to the bypass list.
-2. Commit on top of the mirror's `main`, signed with the owner's SSH key (`git commit -S`), and push it
-   to GitHub as a fast-forward. Never force-push.
-3. Remove yourself from the bypass list.
-4. Watch Flux pick it up: `kubectl -n flux-system get gitrepository flux-system`.
-5. When Forgejo is back, push the same commit to Forgejo's `main` first. Forgejo's push mirror
-   force-pushes, the ruleset refuses that, and until Forgejo's `main` contains the commit the mirror
-   stays stuck and the next merge does not deploy.
+**Deliver a manifest change.** Use the protected GitHub pull request path. Check the
+verified source revision and the root Kustomization's applied revision against the merge SHA.
+The [infrastructure workflow](infra-workflow.md) remains a separate dependency.
 
 **Rotate a secret or apply infrastructure.** Not possible yet. The plan reads the disk KMS master key
 from OpenBao (`scripts/disk-kms-key.sh` exits `OpenBao could not be read`), and every credential of the
@@ -76,28 +80,25 @@ workflow comes from there. [ADR 0015](../adr/0015-production-stays-operable-with
 adds a laptop apply from the offline seed and moves production's secrets into the cluster. Until
 then, wait for the homelab, or for a dead node, accept the outage.
 
-## The GitHub mirror is down or stuck
+## GitHub is down or a signature is refused
 
-Still works: everything running. Stops: deploys, also when only the mirror's token has expired, which
-nothing shows except that the GitHub `main` falls behind Forgejo's:
+Keep the last applied revision running. Wait for GitHub to recover before publishing changes.
+Do not reset main, disable signature verification or point Flux at a previous mirror.
 
-```sh
-git ls-remote https://forgejo.webgrip.dev/webgrip/unfold-cluster.git refs/heads/main
-git ls-remote https://github.com/webgrip/unfold-cluster.git refs/heads/main
-```
-
-To deploy from Forgejo instead, point the source at Forgejo for one fetch. Flux applies
-`gitrepository.yaml` again from the new commit and resets the address to GitHub; that fetch fails while
-GitHub is down, and Flux keeps the artifact it fetched from Forgejo:
+Compare `git ls-remote https://github.com/unfold-hq/unfold-cluster.git refs/heads/main`
+with both resources below. Check the URL, branch, HEAD verification, source conditions and
+last applied revision. A Ready root can still be applying an old artifact.
 
 ```sh
-kubectl -n flux-system patch gitrepository flux-system --type merge -p '{"spec":{"url":"https://forgejo.webgrip.dev/webgrip/unfold-cluster.git"}}'
-kubectl -n flux-system get gitrepository flux-system -w
+mise exec -- kubectl -n flux-system get gitrepository flux-system -o yaml
+mise exec -- kubectl -n flux-system get kustomization flux-system -o yaml
 ```
 
-The signature check is unchanged, so only a trusted-signed commit deploys. Repeat for each later
-deploy while GitHub is down. When GitHub is back and the mirror has caught up, Flux fetches the same
-commit from there and nothing changes.
+If only a commit is invalid, review and merge a correction signed by a trusted signer.
+For routine rotation, add the new verified public key while the old one still works.
+Verify an actual signed deployment before removing the old key. If all trusted signers
+are unavailable, stop and arrange owner-approved recovery through an independently
+authenticated administrator. The historical Forgejo bootstrap is no longer available.
 
 ## The disk KMS (`unfold-headscale`) is down
 

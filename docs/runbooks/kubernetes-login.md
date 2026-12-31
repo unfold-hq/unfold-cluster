@@ -52,6 +52,12 @@ The roles are in `kubernetes/platform/human-access/`. `unfold-viewer` aggregates
 `view` (which Flux's CRDs also aggregate into) and `unfold-viewer-cluster-scope`;
 `unfold-operator` aggregates those and `unfold-operator-actions`.
 
+Leave `rules` out of both [aggregated roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#aggregated-clusterroles).
+An empty list lets Flux clear the permissions on reconciliation until Kubernetes rebuilds them.
+Change permissions on the selected roles. Run `mise exec -- uv run --with pyyaml python scripts/check_human_access.py`
+to check the rendered roles. After a reconciliation, verify that both roles still have rules,
+that the operator can list pods and that reading Secrets remains forbidden.
+
 ## How the API server checks a token
 
 `infra/kube-apiserver.tf` gives Talos a `KubeAuthenticationConfig` (Kubernetes'

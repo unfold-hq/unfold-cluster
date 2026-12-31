@@ -1,0 +1,230 @@
+{
+  "uid": "unfold-desktop-mine",
+  "title": "Unfold · My desktop",
+  "description": "Your measurements only. Today and the preceding six UTC days. Input is sampled at most once per second. Frame times are estimates. Chat and CLI measure the folder launcher up to session creation, excluding model response time.",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "utc",
+  "refresh": "5m",
+  "timepicker": {
+    "hidden": true
+  },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "tags": [
+    "unfold",
+    "desktop"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "My desktop",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Your measurements only. Today and the preceding six UTC days. Input is sampled at most once per second. Frame times are estimates. Chat and CLI measure the folder launcher up to session creation, excluding model response time."
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Recorded actions and samples",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "unfold-desktop-mine"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "desktop_summary",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-desktop-mine"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "stat",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "count"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "stat": true
+            },
+            "renameByName": {
+              "Value": "Samples",
+              "action": "Action",
+              "outcome": "Outcome"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No eligible samples"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Samples"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "gradient-gauge"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Samples",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "95th percentile by action",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "unfold-desktop-mine"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "desktop_summary",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-desktop-mine"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "stat",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "p95_ms"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "stat": true
+            },
+            "renameByName": {
+              "Value": "P95",
+              "action": "Action",
+              "outcome": "Outcome"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No eligible samples"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "gradient-gauge"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "P95",
+            "desc": true
+          }
+        ]
+      }
+    }
+  ]
+}

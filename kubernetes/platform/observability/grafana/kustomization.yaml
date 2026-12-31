@@ -12,6 +12,10 @@ resources:
 configMapGenerator:
   - name: grafana-dashboards
     files:
+      - dashboards/unfold-desktop-mine.json
+      - dashboards/unfold-desktop-shared.json
+      - dashboards/unfold-staging-desktop-mine.json
+      - dashboards/unfold-staging-desktop-shared.json
       - dashboards/unfold-cluster.json
       - dashboards/unfold-supply-chain.json
     options:

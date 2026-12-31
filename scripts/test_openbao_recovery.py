@@ -27,7 +27,13 @@ class Recovery(unittest.TestCase):
         self.assertEqual(command[:5], ["kubectl", "--context", "recovery", "--request-timeout=15s", "get"])
         self.assertIn(command[5], self.items)
         self.assertTrue(command[-1].startswith("jsonpath="))
-        return self.items[command[5]]
+        rows = self.items[command[5]]
+        if "--field-selector" in command:
+            selector = command[command.index("--field-selector") + 1]
+            self.assertTrue(selector.startswith("metadata.name="))
+            name = selector.split("=", 1)[1]
+            return "".join(line for line in rows.splitlines(keepends=True) if line.split("|")[0] == name)
+        return rows
 
     def verify(self):
         with patch("subprocess.check_output", side_effect=self.get) as read:
@@ -35,6 +41,25 @@ class Recovery(unittest.TestCase):
             self.assertEqual({call.args[0][5] for call in read.call_args_list}, set(self.items))
 
     def test_only_read_the_known_resources_and_accept_rebound_disk(self):
+        self.verify()
+
+    def test_refuse_another_pv_for_the_recorded_disk_even_if_detached(self):
+        self.items["persistentvolumes"] += (
+            "old-pv|Released|openbao-luks|Retain|csi.hetzner.cloud|5863|openbao|"
+            "openbao-volume-key|openbao|openbao-data|old-uid|\n"
+        )
+        for attachment in ("old-pv\n", ""):
+            with self.subTest(attachment=attachment):
+                self.items["volumeattachments.storage.k8s.io"] = attachment
+                with self.assertRaises(RuntimeError):
+                    self.verify()
+
+    def test_ignore_unrelated_disks_and_other_drivers_with_the_same_handle(self):
+        self.items["persistentvolumes"] += (
+            "unrelated-pv|Bound|other|Retain|csi.hetzner.cloud|5864||||||\n"
+            "other-driver|Bound|other|Retain|other.example.org|5863||||||\n"
+            "non-csi|Bound|other|Retain||||||||\n"
+        )
         self.verify()
 
     def test_stop_on_automation_mount_or_wrong_binding(self):

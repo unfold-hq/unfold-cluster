@@ -183,6 +183,7 @@ class Broker(unittest.TestCase):
                   for key in ["bootstrap", "backup-reader", "backup-writer"]}
         grants["auth/token/lookup-self"] = "read"
         grants["auth/token/revoke-self"] = "update"
+        grants["sys/capabilities-self"] = "update"
         expected = '\n'.join(f'path "{path}" {{\n  capabilities = ["{verb}"]\n}}\n'
                              for path, verb in grants.items())
         self.assertEqual((auth / "policy.hcl").read_text(), expected)

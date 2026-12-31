@@ -1,0 +1,56 @@
+name: production-isolation-check
+'on':
+  pull_request:
+    paths:
+    - kubernetes/apps/unfold-production/**
+    - kubernetes/apps/unfold-staging/unfold/helmrelease.yaml
+    - kubernetes/clusters/main/kustomization.yaml
+    - kubernetes/platform/admission-policies/**
+    - kubernetes/platform/cloudnative-pg/cluster-template/**
+    - kubernetes/platform/cluster-autoscaler/app/helmrelease.yaml
+    - kubernetes/platform/gvisor/**
+    - scripts/test-admission-policies.sh
+    - scripts/test-production-isolation.sh
+    - tests/admission-policies/**
+    - .github/workflows/production-isolation-check.yml
+  push:
+    branches:
+    - main
+    paths:
+    - kubernetes/apps/unfold-production/**
+    - kubernetes/apps/unfold-staging/unfold/helmrelease.yaml
+    - kubernetes/clusters/main/kustomization.yaml
+    - kubernetes/platform/admission-policies/**
+    - kubernetes/platform/cloudnative-pg/cluster-template/**
+    - kubernetes/platform/cluster-autoscaler/app/helmrelease.yaml
+    - kubernetes/platform/gvisor/**
+    - scripts/test-admission-policies.sh
+    - scripts/test-production-isolation.sh
+    - tests/admission-policies/**
+    - .github/workflows/production-isolation-check.yml
+  workflow_dispatch: {}
+jobs:
+  render-and-admit:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      with:
+        version: 2026.11.12
+        mise_env: ci
+        cache: false
+    - name: No agent shares a node with production's databases, keys or tokens, and each broken rule is caught
+      run: ./scripts/test-production-isolation.sh --mutation-test
+    timeout-minutes: 45
+permissions:
+  contents: read
+concurrency:
+  group: production-isolation-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  MISE_ENV: ci
+defaults:
+  run:
+    shell: mise exec -- bash --noprofile --norc -e -o pipefail {0}

@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-10-26
+status: "superseded by [ADR 0021](0021-unfold-owns-delivery-secrets-and-identity.md)"
+date: 2026-12-31
 ---
 
 # ADR 0014: Operators sign in to production through Google Workspace directly; the homelab Authentik leaves the production login path
@@ -123,3 +123,7 @@ Each step is one pull request with its proof, both issuers running side by side 
 3. A token minted by the homelab Authentik for `unfold-kubernetes` is refused after step 6.
 4. The policy check fires when the admin OU's 2SV methods are widened.
 5. Every case above appears in the audit log with the expected user and code.
+
+## More Information
+
+* 2026-12-31 — Owner selected ZITADEL for operators and customers in [ADR 0021](0021-unfold-owns-delivery-secrets-and-identity.md). The earlier proposal remains above as recorded; its production rollout was not claimed.

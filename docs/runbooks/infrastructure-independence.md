@@ -1,0 +1,85 @@
+# Infrastructure independence cutover
+
+The owner decisions are in [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
+This procedure is not a report of a completed migration. Infrastructure merges and cutovers need owner approval.
+
+## Verified starting point, 2026-12-31
+
+* Forgejo main and the running Flux revision were b0a9066f4f61558ee4b5ce5dc0dd3591e799aa26.
+* All three lab workload Kustomizations were suspended. The lab namespace alone was active.
+* The active source was https://github.com/webgrip/unfold-cluster.git, with a warm Forgejo fallback.
+* The only vault ClusterSecretStore was openbao-homelab. The two namespaced stores used the Kubernetes provider.
+* Local metrics, application logs, restricted audit logs, alert evaluators and Grafana pods were ready.
+  Ingestion completeness, paging and recovery were not proven by pod readiness.
+* hcloud-luks, hcloud-luks-drill and hcloud-volumes were the available StorageClasses.
+* unfold-hq already owned unfold and unfold-client. webgrip still owned unfold-cluster and private unfold-desktop.
+
+## 1. Preserve and move source
+
+Inventory every branch, tag, open pull request, package, deployment key, ruleset, GitHub App,
+webhook and mirror writer for the two repositories before changing ownership. Preserve the
+private desktop repository's visibility. Prefer transferring the existing GitHub repositories
+over creating a second canonical history; prepare pending Forgejo pull requests as GitHub branches
+without merging infrastructure. Check each resulting commit with git ls-remote.
+
+The owner-approved cutover stops the Forgejo push mirror, transfers the GitHub repositories to
+unfold-hq, restores repository protections and checks, updates consumers and revokes the old
+writer. Keep the old source read-only during the rollback window. No force pushes.
+Do not delete the old source or its open pull requests before the owner can inspect their replacements.
+
+## 2. Establish independent verification
+
+[GitHub workflows](../../.github/workflows/infra-check.yml) preserve the existing verification scripts
+on hosted Ubuntu runners, including mocked OpenTofu, admission, runtime, supply-chain,
+observability, dependency and identity checks. The extra pins are in [mise.ci.toml](../../mise.ci.toml).
+The workflows request contents:read and do not request an OIDC token or infrastructure credentials.
+
+These are verification workflows. The credentialed infra, rebuild and etcd restore workflows,
+agent-instruction package source and Renovate identity are not migrated by this patch. Keep their
+current paths until reviewed replacements exist. PR verification never receives deployment secrets.
+
+For deployment, establish a protected GitHub environment and a GitHub OIDC role bound to the exact
+repository, protected ref, environment and workflow. An apply must still require the reviewed plan
+digest. Flux must trust an Unfold-owned signing authority and read the unfold-hq source; a GitHub
+transfer or green workflow alone does not prove a running deployment. Record reconciled revision
+and running image digest after the approved merge.
+
+## 3. Bootstrap OpenBao without itself
+
+Land the image admission permission in a separate approved merge before enabling the workload.
+The vault requires its own TLS, Raft data, static seal and recovery material. Its seal Secret
+cannot be an ExternalSecret sourced from that vault. The static seal format is documented by
+[OpenBao](https://openbao.org/docs/configuration/seal/static/).
+
+The owner must establish the bootstrap-floor seal key and preserve it in independent recovery
+storage; no value is committed, logged or supplied to an agent. The existing disk KMS key and
+hcloud-luks passphrase must also be recoverable independently. Reusing an already provisioned
+encrypted volume is acceptable only after its original encryption key is preserved and a restore
+has been tested. A new encrypted StorageClass must not require the vault it is about to store.
+
+Create narrow namespaced roles and stores. Start with the five lab references in
+[the lab runbook](zitadel-lab.md); prove forbidden stable-path access and rotation before moving
+another consumer. Keep each original encryption key. Configure and exercise off-cluster snapshots,
+audit delivery and a restore into an isolated instance before making the vault authoritative.
+
+## 4. Move identity and operations
+
+Provision a stable ZITADEL issuer and clients for Kubernetes, Headscale, Grafana, consoles and
+the application. Separate operator roles from customer organisations. Keep the lab issuer excluded
+from operator trust. Check audience, stable subject, operator claims, short lifetime, MFA and
+revocation at each consumer. Test access from a fresh device and recovery while the issuer is down.
+
+Independently own DNS, certificate renewal and edge credentials. Move alerts off homelab ntfy and
+move the external watchdog receiver. Testing delivery sends a real notification: the owner chooses
+when to perform it. Local pod readiness does not replace a delivery test.
+
+## 5. Retire the gateway last
+
+Check runtime flows, rather than only text matches, for 443, 8200, 8427 and 9150. Verify clean-cache
+builds, image signatures, node unlock, backup restore, first login, signed deploy and alert delivery
+without the homelab. Then remove legacy sources, roles, keys, ACLs, DNS writers, runner pools and
+mirror credentials in reviewed changes. Keep state and plan encryption identifiers stable.
+
+Rollback before credential revocation restores the old source and network rules first, then the
+affected consumer. After revocation, issue replacement scoped credentials; do not silently restore
+retired homelab trust. Preserve existing disk, database and vault encryption keys throughout.

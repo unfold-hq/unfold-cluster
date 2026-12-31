@@ -1,0 +1,48 @@
+name: external-dependencies-check
+'on':
+  pull_request:
+    paths:
+    - infra/**
+    - kubernetes/**
+    - talos/**
+    - scripts/**
+    - .github/workflows/**
+    - docs/architecture/external-dependencies.md
+  push:
+    branches:
+    - main
+    paths:
+    - infra/**
+    - kubernetes/**
+    - talos/**
+    - scripts/**
+    - .github/workflows/**
+    - docs/architecture/external-dependencies.md
+  workflow_dispatch: {}
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      with:
+        version: 2026.11.12
+        mise_env: ci
+        cache: false
+    - name: Refuse an external host the dependency inventory does not list
+      run: ./scripts/check-external-dependencies.sh
+    - name: Prove the check fails on each kind of new host and passes on the repository as it is
+      run: ./scripts/test-check-external-dependencies.sh
+    timeout-minutes: 45
+permissions:
+  contents: read
+concurrency:
+  group: external-dependencies-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  MISE_ENV: ci
+defaults:
+  run:
+    shell: mise exec -- bash --noprofile --norc -e -o pipefail {0}

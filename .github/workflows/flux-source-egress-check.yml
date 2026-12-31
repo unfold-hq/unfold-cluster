@@ -1,0 +1,41 @@
+name: flux-source-egress-check
+'on':
+  pull_request:
+    paths:
+    - kubernetes/**
+    - scripts/check-flux-source-egress.sh
+    - .github/workflows/flux-source-egress-check.yml
+  push:
+    branches:
+    - main
+    paths:
+    - kubernetes/**
+    - scripts/check-flux-source-egress.sh
+    - .github/workflows/flux-source-egress-check.yml
+  workflow_dispatch: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      with:
+        version: 2026.11.12
+        mise_env: ci
+        cache: false
+    - name: Every Flux source host is named by source-controller's egress policy, and the check catches a missing
+        one
+      run: ./scripts/check-flux-source-egress.sh --mutation-test
+    timeout-minutes: 45
+permissions:
+  contents: read
+concurrency:
+  group: flux-source-egress-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  MISE_ENV: ci
+defaults:
+  run:
+    shell: mise exec -- bash --noprofile --norc -e -o pipefail {0}

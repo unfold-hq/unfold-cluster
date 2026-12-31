@@ -1,0 +1,54 @@
+name: supply-chain-check
+'on':
+  pull_request: {}
+  push:
+    branches:
+    - main
+    paths:
+    - kubernetes/platform/kyverno/policies/**
+    - kubernetes/platform/trivy-operator/app/report-shipper/**
+    - tests/image-signatures/**
+    - tests/trivy-report-shipper/**
+    - scripts/test-image-signatures.sh
+    - scripts/test-trivy-report-shipper.sh
+    - .github/workflows/supply-chain-check.yml
+  workflow_dispatch: {}
+jobs:
+  image-signatures:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      with:
+        version: 2026.11.12
+        mise_env: ci
+        cache: false
+    - name: Admit signed webgrip images, refuse unsigned and wrongly signed ones, and prove each gate is what refuses
+      run: ./scripts/test-image-signatures.sh --mutation-test
+    timeout-minutes: 45
+  trivy-report-shipper:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      with:
+        version: 2026.11.12
+        mise_env: ci
+        cache: false
+    - name: Turn every kind of Trivy report into the record VictoriaLogs receives
+      run: ./scripts/test-trivy-report-shipper.sh
+    timeout-minutes: 45
+permissions:
+  contents: read
+concurrency:
+  group: supply-chain-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  MISE_ENV: ci
+defaults:
+  run:
+    shell: mise exec -- bash --noprofile --norc -e -o pipefail {0}

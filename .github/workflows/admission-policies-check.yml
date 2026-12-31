@@ -1,0 +1,37 @@
+name: admission-policies-check
+'on':
+  pull_request: {}
+  push:
+    branches:
+    - main
+    paths:
+    - kubernetes/platform/admission-policies/**
+    - tests/admission-policies/**
+    - scripts/test-admission-policies.sh
+    - .github/workflows/admission-policies-check.yml
+  workflow_dispatch: {}
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      with:
+        version: 2026.11.12
+        mise_env: ci
+        cache: false
+    - name: Refuse every refused fixture, admit every admitted one, and prove each policy is what refuses
+      run: ./scripts/test-admission-policies.sh --mutation-test
+    timeout-minutes: 45
+permissions:
+  contents: read
+concurrency:
+  group: admission-policies-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  MISE_ENV: ci
+defaults:
+  run:
+    shell: mise exec -- bash --noprofile --norc -e -o pipefail {0}

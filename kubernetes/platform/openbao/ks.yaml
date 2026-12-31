@@ -14,5 +14,5 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-    - name: cert-manager
+    - name: openbao-bootstrap
   wait: true

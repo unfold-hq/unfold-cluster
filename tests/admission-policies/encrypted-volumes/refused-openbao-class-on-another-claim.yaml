@@ -1,0 +1,13 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: another-volume
+  namespace: openbao
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: openbao-luks
+  resources:
+    requests:
+      storage: 10Gi

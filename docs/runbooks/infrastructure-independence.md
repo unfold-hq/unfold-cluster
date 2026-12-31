@@ -3,6 +3,14 @@
 The owner decisions are in [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
 This procedure is not a report of a completed migration. Infrastructure merges and cutovers need owner approval.
 
+## Verified source recovery, 2026-12-31
+
+Flux applied the trusted bootstrap `02a1eb8`, then the [signed GitHub merge](https://github.com/unfold-hq/unfold-cluster/pull/5)
+at `8b2dc8b`. Both source and root reported Ready, with HEAD verification enabled.
+The following inventory records the earlier starting point. The Forgejo fallback procedure
+is historical after source retirement. Use [source recovery](break-glass.md#github-is-down-or-a-signature-is-refused).
+Independent credentials, alert delivery, restore and operator access require separate verification.
+
 ## Verified starting point, 2026-12-31
 
 * Forgejo main and the running Flux revision were b0a9066f4f61558ee4b5ce5dc0dd3591e799aa26.
@@ -15,6 +23,18 @@ This procedure is not a report of a completed migration. Infrastructure merges a
 * unfold-hq already owned unfold and unfold-client. webgrip still owned unfold-cluster and private unfold-desktop.
 
 ## 1. Preserve and move source
+
+Ownership was transferred on 2026-12-31: [unfold-cluster](https://github.com/unfold-hq/unfold-cluster)
+is public and [unfold-desktop](https://github.com/unfold-hq/unfold-desktop) remains private. The
+cluster main commit remained b0a9066f4f61558ee4b5ce5dc0dd3591e799aa26. Branch and tag inventories
+showed no missing refs after transfer. This does not mean the runtime cutover happened.
+
+The explicit source-URL change is reviewed separately from CI and the dormant vault. It retains
+signature verification. [The signing bootstrap](https://forgejo.webgrip.dev/webgrip/unfold-cluster/pulls/290)
+is the first reviewable trust prerequisite. Before approving the GitHub delivery cutover, establish a trusted signing
+path for the first new main commit and stop the old Forgejo mirror writer. The old fallback and
+Forgejo signing key still exist at this stage and must be retired in the final trust cutover.
+Do not treat the repository transfer or this URL edit as proof of that retirement.
 
 Inventory every branch, tag, open pull request, package, deployment key, ruleset, GitHub App,
 webhook and mirror writer for the two repositories before changing ownership. Preserve the
@@ -35,14 +55,14 @@ observability, dependency and identity checks. The extra pins are in [mise.ci.to
 The workflows request contents:read and do not request an OIDC token or infrastructure credentials.
 
 Every verification workflow runs on every pull request and gives each job a unique workflow/job
-name. [The main ruleset](../../github/main-ruleset.json) requires all 15 current GitHub Actions
+name. [The main ruleset](../../github/main-ruleset.json) requires all 16 current GitHub Actions
 checks, an up-to-date branch, resolved review threads and a pull request, and prohibits deletion
 and non-fast-forward updates. It grants no bypass. The owner selected manual merges with zero
 formal GitHub approvals: agent pull requests currently use the owner's account, which cannot
 approve itself. Renovate's repository rule already disables automerge.
 
-The ruleset is prepared, not active. After the signing bootstrap reconciles and the old mirror
-writer is stopped, update the existing ruleset with:
+Confirm the current rules through the API. After the signing bootstrap reconciles and the old mirror
+writer stops, an authorised administrator can apply the reviewed rules with the following commands.
 
 ```sh
 mise exec -- gh api --method PUT repos/unfold-hq/unfold-cluster/rulesets/25791226 --input github/main-ruleset.json
@@ -50,8 +70,8 @@ mise exec -- gh api repos/unfold-hq/unfold-cluster/rules/branches/main
 ```
 
 Check the returned active rules and every required job name before handing merges to the owner.
-Adding a workflow also requires adding its unique job names to the ruleset; the suspended OpenBao
-component's additional render job must be included when that component is enabled.
+Adding a workflow also requires adding its unique job names to the ruleset. The dormant OpenBao
+render check is already included; activating the workload remains a separate decision.
 
 These are verification workflows. The credentialed infra, rebuild and etcd restore workflows,
 agent-instruction package source and Renovate identity are not migrated by this patch. Keep their
@@ -102,3 +122,27 @@ mirror credentials in reviewed changes. Keep state and plan encryption identifie
 Rollback before credential revocation restores the old source and network rules first, then the
 affected consumer. After revocation, issue replacement scoped credentials; do not silently restore
 retired homelab trust. Preserve existing disk, database and vault encryption keys throughout.
+
+## Historical signing recovery before retiring the Forgejo signer
+
+On 2026-12-31, GitHub main advanced before the Forgejo signing bootstrap reached Flux. Source
+verification correctly refused the new PGP-signed head while the old artifact remained in service.
+The operator account cannot patch GitRepository resources. Do not disable verification or read
+private credentials to work around that restriction.
+
+The integration pull request promotes the reviewed dormant OpenBao and source changes
+from their old feature-branch target to main and includes the public trust files approved in
+[Forgejo #290](https://forgejo.webgrip.dev/webgrip/unfold-cluster/pulls/290). Merge that integration
+first, so the subsequent GitHub reconciliation preserves the new public key.
+
+An administrator can then use the existing break-glass source procedure to fetch the trusted
+Forgejo main once, leaving HEAD verification enabled. That revision installs the GitHub public
+key and restores the declared GitHub URL. Observe the bootstrap revision, then the new GitHub
+revision and Ready conditions before revoking the old mirror deploy key or enforcing the main
+ruleset. The current agent identity cannot perform this administrator step.
+
+Keep the existing telemetry exports and network permissions during source recovery. Retire
+the duplicate streams in a separate review after checking local metrics, application and
+audit log ingestion, independent paging, the external watchdog and the ACL-only plan.
+OpenBao remains suspended and outside the cluster root. No vault, stable identity or new
+notification receiver is activated by the signing recovery.

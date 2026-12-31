@@ -63,6 +63,9 @@ jobs:
     - name: Test that only a planned replacement of unfold-headscale lifts its protection
       working-directory: .
       run: ./scripts/test-lift-headscale-protection.sh
+    - name: Check that the etcd writer, egress, restore and lifecycle use the same target
+      working-directory: .
+      run: ./scripts/test-etcd-backup-target.sh
     - name: Test the etcd backup bucket's lifecycle rule
       working-directory: .
       run: ./scripts/test-set-etcd-backup-lifecycle.sh

@@ -445,17 +445,17 @@ run "the_talos_seed_creates_the_flux_instance_and_sync_objects_flux_then_applies
 
   assert {
     condition = alltrue([
-      sort(local.trusted_signers_generator.files) == sort([for name in fileset("${path.module}/../kubernetes/clusters/main/flux-system/trusted-signers", "*.sshpub") : "trusted-signers/${name}"]),
+      sort(local.trusted_signers_generator.files) == sort([for name in setunion(fileset("${path.module}/../kubernetes/clusters/main/flux-system/trusted-signers", "*.sshpub"), fileset("${path.module}/../kubernetes/clusters/main/flux-system/trusted-signers", "*.asc")) : "trusted-signers/${name}"]),
       length(local.trusted_signers_generator.files) > 0,
       local.trusted_signers_generator.options.disableNameSuffixHash,
     ])
-    error_message = "the trusted-signers secretGenerator must list every .sshpub file in kubernetes/clusters/main/flux-system/trusted-signers and nothing else, under the fixed name the GitRepository names; a key file left out would be trusted by a new cluster but not by this one"
+    error_message = "the trusted-signers secretGenerator must list every .sshpub and .asc file in kubernetes/clusters/main/flux-system/trusted-signers and nothing else, under the fixed name the GitRepository names; a key file left out would be trusted by a new cluster but not by this one"
   }
 
   assert {
     condition = alltrue([
       yamldecode(split("\n---\n", local.flux_sync_manifest)[0]).metadata.name == yamldecode(file("${path.module}/../kubernetes/clusters/main/flux-system/gitrepository.yaml")).spec.verify.secretRef.name,
-      yamldecode(split("\n---\n", local.flux_sync_manifest)[0]).stringData == { for name in fileset("${path.module}/../kubernetes/clusters/main/flux-system/trusted-signers", "*.sshpub") : name => file("${path.module}/../kubernetes/clusters/main/flux-system/trusted-signers/${name}") },
+      yamldecode(split("\n---\n", local.flux_sync_manifest)[0]).stringData == { for name in setunion(fileset("${path.module}/../kubernetes/clusters/main/flux-system/trusted-signers", "*.sshpub"), fileset("${path.module}/../kubernetes/clusters/main/flux-system/trusted-signers", "*.asc")) : name => file("${path.module}/../kubernetes/clusters/main/flux-system/trusted-signers/${name}") },
     ])
     error_message = "the Talos seed must trust exactly the keys Flux puts in the trusted-signers Secret"
   }

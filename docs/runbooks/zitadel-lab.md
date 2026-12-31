@@ -1,24 +1,26 @@
 # Try ZITADEL on the Unfold cluster
 
-Use the signed Forgejo review path for each phase. Keep staging on Authentik.
-The first merge reconciles only the namespace and registers three suspended Flux units.
+Use signed, reviewed [GitHub changes](https://github.com/unfold-hq/unfold-cluster/pulls) for each phase.
+Keep staging on Authentik. Only the namespace is enabled. The store, storage, database, secrets
+and application are separate suspended Flux units.
 No public DNS, tunnel, Unfold client or customer access is created.
 
 ## Preflight
 
 Run `mise exec -- uv run --with pyyaml python scripts/check_zitadel_lab.py`.
 Use the cluster context unfold-oidc. Check the Flux source revision, cert-manager,
-external-secrets-stores and plugin-barman-cloud readiness. Confirm capacity for two
+external-secrets, openbao and plugin-barman-cloud readiness. Confirm capacity for two
 database instances, the existing backup template and two replicas of each service.
+The two database pods require separate schedulable hosts labelled
+`node.webgrip.io/pool=unfold`. Verify two such hosts are Ready before enabling
+the database. Keep required pod anti-affinity in place.
 Review the chart's init and setup hooks and confirm there is no machine owner, generated
 admin token or permission to write bootstrap credentials. Keep rendered files private.
 
 ## Bring up one layer at a time
 
-1. Keep all three units suspended. The namespaced SecretStore named `zitadel-lab`
-   is a prerequisite and is deliberately absent until independent OpenBao is ready.
-   Never point the new name at the old gateway. Verify the store, its CA and narrowly scoped
-   role, including a denied stable read. Use dedicated backup reader and writer credentials
+1. Follow [the isolated store procedure](zitadel-lab-store.md) first. Leave the other
+   four units suspended. Verify the store, its CA and denied stable access. Use dedicated backup reader and writer credentials
    scoped to the lab backup prefix, stored at `identity/lab/zitadel/backup-reader` and
    `identity/lab/zitadel/backup-writer`. Confirm the substitution values in ks.yaml.
    Verify the namespace has lost the old store label after Flux reconciliation.
@@ -28,7 +30,9 @@ admin token or permission to write bootstrap credentials. Keep rendered files pr
    the YAML configuration of FirstInstance.Org.Human. Include UserName, FirstName,
    LastName, Email.Address, a strong unique Password and PasswordChangeRequired set to true.
    Use an independent recovery identity. Back up the master key separately.
-3. Set suspend to false for zitadel-lab-secrets and zitadel-lab-db in the lab ks.yaml.
+3. Stop while the database or its restore drill uses a homelab-backed volume key.
+   Complete [independent encrypted storage](zitadel-lab-storage.md) first. Then set suspend to false
+   for zitadel-lab-secrets and zitadel-lab-db in the lab ks.yaml.
    Review and merge. Verify all ExternalSecrets, the login signing certificate, both
    database instances, a backup and an isolated restore before continuing.
 4. Enable zitadel-lab in ks.yaml by the same route. Verify Flux revision, image

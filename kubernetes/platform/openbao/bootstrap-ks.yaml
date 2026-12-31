@@ -1,0 +1,27 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: openbao-bootstrap
+  namespace: flux-system
+spec:
+  suspend: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m
+  path: ./kubernetes/platform/openbao/bootstrap
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: cert-manager
+  wait: false
+  healthChecks:
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: openbao-ca
+      namespace: openbao
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: openbao-server
+      namespace: openbao

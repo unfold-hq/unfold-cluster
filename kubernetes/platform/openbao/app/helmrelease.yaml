@@ -1,0 +1,127 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: openbao
+spec:
+  suspend: true
+  interval: 1h
+  releaseName: openbao
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+      remediateLastFailure: true
+  values:
+    controllers:
+      openbao:
+        type: statefulset
+        replicas: 1
+        pod:
+          labels:
+            app.kubernetes.io/name: openbao
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          nodeSelector:
+            node.webgrip.io/pool: system
+          tolerations:
+            - key: node.webgrip.io/pool
+              operator: Equal
+              value: system
+              effect: NoSchedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: docker.io/openbao/openbao
+              tag: 2.7.4@sha256:6e7c059d654591ae0bc342e9d86d7f8e8c63ecc3353d1b7ea9087da302969908
+            command:
+              - bao
+            args:
+              - server
+              - -config=/etc/openbao/config/openbao.hcl
+            env:
+              BAO_RAFT_NODE_ID:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+                ephemeral-storage: 256Mi
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    scheme: HTTPS
+                    path: /v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200
+                    port: 8200
+                  initialDelaySeconds: 30
+                  periodSeconds: 10
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    scheme: HTTPS
+                    path: /v1/sys/health?standbyok=true
+                    port: 8200
+                  periodSeconds: 10
+    service:
+      app:
+        controller: openbao
+        ports:
+          https:
+            port: 8200
+          cluster:
+            port: 8201
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        existingClaim: openbao-data
+        globalMounts:
+          - path: /openbao/data
+      config:
+        type: configMap
+        name: openbao-config
+        globalMounts:
+          - path: /etc/openbao/config
+            readOnly: true
+      seal:
+        type: secret
+        name: openbao-static-seal
+        globalMounts:
+          - path: /etc/openbao/seal
+            readOnly: true
+      tls:
+        type: secret
+        name: openbao-server-tls
+        globalMounts:
+          - path: /etc/openbao/tls
+            readOnly: true
+      tmp:
+        type: emptyDir
+        sizeLimit: 64Mi
+        globalMounts:
+          - path: /tmp

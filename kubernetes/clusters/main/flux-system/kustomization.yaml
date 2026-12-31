@@ -9,6 +9,7 @@ secretGenerator:
   - name: trusted-signers
     files:
       - trusted-signers/forgejo.sshpub
+      - trusted-signers/github.asc
       - trusted-signers/ryan.sshpub
     options:
       disableNameSuffixHash: true

@@ -43,6 +43,13 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: zitadel-lab
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: flux-system
 ---
 apiVersion: v1

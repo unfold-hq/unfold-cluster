@@ -1,0 +1,13 @@
+{
+  "role_type": "jwt",
+  "user_claim": "sub",
+  "bound_audiences": ["openbao-unfold-hq-runners"],
+  "bound_subject": "system:serviceaccount:github-runners:unfold-hq-runners-reader",
+  "token_policies": ["unfold-hq-runners"],
+  "token_no_default_policy": true,
+  "token_ttl": "5m",
+  "token_explicit_max_ttl": "5m",
+  "clock_skew_leeway": -1,
+  "expiration_leeway": -1,
+  "not_before_leeway": -1
+}

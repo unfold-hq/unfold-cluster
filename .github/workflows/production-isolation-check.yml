@@ -13,6 +13,8 @@ name: production-isolation-check
     - kubernetes/platform/cluster-autoscaler/app/helmrelease.yaml
     - kubernetes/platform/gvisor/**
     - scripts/test-admission-policies.sh
+    - scripts/test-staging-lists.sh
+    - kubernetes/apps/unfold-staging/ks.yaml
     - scripts/test-production-isolation.sh
     - tests/admission-policies/**
     - .github/workflows/production-isolation-check.yml
@@ -29,6 +31,8 @@ jobs:
         version: 2026.11.12
         mise_env: ci
         cache: false
+    - name: Only the fixture can dispatch staging work
+      run: ./scripts/test-staging-lists.sh
     - name: No agent shares a node with production's databases, keys or tokens, and each broken rule is caught
       run: ./scripts/test-production-isolation.sh --mutation-test
     timeout-minutes: 45

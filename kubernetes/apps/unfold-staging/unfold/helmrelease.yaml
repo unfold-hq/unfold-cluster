@@ -183,6 +183,22 @@ spec:
             - git
             - diff
             - --check
+        - id: unfold-desktop
+          name: Unfold Desktop
+          description: Unfold Desktop work
+          url: https://github.com/unfold-hq/unfold-client.git
+          baseBranch: main
+        - id: unfold-vscode
+          name: Unfold VSCode
+          description: Unfold VSCode work
+          url: https://github.com/unfold-hq/unfold.git
+          baseBranch: development
+        - id: unfold-server
+          name: Unfold Server
+          description: Unfold Server work
+          url: https://github.com/unfold-hq/unfold.git
+          baseBranch: development
+      reports: false
       taskSources:
         - id: ploeg-staging
           name: Staging fixture
@@ -198,6 +214,94 @@ spec:
               owner: webgrip
               repo: ploeg-bench-world
               baseBranch: staging/smoke
+        - id: unfold-desktop
+          name: Unfold Desktop
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000183415"
+          repositoryId: unfold-desktop
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-vscode
+          name: Unfold VSCode Extension
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000177490"
+          repositoryId: unfold-vscode
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-ci
+          name: CI & dependencies
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063741"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-docs
+          name: Docs, journeys & decisions
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063742"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-milestones
+          name: Milestones
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063743"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-connections
+          name: Connections & intake
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063748"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-insight
+          name: Insight & cost
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063749"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-cutover
+          name: One-engine cutover
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063750"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-review
+          name: Review & delivery
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063751"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-sessions
+          name: Sessions, editors & AI clients
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063752"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
+        - id: unfold-work
+          name: Work Item page & Now
+          provider: clickup
+          baseUrl: https://api.clickup.com/api/v2
+          project: "1500520000063753"
+          repositoryId: unfold-server
+          tokenEnv: UNFOLD_TASK_CLICKUP_TOKEN
+          executionOwner: interactive
     ploeg:
       enabled: true
       supportProfile: P1

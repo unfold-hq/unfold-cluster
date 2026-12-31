@@ -40,11 +40,11 @@ spec:
                 - name: S3_PREFIX
                   value: unfold-main
                 - name: BUCKET
-                  value: unfold-cluster-etcd
+                  value: unfold-main-etcd-backups
                 - name: AWS_REGION
-                  value: garage
+                  value: nbg1
                 - name: CUSTOM_S3_ENDPOINT
-                  value: https://s3-offsite.webgrip.dev
+                  value: https://nbg1.your-objectstorage.com
                 - name: USE_PATH_STYLE
                   value: "true"
                 - name: ENABLE_COMPRESSION

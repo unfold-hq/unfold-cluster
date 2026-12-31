@@ -1,6 +1,6 @@
 # etcd backup
 
-The CronJob `etcd-backup/etcd-backup` takes a snapshot of etcd every six hours through the Talos API, compresses it with zstd, encrypts it with age and writes it to the bucket `unfold-cluster-etcd` on garage-fsn1. The workflow `etcd-backup-check` restores the newest snapshot every day at 07:40 UTC.
+The CronJob `etcd-backup/etcd-backup` takes a snapshot of etcd every six hours through the Talos API, compresses it with zstd, encrypts it with age and writes it to the bucket `unfold-main-etcd-backups` on Hetzner Object Storage in Nuremberg. Snapshots from before the move are in `unfold-cluster-etcd` on garage-fsn1. The workflow `etcd-backup-check` restores the newest snapshot every day at 07:40 UTC.
 
 ## Separate the backup destination from the state backend
 
@@ -11,11 +11,25 @@ The [target check](../../scripts/test-etcd-backup-target.sh) renders the manifes
 both workflow steps with stubbed commands and an empty environment. It needs no credentials.
 Run it with `MISE_ENV=ci mise exec -- ./scripts/test-etcd-backup-target.sh`.
 
-The current target still shares the Garage host with OpenTofu. Changing `STATE_ENDPOINT`
+Until this target moved, it shared the full Garage host with OpenTofu, whose state is still there. Changing `STATE_ENDPOINT`
 or `STATE_REGION` now affects only the state backend. The operating workflows still run on
 Forgejo. A GitHub merge cannot switch the live restore check or lifecycle job by itself.
 
-For a new endpoint, provision a dedicated bucket that supports path-style HTTPS and test its
+### Moving to Hetzner
+
+Hetzner makes S3 key pairs only in its Console, so OpenTofu cannot create them. A key pair is valid
+for every bucket in its project, so use a project that holds nothing but these backups. The write
+and read values in OpenBao are the same key until a bucket policy separates them.
+
+1. Create the project and its S3 credentials in the Hetzner Console.
+2. From homelab-cluster, with `BAO_ADDR` set and a `bao` login:
+   `bash scripts/hetzner-backup-store.sh unfold-main-etcd-backups nbg1 unfold-cluster/etcd-backup etcd`.
+   It tests the key before it writes OpenBao, and keeps the age key.
+3. Run an `infra` apply from a revision with this target, so the cluster gets the key and the bucket
+   its expiry rule. Merge the manifests in the same window: the running job needs both.
+4. Start one backup, run `etcd-backup-check`, and only then retire the old bucket.
+
+For any other endpoint, provision a dedicated bucket that supports path-style HTTPS and test its
 write and read roles independently. Preserve the existing age key. Restore an encrypted test
 snapshot before moving scheduled writes. Confirm expiry, free space and the check's
 `QUOTA_MIB` assumption with the provider. The lifecycle step replaces the bucket policy for
@@ -68,7 +82,7 @@ Two ways out:
 - Keep fewer days: lower the default of `EXPIRE_DAYS` in `scripts/set-etcd-backup-lifecycle.sh`. Every `infra` apply sends the rule, and Garage expires objects once a day, at midnight UTC. Expired snapshots cannot be recovered.
 - Raise the quota in homelab-cluster and run `just garage-offsite-apply` there.
 
-RFC 0001 moves the snapshots to [Hetzner Object Storage](../rfc/0001-security-architecture.md#object-storage), after which neither the quota nor the homelab matters here.
+This section describes the old bucket. Hetzner has no quota below 100 TB, so `QUOTA_MIB` is now a budget of 50 GiB that warns about unexpected growth.
 
 ## Open a snapshot by hand
 

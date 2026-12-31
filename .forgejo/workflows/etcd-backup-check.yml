@@ -21,7 +21,7 @@ concurrency:
 
 env:
   MAX_AGE_HOURS: "7"
-  QUOTA_MIB: "20480"
+  QUOTA_MIB: "51200"
 
 jobs:
   restore-latest-snapshot:

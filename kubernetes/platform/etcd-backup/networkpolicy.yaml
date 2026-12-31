@@ -19,7 +19,7 @@ spec:
               protocol: TCP
           rules:
             dns:
-              - matchName: s3-offsite.webgrip.dev
+              - matchName: nbg1.your-objectstorage.com
               - matchName: talos.default.svc.cluster.local
     - toEntities:
         - host
@@ -29,7 +29,7 @@ spec:
             - port: "50000"
               protocol: TCP
     - toFQDNs:
-        - matchName: s3-offsite.webgrip.dev
+        - matchName: nbg1.your-objectstorage.com
       toPorts:
         - ports:
             - port: "443"

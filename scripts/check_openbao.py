@@ -1,4 +1,4 @@
-"""Lint and render the dormant vault without contacting a cluster or reading secrets."""
+"""Check the storage bootstrap and render the suspended vault without contacting a cluster or reading secrets."""
 from pathlib import Path
 import argparse
 import subprocess
@@ -25,7 +25,9 @@ def render(path):
 
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
 assert set(units) == {"openbao-bootstrap", "openbao-volume-key", "openbao"}
-assert all(spec["suspend"] for spec in units.values())
+assert {name: spec["suspend"] for name, spec in units.items()} == {
+    "openbao-bootstrap": False, "openbao-volume-key": True, "openbao": True,
+}
 bootstrap = units["openbao-bootstrap"]
 assert not bootstrap["prune"] and not bootstrap["wait"]
 assert bootstrap["dependsOn"] == [{"name": "cert-manager"}]
@@ -74,7 +76,16 @@ assert claim["spec"]["resources"]["requests"]["storage"] == "10Gi"
 assert claim["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
 assert "volumeName" not in claim["spec"] and "selector" not in claim["spec"]
 assert not any(item["kind"] in {"ExternalSecret", "Password"} for item in render(app))
-assert "../../platform/openbao" not in (root / "kubernetes/clusters/main/kustomization.yaml").read_text()
+cluster = root / "kubernetes/clusters/main"
+assert "../../platform/openbao" in yaml.safe_load((cluster / "kustomization.yaml").read_text())["resources"]
+rendered = subprocess.check_output(["kubectl", "kustomize", str(cluster)], text=True)
+objects = [item for item in yaml.safe_load_all(rendered) if item]
+assert {item["metadata"]["name"]: item["spec"] for item in objects
+        if item["kind"] == "Kustomization" and item["metadata"]["name"] in units} == units
+assert not any(item["metadata"].get("namespace") == "openbao" for item in objects)
+assert sorted(item["kind"] for item in resources) == [
+    "Certificate", "Certificate", "Issuer", "Issuer", "Namespace", "PersistentVolumeClaim", "StorageClass",
+]
 with tempfile.TemporaryDirectory(prefix="openbao-render-") as temporary:
     scratch = Path(temporary)
     chart = args.chart

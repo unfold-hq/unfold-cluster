@@ -35,14 +35,25 @@ Not proven, because it needs the running cluster: a server booting in the `runs`
 
 ## Secrets only you can seed
 
-From a homelab-cluster checkout. Each command asks for the value without showing it.
+Keep production disconnected until independent OpenBao recovery has passed and
+the owner has verified the public CA fingerprint. Supply the verified public root
+as ConfigMap `openbao-ca` with key `ca.crt` in both production namespaces before
+enabling the stores. Keep the CA signing key in OpenBao's namespace.
 
-```sh
-just secret-set unfold-main/production/litellm fireworks-api-key
-just secret-set unfold-main/production/litellm hetzner-inference-api-key
-just secret-set unfold-main/production/clickup api-token
-just secret-set unfold-main/production/github-app private-key
-```
+Follow the [JWT trust procedure](zitadel-lab-store.md#establish-trust) with separate
+mounts and the production files below. For each namespace use `jwt-<namespace>`
+as the auth mount and the namespace as both role and policy name. Verify the
+service account signing keys independently. Never reuse the lab role.
+
+| Namespace | Role and policy | KV v2 paths under secret/ |
+| --- | --- | --- |
+| unfold-production | [role](../../kubernetes/apps/unfold-production/openbao/unfold-production.json) and [policy](../../kubernetes/apps/unfold-production/openbao/unfold-production.hcl) | `unfold-main/production/clickup`, `unfold-main/production/github-app` |
+| litellm-production | [role](../../kubernetes/apps/unfold-production/openbao/litellm-production.json) and [policy](../../kubernetes/apps/unfold-production/openbao/litellm-production.hcl) | `unfold-main/production/litellm` |
+
+Seed the properties below in the independent store. Check both stores become Ready
+and each identity gets read access to its listed paths and denial for the other
+namespace, staging and identity paths. Stop if any check fails. The existing
+in-cluster exchange of the generated LiteLLM master key is separate.
 
 | Value | Where it comes from |
 | --- | --- |
@@ -60,7 +71,7 @@ The backup keys are shared with staging and are in [postgres databases](postgres
 4. **Backups.** The bucket and both keys exist, and staging's first restore drill passed.
 5. **Secrets.** The four above.
 6. **Values in `ks.yaml`.** The ClickUp Workspace, List and member, and the GitHub App's id and login (`<app>[bot]`, in quotes) replace the placeholders.
-7. **Sign-in.** An Authentik client `unfold-production`, public with PKCE, with `https://app.unfoldhq.dev/api/auth/oidc/callback` as its redirect.
+7. **Sign-in.** The manifests still point to Authentik. Before activation replace that configuration and relay with the stable [ZITADEL issuer](../adr/0021-unfold-owns-delivery-secrets-and-identity.md), never the lab. Register a public PKCE client with redirect `https://app.unfoldhq.dev/api/auth/oidc/callback`. Verify that only intended members receive `unfold-app-admins` in the groups claim. Test denial and revocation.
 8. **The public name.** A tunnel, its DNS record and an Access application for `app.unfoldhq.dev` in `infra/`, and `cloudflared` in a namespace `unfold-production-edge`, as [staging's edge](unfold-staging-edge.md) has them. The network policies already admit that namespace.
 9. **Turn it on.** Add `../../apps/unfold-production` to `kubernetes/clusters/main/kustomization.yaml`.
 10. **The GitHub webhook.** On the target repository, to `https://app.unfoldhq.dev/webhooks/forge/github`, content type JSON, for pull requests, pull request reviews, check runs and statuses. Its secret is generated in the cluster and takes the break-glass kubeconfig to read: `kubectl -n unfold-production get secret ploeg-forge-webhook -o jsonpath='{.data.PLOEG_GITHUB_FORGE_SECRET}' | base64 -d`.
@@ -72,7 +83,6 @@ Memory is not in the way. Production requests 2.0 GiB on the hub and staging 2.1
 
 | What | Effect when the homelab is down | Without the homelab |
 | --- | --- | --- |
-| Secrets, from its OpenBao | Running pods keep theirs. A new or changed secret does not arrive | An OpenBao in this cluster ([ADR 0015](../adr/0015-production-stays-operable-without-the-homelab.md) part 1) |
 | Sign-in, through its Authentik | Nobody new signs in | The identity broker of Unfold ADR-0058. Google directly does not work yet: Unfold maps roles from a groups claim and Google sends none |
 | Forgejo, for merging and CI, and the `unfold-infra` runner | No change reaches production | GitHub as the source of this repository; its mirror is already what Flux reads |
 

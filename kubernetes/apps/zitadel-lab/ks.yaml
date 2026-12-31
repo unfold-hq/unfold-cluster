@@ -19,6 +19,33 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: zitadel-lab-store
+  namespace: flux-system
+spec:
+  suspend: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m
+  path: ./kubernetes/apps/zitadel-lab/store
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: SecretStore
+      current: >-
+        has(status.conditions) &&
+        status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+  - name: zitadel-lab-namespace
+  - name: external-secrets
+  - name: openbao
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: zitadel-lab-db
   namespace: flux-system
 spec:
@@ -43,8 +70,7 @@ spec:
       CNPG_INSTANCES: '2'
       CNPG_ENABLE_PDB: 'true'
   dependsOn:
-  - name: zitadel-lab-namespace
-  - name: external-secrets-stores
+  - name: zitadel-lab-store
   - name: plugin-barman-cloud
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -64,8 +90,7 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-  - name: zitadel-lab-namespace
-  - name: external-secrets-stores
+  - name: zitadel-lab-store
   - name: cert-manager
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1

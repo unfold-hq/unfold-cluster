@@ -7,7 +7,7 @@ import yaml
 root = Path(__file__).resolve().parents[1]
 lab = root / "kubernetes/apps/zitadel-lab"
 subprocess.run([sys.executable, "-B", str(root / "scripts/test_zitadel_lab.py")], check=True)
-for path in [".", "namespace", "db", "secrets", "app"]:
+for path in [".", "namespace", "store", "db", "secrets", "app"]:
     subprocess.run(["kubectl", "kustomize", str(lab / path)], stdout=subprocess.DEVNULL, check=True)
 print("Kustomize OK", flush=True)
 spec = yaml.safe_load((lab / "app/helmrelease.yaml").read_text())["spec"]

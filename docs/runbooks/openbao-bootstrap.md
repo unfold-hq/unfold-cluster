@@ -111,7 +111,10 @@ The check needs list access to Flux Kustomizations, HelmReleases, StatefulSets, 
 Password generators, PVCs, PVs and VolumeAttachments. It makes no writes and never requests Secrets.
 It rejects an active controller, a remaining generator, a pod, a stale claim UID, a different
 provider disk or CSI credential reference, a terminating binding or an attachment. Missing
-permissions stop the check. Freeze other changes while recovering and verify the provider also
+permissions stop the check. Exactly one PV in the cluster must reference the recorded Hetzner
+volume ID through the Hetzner CSI driver. Even a released PV with another name can have a
+remaining attachment. Investigate duplicate references before mounting the disk.
+Freeze other changes while recovering and verify the provider also
 shows the volume detached. Passing does not establish that the keys, disk contents or snapshot
 are correct. Do not apply this check to a new disk for a snapshot drill.
 

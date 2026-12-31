@@ -42,9 +42,12 @@ def check(context, volume_id):
                    "spec.persistentVolumeReclaimPolicy", "spec.csi.driver", "spec.csi.volumeHandle",
                    "spec.csi.nodePublishSecretRef.namespace", "spec.csi.nodePublishSecretRef.name",
                    "spec.claimRef.namespace", "spec.claimRef.name", "spec.claimRef.uid",
-                   "metadata.deletionTimestamp", namespace=None, name=pv)
-    if volumes != [[pv, "Bound", "openbao-luks", "Retain", "csi.hetzner.cloud", volume_id, "openbao",
-                    "openbao-volume-key", "openbao", "openbao-data", uid, ""]]:
+                   "metadata.deletionTimestamp", namespace=None)
+    matching = [row for row in volumes if row[4:6] == ["csi.hetzner.cloud", volume_id]]
+    if len(matching) != 1:
+        raise RuntimeError("Expected exactly one persistent volume for the recorded Hetzner disk.")
+    if matching[0] != [pv, "Bound", "openbao-luks", "Retain", "csi.hetzner.cloud", volume_id, "openbao",
+                       "openbao-volume-key", "openbao", "openbao-data", uid, ""]:
         raise RuntimeError("The live binding, CSI reference or recorded disk identity differs.")
     if [pv] in read("volumeattachments.storage.k8s.io", "spec.source.persistentVolumeName", namespace=None):
         raise RuntimeError("The disk still has a VolumeAttachment.")

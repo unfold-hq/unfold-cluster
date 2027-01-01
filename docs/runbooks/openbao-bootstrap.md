@@ -68,6 +68,30 @@ The network policy admits ESO to 8200 and local Raft peers to 8201. Outbound tra
 This deliberately provides no API/JWKS, backup, public listener or unrestricted admin ingress.
 Add each required flow with the auth/bootstrap/snapshot change that needs it. The [controller route](external-secrets.md#the-independent-vault) permits only the vault listener. A port-forward or read-only health probe is not a consumer sync test.
 
+## Temporary owner access
+
+Merge the [owner window](../../kubernetes/platform/openbao/owner-window/owner.yaml) only when
+the operator is ready with a verified PGP recipient and the baseline checks below return no.
+This phase leaves both server switches suspended. Only the owner can request the additional
+loopback tunnel to pod `openbao-0` and read the public service account discovery and JWKS
+documents. Kubernetes authorizes the pod, not individual ports. Bind only to 127.0.0.1 and
+forward only 8200. Verify TLS against the independently checked CA and service DNS name.
+No shell, Secret access or new ingress is granted.
+
+```sh
+kubectl auth can-i get pod/openbao-0 --subresource=portforward -n openbao
+kubectl auth can-i create pod/openbao-0 --subresource=portforward -n openbao
+kubectl auth can-i get /.well-known/openid-configuration
+kubectl auth can-i get /openid/v1/jwks
+```
+
+After reconciliation expect four yes answers. Confirm forwarding to another pod, exec and
+Secret reads remain denied. Obtain separate approval before mounting. On completion or abort,
+stop the local tunnel first. Removing RBAC does not end existing connections. Remove the
+window from [the parent](../../kubernetes/platform/openbao/kustomization.yaml), retire its
+check in the same review and let Flux delete both bindings and roles. Verify the reconciled
+revision, deletion of the window and four no answers. Keep the bootstrap resources intact.
+
 ## Initialise and hand over
 
 Enable the server unit and HelmRelease only after the mount gates have passed. Confirm the claim

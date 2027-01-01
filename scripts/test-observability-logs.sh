@@ -63,8 +63,8 @@ readonly ready_timeout_seconds=120
 readonly pipeline_mutations=(
   's/to_string(process.in_init_tree || `false`)/to_string(`true`)/'
   's/(,\\"node_labels\\"/(,\\"node_label\\"/'
-  "s/policy             = \"policy_name || ''\"/policy             = \"''\"/"
-  "s/sock_arg.daddr || ''/sock_arg.saddr || ''/"
+  's/policy_name || `null`/`null`/'
+  's/sock_arg.daddr ||/sock_arg.saddr ||/'
   's/(file_arg.path || path_arg.path)/(path_arg.path)/'
   's/{{ else }}host{{ end }}/{{ else }}{{ end }}/'
   's/value  = "routine-read"/value  = "never"/'

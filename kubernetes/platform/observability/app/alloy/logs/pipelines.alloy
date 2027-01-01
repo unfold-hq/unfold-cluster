@@ -35,7 +35,7 @@ loki.process "talos" {
 		source      = "body"
 		expressions = {
 			message       = "msg",
-			level         = "\"talos-level\"",
+			level         = "\"talos-level\" || `null`",
 			talos_service = "\"talos-service\" || 'kernel'",
 			talos_time    = "\"talos-time\"",
 		}
@@ -138,12 +138,12 @@ loki.process "hubble_egress" {
 		source      = "flow"
 		expressions = {
 			verdict          = "verdict || 'UNKNOWN'",
-			source_namespace = "source.namespace || ''",
+			source_namespace = "source.namespace || `null`",
 			source_workload  = "source.workloads[0].name || source.pod_name || 'host'",
 			destination_name = "join(',', destination_names || `[]`) || IP.destination || 'unknown'",
-			destination_port = "to_string(l4.TCP.destination_port || l4.UDP.destination_port || '')",
-			allowed_by       = "join(',', (egress_allowed_by || `[]`)[].join('/', [kind || '', namespace || '', name || '']))",
-			denied_by        = "join(',', (egress_denied_by || `[]`)[].join('/', [kind || '', namespace || '', name || '']))",
+			destination_port = "to_string(l4.TCP.destination_port || l4.UDP.destination_port || '') || `null`",
+			allowed_by       = "join(',', (egress_allowed_by || `[]`)[].join('/', [kind || '', namespace || '', name || ''])) || `null`",
+			denied_by        = "join(',', (egress_denied_by || `[]`)[].join('/', [kind || '', namespace || '', name || ''])) || `null`",
 		}
 	}
 
@@ -207,26 +207,26 @@ loki.process "tetragon" {
 	stage.json {
 		source      = "event_body"
 		expressions = {
-			namespace          = "process.pod.namespace || ''",
-			pod                = "process.pod.name || ''",
-			container          = "process.pod.container.name || ''",
-			workload           = "process.pod.workload || ''",
-			workload_kind      = "process.pod.workload_kind || ''",
-			image              = "process.pod.container.image.name || ''",
-			isolation_class    = "process.pod.pod_labels.\"ploeg.webgrip.dev/isolation-class\" || ''",
-			binary             = "process.binary || ''",
-			arguments          = "process.arguments || ''",
+			namespace          = "process.pod.namespace || `null`",
+			pod                = "process.pod.name || `null`",
+			container          = "process.pod.container.name || `null`",
+			workload           = "process.pod.workload || `null`",
+			workload_kind      = "process.pod.workload_kind || `null`",
+			image              = "process.pod.container.image.name || `null`",
+			isolation_class    = "process.pod.pod_labels.\"ploeg.webgrip.dev/isolation-class\" || `null`",
+			binary             = "process.binary || `null`",
+			arguments          = "process.arguments || `null`",
 			uid                = "to_string(process.uid || `0`)",
 			in_init_tree       = "to_string(process.in_init_tree || `false`)",
-			parent_binary      = "parent.binary || ''",
-			privileges_changed = "join(',', process.binary_properties.privileges_changed || `[]`)",
-			policy             = "policy_name || ''",
-			function           = "function_name || ''",
-			action             = "action || ''",
-			path               = "(args || `[]`)[?file_arg || path_arg] | [0] | (file_arg.path || path_arg.path) || ''",
-			daddr              = "(args || `[]`)[?sock_arg] | [0].sock_arg.daddr || ''",
-			dport              = "to_string((args || `[]`)[?sock_arg] | [0].sock_arg.dport || '')",
-			string_args        = "join(' ', (args || `[]`)[?type(string_arg) == 'string'].string_arg)",
+			parent_binary      = "parent.binary || `null`",
+			privileges_changed = "join(',', process.binary_properties.privileges_changed || `[]`) || `null`",
+			policy             = "policy_name || `null`",
+			function           = "function_name || `null`",
+			action             = "action || `null`",
+			path               = "(args || `[]`)[?file_arg || path_arg] | [0] | (file_arg.path || path_arg.path) || `null`",
+			daddr              = "(args || `[]`)[?sock_arg] | [0].sock_arg.daddr || `null`",
+			dport              = "to_string((args || `[]`)[?sock_arg] | [0].sock_arg.dport || '') || `null`",
+			string_args        = "join(' ', (args || `[]`)[?type(string_arg) == 'string'].string_arg) || `null`",
 		}
 	}
 

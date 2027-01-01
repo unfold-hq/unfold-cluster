@@ -22,9 +22,9 @@ jobs:
         version: 2026.11.12
         mise_env: ci
         cache: false
-    - name: Check single-node resize guard
+    - name: Check resize and hub plan guards
       working-directory: scripts
-      run: python3 -m unittest test_resize
+      run: python3 -m unittest test_resize test_hub_plan
     - name: Format
       run: tofu fmt -check -recursive
     - name: Init without the state backend

@@ -1,6 +1,12 @@
-name: Plan the second application worker
+name: Plan or provision the second application worker
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      order_digest:
+        description: Approved CPX32 digest after recovery and quota checks. Leave blank to plan only.
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
   id-token: write
@@ -19,3 +25,5 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B scripts/hub_plan.py
+        env:
+          ORDER_DIGEST: ${{ inputs.order_digest }}

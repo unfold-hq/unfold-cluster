@@ -8,6 +8,7 @@ import tempfile
 from resize import admin_inputs, credentials, request, run, vip_observation
 
 
+APPROVED = "ac63365a5bed359b2a24f30e348cc028f6a6f962ed53c76d40fba2d4049934e5"
 NODE = "unfold-app-2"
 IP = "10.64.0.22"
 SERVER = f'hcloud_server.worker["{NODE}"]'
@@ -85,7 +86,7 @@ def preflight():
     print("Inventory servers with IPv4", len(data["servers"]), "monthly EUR net", compute, flush=True)
     print("Inventory volumes GB", size, "monthly EUR net", storage, flush=True)
     print("Volume GB monthly EUR net", pricing["volume"]["price_per_gb_month"]["net"], flush=True)
-    return stock
+    return stock, prices(pricing, "cpx32")
 
 
 def check(plan, network, firewall):
@@ -114,6 +115,14 @@ def check(plan, network, firewall):
         raise ValueError("Unexpected server configuration")
 
 
+def order_allowed(requested, actual, monthly):
+    if not requested:
+        return False
+    if requested != APPROVED or actual != APPROVED or monthly != Decimal("35.99"):
+        raise ValueError("Unapproved digest or price")
+    return True
+
+
 def main():
     secrets = credentials("hub")
     endpoint = os.environ["STATE_ENDPOINT"]
@@ -122,7 +131,7 @@ def main():
     os.chdir("infra")
     os.environ.update(secrets, TF_INPUT="0", UNFOLD_TAILNET_MINT="read-only", TF_VAR_talos_snapshot_required="true",
                       OPENBAO_KV=str(Path("../scripts/resize-kms.sh").resolve()))
-    stock = preflight()
+    stock, monthly = preflight()
     with tempfile.TemporaryDirectory() as work:
         os.environ["TF_DATA_DIR"] = work + "/data"
         plan = work + "/plan"
@@ -139,7 +148,19 @@ def main():
         if not stock:
             raise ValueError("Check CPX32 availability in fsn1 before approval")
         digest = run("../scripts/plan-digest.sh", data=run("tofu", "show", "-no-color", plan)).decode().strip()
-        print(NODE, IP, "CPX32 fsn1 server-only plan digest", digest)
+        print(NODE, IP, "CPX32 fsn1 server-only plan digest", digest, flush=True)
+        if order_allowed(os.environ.get("ORDER_DIGEST", ""), digest, monthly):
+            run("tofu", "apply", plan)
+            saved = json.loads(run("tofu", "show", "-json"))
+            node, = [r["values"] for r in saved["values"]["root_module"]["resources"] if r["address"] == SERVER]
+            live = request("https://api.hetzner.cloud/v1/servers/" + str(int(node["id"])),
+                           {"Authorization": "Bearer " + os.environ["HCLOUD_TOKEN"]})["server"]
+            if (live["name"] != NODE or live["server_type"]["name"] != "cpx32"
+                    or live["status"] != "running" or not live["public_net"]["ipv4"]
+                    or not live["protection"]["delete"] or not live["protection"]["rebuild"]
+                    or [net["ip"] for net in live["private_net"]] != [IP]):
+                raise ValueError("Inspect created host before bootstrap")
+            print("Confirmed CPX32 running in provider and encrypted state. Bootstrap pending.")
 
 
 if __name__ == "__main__":

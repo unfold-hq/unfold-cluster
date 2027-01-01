@@ -160,7 +160,7 @@ run "the_lab_can_place_two_database_instances_on_distinct_hub_hosts" {
       for name, slot in { "unfold-app-1" = 21, "unfold-app-2" = 22 } :
       try(alltrue([
         hcloud_server.worker[name].location == "fsn1",
-        hcloud_server.worker[name].server_type == "cx33",
+        hcloud_server.worker[name].server_type == (name == "unfold-app-2" ? "cpx32" : "cx33"),
         one(hcloud_server.worker[name].network).ip == cidrhost(local.cloud_subnet_range, slot),
         hcloud_server.worker[name].delete_protection,
         hcloud_server.worker[name].rebuild_protection,
@@ -172,22 +172,22 @@ run "the_lab_can_place_two_database_instances_on_distinct_hub_hosts" {
   }
 }
 
-run "only_the_second_hub_can_use_the_cpx32_offer" {
+run "the_second_host_override_can_be_disabled" {
   command = plan
 
   variables {
-    second_hub_cpx32 = true
+    second_hub_cpx32 = false
   }
 
   assert {
     condition = alltrue([
       hcloud_server.worker["unfold-app-1"].server_type == "cx33",
-      hcloud_server.worker["unfold-app-2"].server_type == "cpx32",
+      hcloud_server.worker["unfold-app-2"].server_type == "cx33",
       hcloud_server.worker["unfold-app-2"].location == "fsn1",
       one(hcloud_server.worker["unfold-app-2"].network).ip == "10.64.0.22",
       hcloud_server.worker["unfold-app-2"].delete_protection,
       hcloud_server.worker["unfold-app-2"].rebuild_protection,
     ])
-    error_message = "The CPX32 option must preserve the first hub and the second hub's location, address and protections."
+    error_message = "Disabling the CPX32 option must preserve the first hub and the second hub's location, address and protections."
   }
 }

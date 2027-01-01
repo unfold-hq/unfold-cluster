@@ -65,6 +65,17 @@ class Guard(unittest.TestCase):
             self.assertEqual(stock_status(types, "cx33"), expected)
             self.assertEqual(stock_status(types, "cpx32"), "not listed")
 
+    def test_order_gate(self):
+        from decimal import Decimal
+        from hub_plan import APPROVED, order_allowed
+        price = Decimal("35.99")
+        self.assertFalse(order_allowed("", APPROVED, price))
+        self.assertTrue(order_allowed(APPROVED, APPROVED, price))
+        for args in [(APPROVED, "0" * 64, price), ("0" * 64, "0" * 64, price),
+                     ("yes", APPROVED, price), (APPROVED, APPROVED, Decimal("36.00"))]:
+            with self.assertRaises(ValueError):
+                order_allowed(*args)
+
     def test_inventory_cost_by_location(self):
         from hub_plan import inventory_cost
         data = dict(currency="EUR",

@@ -26,6 +26,13 @@ variable "control_plane_server_type" {
   }
 }
 
+variable "resize_fixed_ci" {
+  description = "Use CX53 for the fixed CI worker only. Keep enabled after an approved in-place resize."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "worker_pools" {
   description = "The fixed worker pools OpenTofu creates, by pool name. A pool without a location uses var.location. Each node is named name_prefix-N, takes the private address first_host+N-1 in the cloud subnet, and carries its pool's Kubernetes labels and taints (Talos KubeNodeConfig: taint value is value:Effect). unfold has two fixed CX33 hub workers so the ZITADEL lab database can place its instances on separate hosts (docs/runbooks/identity-capacity.md). ci is the CI pool of RFC 0001 step 13; it has one fixed CPX42 in Nuremberg that carries CI all day (RFC 0005, section 5), and the cluster-autoscaler adds CPX42 servers to it when CI overflows that node (autoscaled_worker_pools); its CI jobs run under the gvisor RuntimeClass on the systrap platform. A pool labelled runtime.webgrip.io/gvisor=true gets the gVisor runtime config (sandbox-runtimes.tf), and the gvisor RuntimeClass selects that label. Nodes a cluster-autoscaler adds are not listed here. system is the platform pool of ADR 0013 (docs/adr/0013-control-planes-stay-small-and-a-system-pool-carries-the-platform.md), one CPX32 from stage S1: KEDA, the cluster-autoscaler, the CloudNativePG operator, Zot, Trivy and the observability stack prefer it and fall back to where they ran before, so raising its node_count from 0 to 1 is the whole switch. runs is the pool of ADR 0013 part 5 and ADR 0019 (docs/adr/0019-production-agents-run-on-their-own-pool.md): agents of production run there and nowhere else, OpenTofu creates none of its nodes, and the cluster-autoscaler adds them from zero."
   type = map(object({

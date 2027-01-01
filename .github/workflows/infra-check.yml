@@ -24,7 +24,7 @@ jobs:
         cache: false
     - name: Check single-node resize guard
       working-directory: scripts
-      run: python3 -m unittest test_resize
+      run: python3 -m unittest test_resize test_check_ci_resize
     - name: Format
       run: tofu fmt -check -recursive
     - name: Init without the state backend

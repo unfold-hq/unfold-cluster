@@ -30,6 +30,10 @@ tunnel unfold-staging (remotely managed; the routes live in OpenTofu)
 cloudflared in unfold-staging-edge, which dials out to Cloudflare; no port opens on any node
 ```
 
+The two tunnel connectors of a revision must land on different hosts in the unfold or system pool. Both pools can therefore host the existing tunnel token. The revision selector lets one new connector overlap an old one on the same host. A replacement must stay ready for 15 seconds before the rollout can retire an old one. Kubernetes allows 45 seconds for shutdown, including the [30-second default connection grace period](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#grace-period). Long connections can still break.
+
+Before rollout, check that both pools are Ready and have room for a connector (20m CPU and 64 MiB). After rollout, use `kubectl --context unfold-oidc -n unfold-staging-edge get pods -l app.kubernetes.io/name=cloudflared -o wide`. Expect two ready pods on separate hosts. Test the protected route and origin separately. If a node is unavailable, the second connector waits for a different host. If the system worker cannot reach the edge or origin, revert the placement change through Git. This protects the tunnel only. The origin still needs its own redundancy.
+
 Two controls stand in front of the UI: Access, then Unfold's sign-in. A client with the service
 token passes the first with a secret its holders share, not with an identity; Unfold's sign-in
 still says who it is ([clients without a browser](#clients-without-a-browser)). The webhook path has

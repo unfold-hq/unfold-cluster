@@ -26,3 +26,9 @@ jobs:
     - name: Check recovery against offline disk and controller fixtures
       run: mise exec -- uv run python scripts/test_openbao_recovery.py
     - run: mise exec -- uv run --with pyyaml python scripts/check_openbao.py
+    - name: Restore a disposable vault and check the ZITADEL reader boundaries
+      run: |
+        tag=$(mise exec -- yq -r '.spec.values.controllers.openbao.containers.app.image.tag' kubernetes/platform/openbao/app/helmrelease.yaml)
+        version=${tag%%@*}
+        [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || exit 1
+        mise exec "github:openbao/openbao@$version" -- uv run --with pyjwt --with cryptography --with pyyaml python scripts/test_openbao_lab_restore.py

@@ -109,6 +109,7 @@ with tempfile.TemporaryDirectory(prefix="openbao-render-") as temporary:
     assert pod["securityContext"]["runAsNonRoot"]
     assert not pod["automountServiceAccountToken"]
     container = pod["containers"][0]
+    assert container["readinessProbe"]["httpGet"]["path"] == "/v1/sys/health"
     assert "@sha256:" in container["image"]
     assert not container["securityContext"]["allowPrivilegeEscalation"]
     assert container["securityContext"]["capabilities"]["drop"] == ["ALL"]

@@ -22,7 +22,9 @@ spec:
         object.metadata.name == 'openbao-static-seal' &&
         object.type == 'Opaque' && object.?immutable.orValue(false) &&
         has(object.data) && size(object.data) == 1 && 'key' in object.data &&
-        object.data['key'].matches('^[A-Za-z0-9+/]{43}=$') &&
+        (type(dyn(object.data['key'])) == bytes
+          ? size(object.data['key']) == 32
+          : dyn(object.data['key']).matches('^[A-Za-z0-9+/]{43}=$')) &&
         size(object.metadata.?ownerReferences.orValue([])) == 0 &&
         size(object.metadata.?finalizers.orValue([])) == 0
       message: Only the immutable OpenBao static seal with one 32-byte key field is allowed.

@@ -14,6 +14,7 @@ browser, editor, forge or tracker
   ▼
 Cloudflare edge: TLS, then Access
   │  /webhooks/*  → Access application "Unfold staging webhooks", bypass for everyone
+  │  /android/v1/api/* → Android gateway checks mobile requests after the edge rollout
   │  everything else → Access application "Unfold staging"
   │      a person in a browser: Google Workspace (or a one-time PIN until the Google client exists), listed addresses only, 8 h session
   │      a client without a browser: the service token "unfold-staging editors <generation>", in the headers CF-Access-Client-Id and CF-Access-Client-Secret
@@ -21,6 +22,7 @@ Cloudflare edge: TLS, then Access
   ▼
 tunnel unfold-staging (remotely managed; the routes live in OpenTofu)
   │  ^/webhooks/  → http://ploeg.unfold-staging.svc.cluster.local:8080   ploegd checks each webhook's HMAC
+  │  ^/android/ → http://android-gateway.unfold-staging-edge.svc.cluster.local:8787
   │  rest of host → http://unfold.unfold-staging.svc.cluster.local:4080  Unfold's own sign-in
   │  social.unfoldhq.dev → http://trypost.trypost.svc.cluster.local:8000  the social planner, below
   │  anything else → 404
@@ -35,7 +37,7 @@ one control at the edge (none: forges cannot answer Access) and one at the origi
 after which ploegd re-reads the tracker and never acts on the body).
 
 `infra/tests/unfold_staging_edge.tftest.hcl` pins the route order and the final 404, that only
-`/webhooks/` bypasses Access, that the service-token policy is Service Auth for that one token and
+`/webhooks/` and `/android/v1/api/` bypass the browser gate, that the service-token policy is Service Auth for that one token and
 nothing wider, that the record is proxied, and that nothing is declared unless the edge is enabled.
 
 The tunnel carries one more name, `social.unfoldhq.dev`, for the
@@ -196,12 +198,16 @@ to the configuration in a pull request, apply, then remove the block.
   stops working in that apply, so everyone who still needs it reads the new one. Do this before the
   token expires, when someone who held the pair should lose it, and when the pair may have leaked.
 
-## Android project access (proposed, local only)
+## Android project access
 
-Two routes are available for rehearsal. Neither changes the active tunnel, Access applications, DNS, Kubernetes or the installed mobile app.
+The public route is proposed until the protected infrastructure workflow has applied it. [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md) separates GitHub verification from deployment. Do not apply a plan containing node changes or other unrelated resources for this rollout. Confirm the gateway pod and service are ready first. Review the tunnel change and the path-specific application and policy. The application depends on the tunnel configuration. The connector routes the entire reserved Android namespace to the restricted gateway so an unknown operation cannot fall through to the browser server.
+
+After propagation, an unauthenticated GET to `/android/v1/api/client-projects` must return 401 without a redirect. Check that the normal site and `/api/auth/oidc` still redirect to Access, and test sign-in, project access and revocation from the phone. If the route is unavailable, keep the browser build. Remove the path exception before reverting the connector route.
+
+The staging edge Kustomization installs [android-gateway](../../kubernetes/apps/unfold-staging/edge/android/helmrelease.yaml) with no service account token. Its ClusterIP listens on 8787 for the staging connector only. Its only application destination is the staging Unfold service on 4080. Installing it alone leaves the public tunnel and browser gate unchanged.
 
 1. For a browser-only build set `EXPO_PUBLIC_UNFOLD_PROJECTS_ORIGIN` to the HTTPS site origin. Use **Open projects in browser** on Android. The browser handles Access and the Unfold login. No cookie is copied into the app.
-2. For a native rehearsal the [Android gateway](../../scripts/android-gateway.mjs) accepts only the project client paths under `/android/v1/api/`. Set `EXPO_PUBLIC_UNFOLD_ANDROID_GATEWAY=1` for the configured site only after that route is provisioned. The approval URL still belongs to the original browser site. Compare the code on the phone and in the browser before approving.
+2. For a native rehearsal the [Android gateway](../../kubernetes/apps/unfold-staging/edge/android/android-gateway.mjs) accepts only the project client paths under `/android/v1/api/`. Set `EXPO_PUBLIC_UNFOLD_ANDROID_GATEWAY=1` for the configured site only after that route is provisioned. The approval URL still belongs to the original browser site. Compare the code on the phone and in the browser before approving.
 
 Run the offline checks with Node 24.2 or newer. The integration check needs an Unfold checkout with its test dependencies installed. It starts a disposable local identity provider and server.
 
@@ -210,8 +216,8 @@ mise exec -- node --test scripts/android-gateway.test.mjs
 UNFOLD_SOURCE=/path/to/unfold mise exec -- node --test scripts/android-gateway.integration.test.mjs
 ```
 
-For manual local testing run `mise exec -- node scripts/android-gateway.mjs http://127.0.0.1:8080` with the local Unfold port. The listener binds to loopback port 8787. The upstream must be a dedicated local Unfold instance with the canonical HTTPS base URL configured for browser approval. Stop the process to remove the listener.
+For manual local testing run `mise exec -- node kubernetes/apps/unfold-staging/edge/android/android-gateway.mjs http://127.0.0.1:8080` with the local Unfold port. The listener binds to loopback port 8787. The upstream must be a dedicated local Unfold instance with the canonical HTTPS base URL configured for browser approval. Stop the process to remove the listener.
 
 The gateway allows Android ticket creation and collection without a bearer. The browser alone approves the ticket. All other requests need an editor bearer. The server validates the credential, membership and session rights on each request. The Android label describes the caller and is not proof of device identity. Existing editor credentials retain their normal scope. No service token, browser cookie, forwarded client address or redirect is relayed. The allowed operations are project list and detail, directory, sessions, history, steering and logout.
 
-Before any separately approved staging exposure, provision a dedicated upstream for this route, enforce per-client rate limits at the edge, suppress ticket paths and payloads in logs, and test membership removal with two accounts. Route only the exact Android prefix to the gateway with no fallback to the main web service. Keep browser approval and the rest of the site behind Access. Never put the editor service token in an APK. Confirm the deployment rejects an unavailable gateway, then test on mobile data. To roll back, close the Android route first, revoke test sign-ins and remove the listener. The browser path continues to use the existing Access policy.
+In staging mode the gateway uses a fixed upstream and limits each connector-supplied client IP to 120 requests and six login starts per minute per process. Missing addresses share one bucket. The gateway writes no request logs. Check that the connector suppresses ticket paths and payloads before enabling public traffic. Test membership removal with two accounts. Route only the exact Android prefix to the gateway with no fallback to the main web service. Keep browser approval and the rest of the site behind Access. Never put the editor service token in an APK. Confirm the deployment rejects an unavailable gateway, then test on mobile data. To roll back, close the Android route first, revoke test sign-ins and remove the listener. The browser path continues to use the existing Access policy.

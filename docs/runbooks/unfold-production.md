@@ -8,7 +8,7 @@ It exists because staging breaks a rule production must keep. On staging, model-
 
 | Namespace | What | Placement |
 | --- | --- | --- |
-| `unfold-production` | Unfold, ploegd, `ploeg-db`, `authentik-relay`, the `clickup-webhook` job | hub |
+| `unfold-production` | Unfold, ploegd, `ploeg-db`, the `clickup-webhook` job | hub |
 | `litellm-production` | LiteLLM with production's own provider keys and budgets, `litellm-db` | hub |
 | `unfold-production-workers` | Ploeg's credential gateway | hub |
 | `unfold-production-workers` | Ploeg's Run pods, started by KEDA when a Run waits, under `gvisor-runs` | `runs` pool only |
@@ -71,7 +71,7 @@ The backup keys are shared with staging and are in [postgres databases](postgres
 4. **Backups.** The bucket and both keys exist, and staging's first restore drill passed.
 5. **Secrets.** The four above.
 6. **Values in `ks.yaml`.** The ClickUp Workspace, List and member, and the GitHub App's id and login (`<app>[bot]`, in quotes) replace the placeholders.
-7. **Sign-in.** The manifests still point to Authentik. Before activation replace that configuration and relay with the stable [ZITADEL issuer](../adr/0021-unfold-owns-delivery-secrets-and-identity.md), never the lab. Register a public PKCE client with redirect `https://app.unfoldhq.dev/api/auth/oidc/callback`. Verify that only intended members receive `unfold-app-admins` in the groups claim. Test denial and revocation.
+7. **Sign-in.** The proposed [ZITADEL issuer](../adr/0021-unfold-owns-delivery-secrets-and-identity.md) is `https://auth.unfoldhq.dev`. Verify TLS, discovery, issuer equality and reachability from the workbench before activation. Set `UNFOLD_PRODUCTION_OIDC_CLIENT_ID` and the separate `UNFOLD_PRODUCTION_GRAFANA_AUDIENCE` from the registered clients. Register a public PKCE client with redirect `https://app.unfoldhq.dev/api/auth/oidc/callback`. Verify that only intended members receive `unfold-app-admins` in the groups claim. Test denial and revocation.
 8. **The public name.** A tunnel, its DNS record and an Access application for `app.unfoldhq.dev` in `infra/`, and `cloudflared` in a namespace `unfold-production-edge`, as [staging's edge](unfold-staging-edge.md) has them. The network policies already admit that namespace.
 9. **Turn it on.** Add `../../apps/unfold-production` to `kubernetes/clusters/main/kustomization.yaml`.
 10. **The GitHub webhook.** On the target repository, to `https://app.unfoldhq.dev/webhooks/forge/github`, content type JSON, for pull requests, pull request reviews, check runs and statuses. Its secret is generated in the cluster and takes the break-glass kubeconfig to read: `kubectl -n unfold-production get secret ploeg-forge-webhook -o jsonpath='{.data.PLOEG_GITHUB_FORGE_SECRET}' | base64 -d`.
@@ -83,7 +83,7 @@ Memory is not in the way. Production requests 2.0 GiB on the hub and staging 2.1
 
 | What | Effect when the homelab is down | Without the homelab |
 | --- | --- | --- |
-| Sign-in, through its Authentik | Nobody new signs in | The identity broker of Unfold ADR-0058. Google directly does not work yet: Unfold maps roles from a groups claim and Google sends none |
+| Staging and operator login through Authentik | New staging and operator sessions fail | Production has no fallback to staging. Prove stable login and operator recovery separately. |
 | Forgejo, for merging and CI, and the `unfold-infra` runner | No change reaches production | GitHub as the source of this repository; its mirror is already what Flux reads |
 
 The forge, the board, the model providers and the images do not depend on it.

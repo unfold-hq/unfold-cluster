@@ -27,9 +27,6 @@ spec:
   instanceSelector:
     matchLabels:
       grafana.webgrip.io/instance: unfold
-  plugins:
-    - name: victoriametrics-logs-datasource
-      version: 0.33.1
   datasource:
     name: victorialogs
     type: victoriametrics-logs-datasource
@@ -47,9 +44,6 @@ spec:
   instanceSelector:
     matchLabels:
       grafana.webgrip.io/instance: unfold
-  plugins:
-    - name: victoriametrics-logs-datasource
-      version: 0.33.1
   datasource:
     name: victorialogs-audit
     type: victoriametrics-logs-datasource

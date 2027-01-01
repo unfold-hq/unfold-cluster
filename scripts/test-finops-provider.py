@@ -1,0 +1,54 @@
+"""Emit a psql test for a disposable PostgreSQL 18 database."""
+
+import json
+import subprocess
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+job = root / "kubernetes/apps/unfold-staging/litellm/app/finops.yaml"
+sql = subprocess.check_output([
+    "yq", "-r", 'select(.kind == "HelmRelease").spec.values.controllers.setup.containers.setup.args[-1]', job
+], text=True)
+usage = root / "kubernetes/platform/ops-consoles/dashboards/usage.yaml"
+panels = json.loads(usage.read_text().split("  json: |", 1)[1])["panels"]
+queries = [t["rawSql"] for p in panels for t in p.get("targets", [])
+           if t.get("datasource", {}).get("uid") == "litellm-staging"]
+assert len(queries) == 6
+print("""
+CREATE ROLE litellm;
+CREATE ROLE litellm_grafana;
+CREATE DATABASE litellm OWNER litellm;
+\\connect litellm
+SET ROLE litellm;
+CREATE TABLE public."LiteLLM_SpendLogs" (
+    "startTime" timestamp, model_group text, model text, custom_llm_provider text, api_base text,
+    prompt_tokens int, completion_tokens int, total_tokens int, spend float8
+);
+INSERT INTO public."LiteLLM_SpendLogs" VALUES
+('2026-11-01 03:20', 'fireworks-glm-5p3-flash', '', '', '', 7, 3, 10, 0.125),
+('2026-11-01 03:45', '', 'accounts/fireworks/models/glm-5p3-flash', '', '', 2, 1, 3, 0.25),
+('2026-11-01 04:00', '', 'openai/Qwen3.8-27B', 'openai', '', 20, 1, 21, 0),
+('2026-11-01 05:00', '', 'private', 'private', '', 1, 1, 2, 1),
+('2026-10-31 23:59', '', 'private', 'fireworks_ai', '', 2, 2, 4, 9);
+""")
+print(sql, sql)
+print("""
+SET ROLE litellm_grafana;
+DO $$
+BEGIN
+    IF has_table_privilege('public."LiteLLM_SpendLogs"', 'SELECT')
+       OR has_schema_privilege('finops', 'CREATE')
+       OR (SELECT count(*) FROM finops.hourly_spend) <> 4
+       OR NOT EXISTS (SELECT FROM finops.hourly_spend WHERE provider = 'Fireworks'
+                      AND calls = 2 AND usd = 0.375 AND input_tokens = 9 AND output_tokens = 4)
+       OR NOT EXISTS (SELECT FROM finops.hourly_spend WHERE provider = 'Hetzner' AND review = 1)
+       OR NOT EXISTS (SELECT FROM finops.hourly_spend WHERE provider = 'Other' AND route = 'Unmapped')
+    THEN RAISE EXCEPTION 'Invalid grant or aggregation'; END IF;
+END $$;
+""")
+for query, expected in zip(queries, [1.375, 0.375, 4, 1, None, None], strict=True):
+    query = query.replace("$__timeFilter(bucket)", "bucket >= '2026-11-01T00:00Z' AND bucket < '2026-12-01T00:00Z'")
+    if expected is None:
+        print(query + ";")
+    else:
+        print(f"SELECT 1 / (({query}) IS NOT DISTINCT FROM {expected})::int;")

@@ -126,13 +126,13 @@ save("allocation.yaml", "unfold-allocation", "Allocation")
 sql_source = dict(type="grafana-postgresql-datasource", uid="ploeg-staging")
 
 
-def agent_panel(title, position, query, description, unit="short", decimals=0, kind="stat"):
+def agent_panel(title, position, query, description, unit="short", decimals=0, kind="stat", datasource=sql_source):
     panel(title, position, "", description, unit, kind=kind)
     item = panels[-1]
-    item["datasource"] = sql_source
+    item["datasource"] = datasource
     item["fieldConfig"]["defaults"]["decimals"] = decimals
-    item["targets"] = [dict(refId="A", datasource=sql_source, editorMode="code",
-                            rawQuery=True, rawSql=query, format="table" if kind == "stat" else "time_series")]
+    item["targets"] = [dict(refId="A", datasource=datasource, editorMode="code",
+                            rawQuery=True, rawSql=query, format="time_series" if kind == "timeseries" else "table")]
 
 
 def run_stat(title, position, aggregate, description, unit="short", decimals=0):
@@ -209,4 +209,43 @@ panels[-1]["options"]["textMode"] = "value_and_name"
 note(37, "Object storage · account-wide", f"The monthly estimate allocates one €{object_storage:.2f} base fee to Unfold. "
      "Even empty buckets count at €0.0104 per started hour up to this cap. The allowance is shared across projects. "
      "Extra storage and traffic require provider usage. [Quota and billing](https://docs.hetzner.com/storage/object-storage/overview/)")
+for item in panels:
+    item["gridPos"]["y"] += 20
+
+gateway = dict(sql_source, uid="litellm-staging")
+selected = "FROM finops.hourly_spend WHERE $__timeFilter(bucket)"
+for x, title, field, description, money in [
+    (0, "LiteLLM · recorded USD", "sum(usd)", "Staging gateway estimate across all routes, including Fireworks.", True),
+    (6, "Fireworks · included USD", "sum(usd) FILTER (WHERE provider = 'Fireworks')",
+     "Subset of LiteLLM. Excludes direct API usage, credit purchases and account adjustments.", True),
+    (12, "Gateway calls", "sum(calls)", "Spend records, including calls with no recorded charge.", False),
+    (18, "Calls to review", "sum(review)", "Missing spend or tokens with zero spend. Check rates, caches and credits.", False),
+]:
+    agent_panel(title, (x, 0, 6, 5), f'SELECT {field} AS "Value" {selected}', description,
+                "currencyUSD" if money else "short", 6 if money else 0, datasource=gateway)
+
+agent_panel("Daily gateway spend by provider", (0, 5, 10, 10),
+            f"""SELECT date_trunc('day', bucket, 'UTC') AS time, provider, sum(usd) AS "USD"
+{selected} GROUP BY 1, 2 ORDER BY 1, 2""",
+            "LiteLLM estimates per UTC day. Missing days have no records.", "currencyUSD", 6, "timeseries", gateway)
+agent_panel("Gateway usage by model", (10, 5, 14, 10),
+            f"""SELECT provider AS "Provider", route AS "Model", sum(calls) AS "Calls",
+sum(input_tokens) AS "Input", sum(output_tokens) AS "Output", sum(review) AS "Review",
+sum(usd) AS "USD", max(bucket) AS "Last hour"
+{selected} GROUP BY 1, 2 ORDER BY 7 DESC NULLS LAST""",
+            "Input and output in tokens. Review counts missing charges and zero-priced token usage. Latest UTC hour with data.",
+            "none", 0, "table", gateway)
+panels[-1]["options"] = dict(showHeader=True, cellHeight="sm")
+panels[-1]["fieldConfig"]["overrides"] = [
+    dict(matcher=dict(id="byName", options="USD"), properties=[dict(id="decimals", value=6)]),
+    dict(matcher=dict(id="byName", options="Last hour"), properties=[dict(id="unit", value="dateTimeAsIso")]),
+]
+note(15, "Read before adding costs", "LiteLLM is the staging gateway. Fireworks is included. Ploeg below can record "
+     "the same calls. Use one source per charge. The Hetzner route reports zero locally. Verify its invoice. "
+     "Use whole UTC hours. Partial hours are selected by start time. Missing data is unknown.\n\n"
+     "Reconcile Fireworks usage against credits and direct calls separately. A prepaid top-up funds future calls.")
+note(62, "Costs outside the gateway", "See the monthly estimate for nodes, IPs, disks, snapshots, private access "
+     "and object storage. Check provider invoices for storage overages, transfer and inference.\n\n"
+     "Manual checks · domain renewals, DNS and tunnels, GitHub Actions and packages, shared state and backups, "
+     "desktop AI subscriptions and direct API keys. Allocate only the Unfold share, once. No account feed means unknown.")
 save("usage.yaml", "unfold-usage", "Variable costs")

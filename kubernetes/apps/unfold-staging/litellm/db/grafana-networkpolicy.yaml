@@ -1,0 +1,19 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: litellm-db-answers-grafana
+spec:
+  description: Grafana reads hourly LiteLLM totals through a dedicated role.
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: litellm-db
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app: grafana
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

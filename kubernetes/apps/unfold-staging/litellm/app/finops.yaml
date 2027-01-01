@@ -1,0 +1,167 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: litellm-finops
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 30m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+      remediateLastFailure: true
+  values:
+    controllers:
+      setup:
+        type: job
+        pod:
+          restartPolicy: Never
+          labels:
+            cnpg.webgrip.io/client: litellm-db
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          nodeSelector:
+            node.webgrip.io/pool: unfold
+          tolerations:
+            - key: node.webgrip.io/pool
+              operator: Equal
+              value: unfold
+              effect: NoSchedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            fsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          setup:
+            image:
+              repository: ghcr.io/cloudnative-pg/postgresql
+              tag: 18.6-minimal-trixie@sha256:0675340b02be838319b9b6f323c206693e519dcd62ec729d539be9f46bb7a2f9
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+                ephemeral-storage: 8Mi
+              limits:
+                memory: 64Mi
+                ephemeral-storage: 32Mi
+            env:
+              PGHOST: litellm-db-rw
+              PGSSLMODE: verify-full
+              PGSSLROOTCERT: /source-ca/ca.crt
+              PGCONNECT_TIMEOUT: "5"
+              PGDATABASE:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-db-app
+                    key: dbname
+              PGUSER:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-db-app
+                    key: username
+              PGPASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-db-app
+                    key: password
+            command: [psql]
+            args:
+              - -X
+              - --no-password
+              - -v
+              - ON_ERROR_STOP=1
+              - -c
+              - |
+                BEGIN;
+                SET LOCAL lock_timeout = '2s';
+                SET LOCAL statement_timeout = '15s';
+                CREATE SCHEMA IF NOT EXISTS finops;
+                REVOKE ALL ON SCHEMA finops FROM PUBLIC;
+                CREATE OR REPLACE VIEW finops.hourly_spend WITH (security_barrier=true) AS
+                SELECT date_trunc('hour', "startTime") AT TIME ZONE 'UTC' AS bucket,
+                       CASE WHEN route LIKE 'fireworks-%' OR custom_llm_provider = 'fireworks_ai'
+                                  OR model LIKE 'fireworks!_ai/%' ESCAPE '!' THEN 'Fireworks'
+                            WHEN route LIKE 'hetzner-%' OR api_base LIKE 'https://inference.hetzner.com/%'
+                              THEN 'Hetzner'
+                            ELSE 'Other' END AS provider,
+                       route, count(*) AS calls, sum(prompt_tokens) AS input_tokens,
+                       sum(completion_tokens) AS output_tokens, sum(spend) AS usd,
+                       count(*) FILTER (WHERE spend IS NULL OR (total_tokens > 0 AND spend = 0)) AS review
+                FROM (
+                  SELECT "startTime", custom_llm_provider, model, api_base, prompt_tokens,
+                         completion_tokens, total_tokens, spend,
+                         CASE WHEN model_group = 'fireworks-deepseek-v4p1-flash'
+                                   OR model IN ('fireworks-deepseek-v4p1-flash',
+                                      'fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash',
+                                      'accounts/fireworks/models/deepseek-v4p1-flash')
+                                THEN 'fireworks-deepseek-v4p1-flash'
+                              WHEN model_group = 'fireworks-glm-5p3-flash'
+                                   OR model IN ('fireworks-glm-5p3-flash',
+                                      'fireworks_ai/accounts/fireworks/models/glm-5p3-flash',
+                                      'accounts/fireworks/models/glm-5p3-flash')
+                                THEN 'fireworks-glm-5p3-flash'
+                              WHEN model_group = 'hetzner-qwen3-8-27b'
+                                   OR model IN ('hetzner-qwen3-8-27b', 'openai/Qwen3.8-27B', 'Qwen3.8-27B')
+                                THEN 'hetzner-qwen3-8-27b'
+                              ELSE 'Unmapped' END AS route
+                  FROM public."LiteLLM_SpendLogs"
+                ) AS classified GROUP BY 1, 2, 3;
+                REVOKE ALL ON finops.hourly_spend FROM PUBLIC;
+                GRANT USAGE ON SCHEMA finops TO litellm_grafana;
+                GRANT SELECT ON finops.hourly_spend TO litellm_grafana;
+                COMMIT;
+    persistence:
+      ca:
+        type: secret
+        name: litellm-db-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+        globalMounts:
+          - path: /source-ca
+            readOnly: true
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: litellm-finops
+spec:
+  description: The setup job reaches cluster DNS and the LiteLLM database.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: litellm-finops
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: litellm-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

@@ -33,7 +33,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 0,
-            "y": 0,
+            "y": 20,
             "w": 6,
             "h": 5
           },
@@ -82,7 +82,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 6,
-            "y": 0,
+            "y": 20,
             "w": 5,
             "h": 5
           },
@@ -131,7 +131,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 11,
-            "y": 0,
+            "y": 20,
             "w": 5,
             "h": 5
           },
@@ -180,7 +180,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 16,
-            "y": 0,
+            "y": 20,
             "w": 8,
             "h": 5
           },
@@ -228,7 +228,7 @@ spec:
           "title": "Selected period · UTC",
           "gridPos": {
             "x": 0,
-            "y": 5,
+            "y": 25,
             "w": 24,
             "h": 5
           },
@@ -244,7 +244,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 0,
-            "y": 10,
+            "y": 30,
             "w": 7,
             "h": 5
           },
@@ -293,7 +293,7 @@ spec:
           "type": "bargauge",
           "gridPos": {
             "x": 7,
-            "y": 10,
+            "y": 30,
             "w": 10,
             "h": 5
           },
@@ -343,7 +343,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 17,
-            "y": 10,
+            "y": 30,
             "w": 7,
             "h": 5
           },
@@ -392,7 +392,7 @@ spec:
           "type": "bargauge",
           "gridPos": {
             "x": 0,
-            "y": 15,
+            "y": 35,
             "w": 12,
             "h": 9
           },
@@ -442,7 +442,7 @@ spec:
           "type": "bargauge",
           "gridPos": {
             "x": 12,
-            "y": 15,
+            "y": 35,
             "w": 12,
             "h": 9
           },
@@ -491,7 +491,7 @@ spec:
           "title": "Check against the provider",
           "gridPos": {
             "x": 0,
-            "y": 24,
+            "y": 44,
             "w": 24,
             "h": 5
           },
@@ -507,7 +507,7 @@ spec:
           "type": "timeseries",
           "gridPos": {
             "x": 0,
-            "y": 29,
+            "y": 49,
             "w": 14,
             "h": 8
           },
@@ -556,7 +556,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 14,
-            "y": 29,
+            "y": 49,
             "w": 10,
             "h": 8
           },
@@ -616,13 +616,357 @@ spec:
           "title": "Object storage · account-wide",
           "gridPos": {
             "x": 0,
-            "y": 37,
+            "y": 57,
             "w": 24,
             "h": 5
           },
           "options": {
             "mode": "markdown",
             "content": "The monthly estimate allocates one €6.49 base fee to Unfold. Even empty buckets count at €0.0104 per started hour up to this cap. The allowance is shared across projects. Extra storage and traffic require provider usage. [Quota and billing](https://docs.hetzner.com/storage/object-storage/overview/)"
+          }
+        },
+        {
+          "id": 15,
+          "title": "LiteLLM · recorded USD",
+          "description": "Staging gateway estimate across all routes, including Fireworks.",
+          "type": "stat",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 6,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT sum(usd) AS \"Value\" FROM finops.hourly_spend WHERE $__timeFilter(bucket)",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 16,
+          "title": "Fireworks · included USD",
+          "description": "Subset of LiteLLM. Excludes direct API usage, credit purchases and account adjustments.",
+          "type": "stat",
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 6,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT sum(usd) FILTER (WHERE provider = 'Fireworks') AS \"Value\" FROM finops.hourly_spend WHERE $__timeFilter(bucket)",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "title": "Gateway calls",
+          "description": "Spend records, including calls with no recorded charge.",
+          "type": "stat",
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 6,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT sum(calls) AS \"Value\" FROM finops.hourly_spend WHERE $__timeFilter(bucket)",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "title": "Calls to review",
+          "description": "Missing spend or tokens with zero spend. Check rates, caches and credits.",
+          "type": "stat",
+          "gridPos": {
+            "x": 18,
+            "y": 0,
+            "w": 6,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT sum(review) AS \"Value\" FROM finops.hourly_spend WHERE $__timeFilter(bucket)",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "title": "Daily gateway spend by provider",
+          "description": "LiteLLM estimates per UTC day. Missing days have no records.",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 10,
+            "h": 10
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 6,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT date_trunc('day', bucket, 'UTC') AS time, provider, sum(usd) AS \"USD\"\nFROM finops.hourly_spend WHERE $__timeFilter(bucket) GROUP BY 1, 2 ORDER BY 1, 2",
+              "format": "time_series"
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "title": "Gateway usage by model",
+          "description": "Input and output in tokens. Review counts missing charges and zero-priced token usage. Latest UTC hour with data.",
+          "type": "table",
+          "gridPos": {
+            "x": 10,
+            "y": 5,
+            "w": 14,
+            "h": 10
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "USD"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 6
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last hour"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "dateTimeAsIso"
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT provider AS \"Provider\", route AS \"Model\", sum(calls) AS \"Calls\",\nsum(input_tokens) AS \"Input\", sum(output_tokens) AS \"Output\", sum(review) AS \"Review\",\nsum(usd) AS \"USD\", max(bucket) AS \"Last hour\"\nFROM finops.hourly_spend WHERE $__timeFilter(bucket) GROUP BY 1, 2 ORDER BY 7 DESC NULLS LAST",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 21,
+          "type": "text",
+          "title": "Read before adding costs",
+          "gridPos": {
+            "x": 0,
+            "y": 15,
+            "w": 24,
+            "h": 5
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "LiteLLM is the staging gateway. Fireworks is included. Ploeg below can record the same calls. Use one source per charge. The Hetzner route reports zero locally. Verify its invoice. Use whole UTC hours. Partial hours are selected by start time. Missing data is unknown.\n\nReconcile Fireworks usage against credits and direct calls separately. A prepaid top-up funds future calls."
+          }
+        },
+        {
+          "id": 22,
+          "type": "text",
+          "title": "Costs outside the gateway",
+          "gridPos": {
+            "x": 0,
+            "y": 62,
+            "w": 24,
+            "h": 5
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "See the monthly estimate for nodes, IPs, disks, snapshots, private access and object storage. Check provider invoices for storage overages, transfer and inference.\n\nManual checks · domain renewals, DNS and tunnels, GitHub Actions and packages, shared state and backups, desktop AI subscriptions and direct API keys. Allocate only the Unfold share, once. No account feed means unknown."
           }
         }
       ],

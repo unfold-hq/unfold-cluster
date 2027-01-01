@@ -1,0 +1,14 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ${CNPG_CLUSTER}
+spec:
+  managed:
+    roles:
+      - name: litellm_grafana
+        ensure: present
+        login: true
+        connectionLimit: 6
+        passwordSecret:
+          name: litellm-grafana

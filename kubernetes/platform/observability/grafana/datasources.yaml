@@ -194,3 +194,37 @@ spec:
       disableMetricsLookup: true
       prometheusType: Prometheus
       timeInterval: 1m
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: litellm-staging
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  valuesFrom:
+    - targetPath: secureJsonData.password
+      valueFrom:
+        secretKeyRef:
+          name: grafana-litellm-staging
+          key: password
+  datasource:
+    name: litellm-staging
+    type: grafana-postgresql-datasource
+    uid: litellm-staging
+    access: proxy
+    url: litellm-db-r.litellm-staging.svc.cluster.local:5432
+    user: litellm_grafana
+    isDefault: false
+    editable: false
+    jsonData:
+      database: litellm
+      sslmode: require
+      maxOpenConns: 4
+      maxIdleConns: 2
+      connMaxLifetime: 14400
+      postgresVersion: 1800
+      timescaledb: false
+    secureJsonData:
+      password: ${password}

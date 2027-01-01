@@ -4,3 +4,8 @@ kind: Kustomization
 namespace: litellm-staging
 resources:
   - ../../../../platform/cloudnative-pg/cluster-template
+  - grafana-login.externalsecret.yaml
+  - grafana-reader.rbac.yaml
+  - grafana-networkpolicy.yaml
+patches:
+  - path: grafana-role.patch.yaml

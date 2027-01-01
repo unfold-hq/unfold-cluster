@@ -10,6 +10,15 @@ from pathlib import Path
 def check(plan, node):
     address = f'hcloud_server.control_plane["{node}"]'
     changes = [r for r in plan["resource_changes"] if r["change"]["actions"] != ["no-op"] and r["mode"] == "managed"]
+    for resource in changes + plan.get("resource_drift", []):
+        if "change" not in resource:
+            raise ValueError("Missing change details")
+        delta = resource["change"]
+        before = delta.get("before") or {}
+        after = delta.get("after") or {}
+        fields = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
+        category = "drift" if resource in plan.get("resource_drift", []) else "planned"
+        print(category, resource["address"], delta["actions"], fields, flush=True)
     if len(changes) != 1 or changes[0]["address"] != address or plan.get("resource_drift"):
         raise ValueError("Unexpected drift or resource selection")
     change = changes[0]["change"]

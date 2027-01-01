@@ -14,7 +14,9 @@ def admin_inputs(state):
     key = resources["hcloud_ssh_key.admin"]["public_key"]
     if len(ranges) != 2 or not ranges[0] or ranges[0] != ranges[1] or not key.strip():
         raise ValueError("Inconsistent applied admin settings")
-    return {"TF_VAR_admin_cidrs": json.dumps(ranges[0]), "TF_VAR_admin_ssh_public_key": key}
+    direct = any(r["direction"] == "in" and r["protocol"] == "udp" and r["port"] == "41641" for r in rules)
+    return {"TF_VAR_admin_cidrs": json.dumps(ranges[0]), "TF_VAR_admin_ssh_public_key": key,
+            "TF_VAR_enable_direct_tailnet_ingress": json.dumps(direct)}
 
 
 def vip_observation(resource, address):
@@ -139,6 +141,8 @@ def resize():
             "-backend-config=region=" + os.environ["STATE_REGION"], f'-backend-config=endpoints={{s3="{endpoint}"}}')
         applied = admin_inputs(json.loads(run("tofu", "show", "-json")))
         for key, value in applied.items():
+            if key not in os.environ:
+                continue
             previous = os.environ[key]
             same = sorted(json.loads(previous)) == json.loads(value) if key.endswith("cidrs") else previous == value
             print(key, "matches state" if same else "differs from state", flush=True)

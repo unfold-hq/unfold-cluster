@@ -1,3 +1,9 @@
+variable "enable_direct_tailnet_ingress" {
+  type        = bool
+  default     = true
+  description = "Allow the fixed UDP port for direct tailnet connections. The resize workflow preserves its applied setting."
+}
+
 resource "hcloud_firewall" "nodes" {
   name = "unfold-nodes"
 
@@ -18,11 +24,15 @@ resource "hcloud_firewall" "nodes" {
     }
   }
 
-  rule {
-    direction  = "in"
-    protocol   = "udp"
-    port       = tostring(local.tailscale_port)
-    source_ips = ["0.0.0.0/0"]
+  dynamic "rule" {
+    for_each = var.enable_direct_tailnet_ingress ? [local.tailscale_port] : []
+
+    content {
+      direction  = "in"
+      protocol   = "udp"
+      port       = tostring(rule.value)
+      source_ips = ["0.0.0.0/0"]
+    }
   }
 
   labels = {

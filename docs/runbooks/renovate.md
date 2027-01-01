@@ -1,6 +1,6 @@
 # Renovate scans
 
-[Flux](../../kubernetes/platform/renovate/ks.yaml) schedules read-only validation. The [stack](../../kubernetes/platform/renovate/stack/kustomization.yaml) schedules scans every ten minutes at offsets 1, 4 and 7 for [Unfold](https://github.com/unfold-hq/unfold), [the client](https://github.com/unfold-hq/unfold-client) and [this cluster](https://github.com/unfold-hq/unfold-cluster). The archived desktop is outside the installation. CI and releases can run without the scanner.
+[Flux](../../kubernetes/platform/renovate/ks.yaml) schedules read-only validation. The [stack](../../kubernetes/platform/renovate/stack/kustomization.yaml) schedules scans hourly at minutes 07, 27 and 47 for [Unfold](https://github.com/unfold-hq/unfold), [the client](https://github.com/unfold-hq/unfold-client) and [this cluster](https://github.com/unfold-hq/unfold-cluster). The archived desktop is outside the installation. CI and releases can run without the scanner.
 
 ## Start read-only
 
@@ -10,6 +10,6 @@
 
 ## Switch writers
 
-Only after all three scans pass, retire the hosted installation and previous scheduler with its token refresh. Preserve credentials used by other services. In a follow-up change grant the generator write access to contents, issues, pull_requests and workflows, retain the read permissions, restore hourly offsets 07, 27 and 47, and remove RENOVATE_DRY_RUN. Verify the new bot owns proposals and CI starts. Review existing bot branches before allowing duplicate proposals.
+Only after all three scans pass, retire the hosted installation and previous scheduler with its token refresh. Preserve credentials used by other services. In a follow-up change grant the generator write access to contents, issues, pull_requests and workflows, retain the read permissions and remove RENOVATE_DRY_RUN. Verify the new bot owns proposals and CI starts. Review existing bot branches before allowing duplicate proposals.
 
 For rollback set each CronJob's spec.suspend to true through Git. Pausing Flux alone leaves existing CronJobs running. Revoke the dedicated installation for an immediate credential stop. Check for active jobs and restore one scheduler at a time.

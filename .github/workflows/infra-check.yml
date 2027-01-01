@@ -27,6 +27,12 @@ jobs:
       run: python3 -m unittest test_resize test_hub_plan
     - name: Format
       run: tofu fmt -check -recursive
+    - name: Test the independent production endpoint with mocked providers
+      working-directory: infra/production-edge
+      run: |
+        tofu init -backend=false -lockfile=readonly
+        tofu validate
+        tofu test
     - name: Init without the state backend
       run: tofu init -backend=false
     - name: Validate

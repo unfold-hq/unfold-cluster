@@ -37,18 +37,7 @@ seed = units["openbao-volume-key"]
 assert seed["prune"] and seed["deletionPolicy"] == "Delete"
 assert {item["name"] for item in seed["dependsOn"]} == {"openbao-bootstrap", "external-secrets"}
 seed_objects = render(root / seed["path"])
-assert sorted(item["kind"] for item in seed_objects) == ["ExternalSecret", "Password", "Role", "RoleBinding"]
-escrow = {"name": "openbao-owner-escrow", "namespace": "openbao"}
-rbac = "rbac.authorization.k8s.io"
-assert next(item for item in seed_objects if item["kind"] == "Role") == {
-    "apiVersion": f"{rbac}/v1", "kind": "Role", "metadata": escrow,
-    "rules": [{"apiGroups": [""], "resources": ["secrets"], "resourceNames": ["openbao-volume-key"], "verbs": ["get"]}],
-}
-assert next(item for item in seed_objects if item["kind"] == "RoleBinding") == {
-    "apiVersion": f"{rbac}/v1", "kind": "RoleBinding", "metadata": escrow,
-    "roleRef": {"apiGroup": rbac, "kind": "Role", "name": escrow["name"]},
-    "subjects": [{"apiGroup": rbac, "kind": "User", "name": "oidc:ryangr0"}],
-}
+assert sorted(item["kind"] for item in seed_objects) == ["ExternalSecret", "Password"]
 assert all(item["metadata"]["namespace"] == "openbao" for item in seed_objects)
 external = next(item for item in seed_objects if item["kind"] == "ExternalSecret")
 assert external["metadata"].get("annotations", {}).get("kustomize.toolkit.fluxcd.io/prune") != "disabled"

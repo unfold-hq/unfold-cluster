@@ -47,10 +47,56 @@ attachments, database health and recovery before any drain or removal.
 
 ## Live worker plan
 
-Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub environment. This workflow has no apply step. It checks project addresses, reports the monthly net price of a CX33 with IPv4 in fsn1, and checks whether the provider reports that type available without deprecation. It targets only the second server. Check account quota separately. Availability can change before provisioning.
+Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub environment. This workflow has no apply step. It checks project addresses, reports the monthly net price of a CPX32 with IPv4 in fsn1, and checks whether the provider reports that type available without deprecation. It targets only the second server. Check account quota separately. Availability can change before provisioning.
+
+The live plan sets `second_hub_cpx32=true` only for this plan. The default remains CX33 for both servers. The option affects unfold-app-2 alone. Check unfold-app-1 is still a CX33. Before a future apply, separately review and persist the approved type for the second host to avoid a later resize to the default.
 
 Only a single server creation can produce an approval digest. This first stage starts billing and leaves a server awaiting configuration. It cannot join Kubernetes yet. Keep the node firewall, control planes and existing workers unchanged.
 
 Once the provider assigns the public address, plan bootstrap separately and verify that the only disk KMS firewall difference is that one new IPv4 /32 on TCP 4050. Stop for unknown sources or any other changes. That plan needs its own review and approval. Never reuse the server digest for bootstrap. Disable temporary access after the run.
 
-If the CX33 check fails, the workflow reports the provider status for that location and compares CPX32, CX43 and CPX42 prices where available. These are quotes only. Never change the type of the whole worker pool to order one alternative, since that could resize the existing worker. Require a reviewed plan for any different server.
+If the CPX32 check fails, the workflow reports the provider status for that location and compares CX33, CX43 and CPX42 prices where available. These are quotes only. Never change the type of the whole worker pool to order one alternative, since that could resize the existing worker. Require a reviewed plan for any different server.
+
+## What the second worker enables
+
+The second worker provides a distinct hostname for the lab database. It cannot replace independent recovery storage or enable production login by itself. The diagram shows placement and dependencies, not an activation order. Dashed lines indicate proposed dependencies.
+
+```mermaid
+flowchart TB
+    subgraph current["Existing cluster"]
+        CP["Three control planes"]
+        S["System worker"]
+        A["Application worker 1 · CX33"]
+        CI["CI worker"]
+        ST["Staging"]
+        A --> ST
+    end
+    subgraph plan["Server plan only"]
+        B["Application worker 2 · CPX32"]
+    end
+    subgraph lab["Proposed identity lab"]
+        DB1["PostgreSQL instance 1"]
+        DB2["PostgreSQL instance 2"]
+        Z["ZITADEL lab"]
+        Z -.-> DB1
+        Z -.-> DB2
+    end
+    A -.-> DB1
+    B -.-> DB2
+    S -.-> V["OpenBao"]
+    V -.-> Backup["Independent encrypted backups"]
+    V -.-> Z
+    subgraph prod["Separate production rollout"]
+        Google["Google federation"] -.-> Auth["Production ZITADEL"]
+        Auth -.-> App["Unfold"]
+        App -.-> Engine["Ploeg"]
+        Engine -.-> Jobs["On-demand Run workers"]
+        Jobs -.-> Models["Gateway and LiteLLM"]
+    end
+    V -.-> Auth
+    V -.-> App
+```
+
+The plan reports full-month server and IPv4 rates for the current project inventory and separate volume capacity and rates. Do not count workloads on those nodes as additional servers. See [the dashboard assumptions](observability.md#finops) for excluded items. The current model infers the application worker price from CPU count and would underprice a four-core CPX32 as a CX33. Update that model before provisioning.
+
+The proposed persistent claims include 10 GiB for OpenBao, two pairs of 10 GiB data and WAL claims for the lab, two more pairs for production Ploeg and LiteLLM, and 10 GiB for Unfold. Check provider rounding, temporary restore disks, stable identity storage, object storage, traffic and model usage separately. The lab is not the stable production identity service.

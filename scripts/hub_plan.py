@@ -13,16 +13,27 @@ IP = "10.64.0.22"
 SERVER = f'hcloud_server.worker["{NODE}"]'
 
 
-def prices(pricing, name="cx33"):
+def prices(pricing, name="cx33", location="fsn1"):
     if pricing["currency"] != "EUR":
         raise ValueError("Expected EUR")
     def monthly(group, field, value):
         amount, = [Decimal(p["price_monthly"]["net"]) for item in pricing[group] if item[field] == value
-                   for p in item["prices"] if p["location"] == "fsn1"]
+                   for p in item["prices"] if p["location"] == location]
         if not amount.is_finite() or amount < 0:
             raise ValueError("Invalid price")
         return amount
     return monthly("server_types", "name", name) + monthly("primary_ips", "type", "ipv4")
+
+
+def inventory_cost(pricing, servers, volumes):
+    compute = Decimal(0)
+    for server in servers:
+        location = server.get("location") or server["datacenter"]["location"]
+        if not server["public_net"]["ipv4"]:
+            raise ValueError("Check IPv4 billing")
+        compute += prices(pricing, server["server_type"]["name"], location["name"])
+    size = sum(volume["size"] for volume in volumes)
+    return compute, size, size * Decimal(pricing["volume"]["price_per_gb_month"]["net"])
 
 
 def stock_status(types, name):
@@ -50,21 +61,30 @@ def preflight():
         types = get("server_types?name=" + name)["server_types"]
         status = stock_status(types, name)
         print(name.upper(), "fsn1 stock", status, flush=True)
-        if name == "cx33" or status == "available":
+        if name == "cpx32" or status == "available":
             print(name.upper(), "plus IPv4 fsn1 monthly EUR net", prices(pricing, name), flush=True)
         return status == "available"
 
-    stock = report("cx33")
+    stock = report("cpx32")
     if not stock:
-        for alternative in ("cpx32", "cx43", "cpx42"):
+        for alternative in ("cx33", "cx43", "cpx42"):
             report(alternative)
     data = get("servers?per_page=50")
     if data["meta"]["pagination"]["next_page"] or not any(s["name"] == "unfold-app-1" for s in data["servers"]):
         raise ValueError("Incomplete or unexpected server inventory")
     for server in data["servers"]:
+        if server["name"] == "unfold-app-1" and server["server_type"]["name"] != "cx33":
+            raise ValueError("Unexpected first worker type")
         if server["name"] == NODE or any(IP in [net["ip"], *net["alias_ips"]] for net in server["private_net"]):
             raise ValueError("Server name or address already taken")
     print("No matching name or private address on project servers", flush=True)
+    volumes = get("volumes?per_page=50")
+    if volumes["meta"]["pagination"]["next_page"]:
+        raise ValueError("Incomplete volume inventory")
+    compute, size, storage = inventory_cost(pricing, data["servers"], volumes["volumes"])
+    print("Inventory servers with IPv4", len(data["servers"]), "monthly EUR net", compute, flush=True)
+    print("Inventory volumes GB", size, "monthly EUR net", storage, flush=True)
+    print("Volume GB monthly EUR net", pricing["volume"]["price_per_gb_month"]["net"], flush=True)
     return stock
 
 
@@ -85,7 +105,7 @@ def check(plan, network, firewall):
     node, = [r["change"]["after"] for r in creates if r["address"] == SERVER]
     net, = node["network"]
     public, = node["public_net"]
-    if (node["name"] != NODE or node["server_type"] != "cx33" or node["location"] != "fsn1"
+    if (node["name"] != NODE or node["server_type"] != "cpx32" or node["location"] != "fsn1"
             or not str(node["image"]).isdigit() or net["ip"] != IP or net["network_id"] != network
             or net.get("alias_ips") or node["firewall_ids"] != [firewall] or node.get("user_data")
             or node["labels"] != dict(pool="unfold", role="worker", cluster="unfold-main")
@@ -113,13 +133,13 @@ def main():
         resources = {r["address"]: r["values"] for r in state["values"]["root_module"]["resources"]}
         if SERVER in resources:
             raise ValueError("Second worker already tracked")
-        run("tofu", "plan", "-target=" + SERVER, "-out=" + plan)
+        run("tofu", "plan", "-var=second_hub_cpx32=true", "-target=" + SERVER, "-out=" + plan)
         check(json.loads(run("tofu", "show", "-json", plan)), int(resources["hcloud_network.cluster"]["id"]),
               int(resources["hcloud_firewall.nodes"]["id"]))
         if not stock:
-            raise ValueError("Check CX33 availability in fsn1 before approval")
+            raise ValueError("Check CPX32 availability in fsn1 before approval")
         digest = run("../scripts/plan-digest.sh", data=run("tofu", "show", "-no-color", plan)).decode().strip()
-        print(NODE, IP, "CX33 fsn1 server-only plan digest", digest)
+        print(NODE, IP, "CPX32 fsn1 server-only plan digest", digest)
 
 
 if __name__ == "__main__":

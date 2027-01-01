@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - bootstrap-ks.yaml
   - ks.yaml
+  - owner-check-ks.yaml

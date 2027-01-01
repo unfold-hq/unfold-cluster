@@ -24,9 +24,24 @@ def render(path):
 
 
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
-assert set(units) == {"openbao-bootstrap", "openbao"}
+assert set(units) == {"openbao-bootstrap", "openbao", "openbao-owner-check"}
 assert {name: spec["suspend"] for name, spec in units.items()} == {
-    "openbao-bootstrap": False, "openbao": True,
+    "openbao-owner-check": False, "openbao-bootstrap": False, "openbao": True,
+}
+check = units["openbao-owner-check"]
+assert check["prune"] and check["deletionPolicy"] == "Delete"
+access = render(root / check["path"])
+assert sorted(item["kind"] for item in access) == ["Role", "RoleBinding"]
+escrow = {"name": "openbao-owner-escrow", "namespace": "openbao"}
+rbac = "rbac.authorization.k8s.io"
+assert next(item for item in access if item["kind"] == "Role") == {
+    "apiVersion": f"{rbac}/v1", "kind": "Role", "metadata": escrow,
+    "rules": [{"apiGroups": [""], "resources": ["secrets"], "resourceNames": ["openbao-volume-key"], "verbs": ["get"]}],
+}
+assert next(item for item in access if item["kind"] == "RoleBinding") == {
+    "apiVersion": f"{rbac}/v1", "kind": "RoleBinding", "metadata": escrow,
+    "roleRef": {"apiGroup": rbac, "kind": "Role", "name": escrow["name"]},
+    "subjects": [{"apiGroup": rbac, "kind": "User", "name": "oidc:ryangr0"}],
 }
 bootstrap = units["openbao-bootstrap"]
 assert not bootstrap["prune"] and not bootstrap["wait"]

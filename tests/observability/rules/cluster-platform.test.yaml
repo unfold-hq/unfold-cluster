@@ -358,3 +358,23 @@ tests:
         alertname: UnfoldContainerRestarting
         exp_alerts:
           - exp_labels: {severity: warning, cluster: unfold, team: platform, namespace: keda, pod: keda-operator-1, container: keda-operator}
+
+  - interval: 1m
+    input_series:
+      - series: 'kube_node_status_condition{cluster="unfold",condition="MemoryPressure",status="true",node="unfold-cp-1"}'
+        values: "1x8 0x11"
+      - series: 'kube_node_status_condition{cluster="unfold",condition="MemoryPressure",status="false",node="unfold-app-1"}'
+        values: "1x20"
+      - series: 'kube_node_status_condition{cluster="other",condition="MemoryPressure",status="true",node="other-node"}'
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: UnfoldNodeMemoryPressure
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: UnfoldNodeMemoryPressure
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: unfold, team: platform, node: unfold-cp-1}
+      - eval_time: 15m
+        alertname: UnfoldNodeMemoryPressure
+        exp_alerts: []

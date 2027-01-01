@@ -27,12 +27,16 @@ spec:
     adapters:
       vulnerabilityReports:
         enabled: true
+        timeout: 10
       configAuditReports:
         enabled: true
+        timeout: 10
       exposedSecretReports:
         enabled: true
+        timeout: 10
       rbacAssessmentReports:
         enabled: true
+        timeout: 10
     podSecurityContext:
       fsGroup: 1234
       runAsNonRoot: true

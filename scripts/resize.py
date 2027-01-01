@@ -1,3 +1,4 @@
+from collections import Counter
 import json
 import os
 import re
@@ -122,11 +123,37 @@ def run(*args, data=None):
     return subprocess.run(args, input=data, capture_output=True, check=True).stdout
 
 
+def summarize_etcd(data):
+    counts = Counter()
+    reasons = ("no route to host", "connection refused", "deadline exceeded", "request timed out",
+               "i/o timeout", "connection reset", "bad certificate", "expired", "not yet valid",
+               "certificate is valid for", "unknown authority", "cluster id mismatch", "unhealthy",
+               "snapshot", "no space", "permission denied", "unreachable", "slow", "broken pipe",
+               "hash mismatch", "larger than", "eof", "too many open files", "no leader", "wal",
+               "not a member", "permanently removed", "out of range", "compacted", "diverged",
+               "lost the tcp streaming connection", "failed to dial", "lost leader", "tls handshake")
+    for line in data.splitlines():
+        try:
+            event, _ = json.JSONDecoder().raw_decode(line[line.index("{"):])
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        message = event.get("msg", "")
+        if not re.fullmatch(r"[a-z .,-]{1,140}", message) or re.search(r"[a-z]{20}", message):
+            message = "other"
+        peers = [str(i) for i in (1, 2, 3) if f"10.64.0.1{i}:" in line]
+        counts[(message, tuple(r for r in reasons if r in line), tuple(peers))] += 1
+    print("etcd records", sum(counts.values()))
+    for key, count in counts.most_common(35):
+        print(count, *key)
+
+
 def diagnose(config):
     failures = 0
     for index in (1, 2, 3):
         ip = f"10.64.0.1{index}"
-        for query in ("service", "etcd members", "etcd status", "get staticpods", "get machinestatus", "logs etcd --tail 60", "logs controller-runtime --tail 100"):
+        for query in ("service", "etcd members", "etcd status", "get staticpods", "get machinestatus", "logs etcd --tail 300", "logs controller-runtime --tail 100"):
             try:
                 result = subprocess.run(["talosctl", "--talosconfig", "/dev/stdin", "-e", ip, "-n", ip, *query.split()],
                                         input=config, capture_output=True, timeout=12, env={"PATH": os.environ["PATH"], "HOME": os.environ["HOME"]})
@@ -139,6 +166,8 @@ def diagnose(config):
                 failures += 1
             if result.returncode or query.startswith("logs"):
                 data = (result.stdout + result.stderr).decode(errors="replace").lower()
+                if query.startswith("logs etcd"):
+                    summarize_etcd(data)
                 for term in ("timeout", "unauthorized", "permission denied", "certificate", "refused", "no such file", "unavailable", "unknown", "deadline exceeded", "not found", "corrupt", "failed", "error", "learner", "leader", "peer", "mismatch", "space", "not healthy", "connection reset", "not ready", "quorum", "staticpod", "slow", "removed", "panic"):
                     if term in data:
                         print(term, data.count(term))

@@ -14,6 +14,14 @@ The official image tag and digest were resolved from docker.io/openbao/openbao:2
 The GitHub ruleset includes openbao-check / render alongside the 15 other checks.
 Verify that ruleset is active before enabling this component. The owner performs every pull request merge.
 
+The [temporary owner window](../../kubernetes/platform/openbao/seal-window-ks.yaml) grants create
+only in this namespace. Kubernetes RBAC cannot limit creation by name. Verify the live
+[admission policy and Deny binding](../../kubernetes/platform/admission-policies/openbao-seal-create.yaml)
+before opening the window. Keep them enforced throughout. The owner checks for conflicts with
+a server dry run and verifies independent recovery storage before creating the immutable seal.
+Remove the window after the attempt regardless of outcome, then confirm denial. Never retry
+an uncertain write with fresh material.
+
 ## Prepare a fresh volume
 
 The owner reviews each activation separately. Update the dormant-state checks with the intended

@@ -16,9 +16,9 @@ variable "talos_snapshot_required" {
 }
 
 variable "control_plane_server_type" {
-  description = "Cost-optimized CX23 (2 vCPU, 4 GB), chosen 2026-10-24 after Hetzner's price rises made CPX22 more than three times the price. Must stay x86: the Talos snapshot is amd64."
+  description = "CPX32 (4 vCPU, 8 GB) for the control plane. Keep x86 for the amd64 Talos snapshot."
   type        = string
-  default     = "cx23"
+  default     = "cpx32"
 
   validation {
     condition     = !startswith(lower(var.control_plane_server_type), "cax")

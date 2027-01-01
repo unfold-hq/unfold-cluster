@@ -7,6 +7,8 @@ name: production-isolation-check
     - main
     paths:
     - kubernetes/apps/unfold-production/**
+    - kubernetes/apps/unfold-staging/edge/**
+    - scripts/test-tunnel-placement.sh
     - kubernetes/apps/unfold-staging/unfold/helmrelease.yaml
     - kubernetes/clusters/main/kustomization.yaml
     - kubernetes/platform/admission-policies/**
@@ -30,6 +32,8 @@ jobs:
         version: 2026.11.12
         mise_env: ci
         cache: false
+    - name: Check tunnel replica placement and rollout
+      run: bash scripts/test-tunnel-placement.sh
     - name: No agent shares a node with production's databases, keys or tokens, and each broken rule is caught
       run: ./scripts/test-production-isolation.sh --mutation-test
     timeout-minutes: 45

@@ -35,6 +35,12 @@ metadata:
     app.kubernetes.io/name: cloudflared
 spec:
   replicas: 2
+  minReadySeconds: 15
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   revisionHistoryLimit: 2
   selector:
     matchLabels:
@@ -48,20 +54,34 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       priorityClassName: hub-critical
-      nodeSelector:
-        node.webgrip.io/pool: unfold
+      terminationGracePeriodSeconds: 45
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node.webgrip.io/pool
+                    operator: In
+                    values:
+                      - unfold
+                      - system
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              matchLabelKeys:
+                - pod-template-hash
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: cloudflared
       tolerations:
         - key: node.webgrip.io/pool
           operator: Equal
           value: unfold
           effect: NoSchedule
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
-          labelSelector:
-            matchLabels:
-              app.kubernetes.io/name: cloudflared
+        - key: node.webgrip.io/pool
+          operator: Equal
+          value: system
+          effect: NoSchedule
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532

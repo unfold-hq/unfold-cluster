@@ -199,7 +199,7 @@ The classes live in `kubernetes/platform/priority-classes`. Tetragon is the exce
 | CoreDNS | 2 | `maxUnavailable: 1` | `topologySpreadConstraints` on `kubernetes.io/hostname`, `maxSkew: 1`, `DoNotSchedule` across the control planes |
 | Kyverno admission controller | 2 | `minAvailable: 1` (exists) | the same |
 | External Secrets webhook | 1 | none | on the system pool, falling back to a control plane when that node is gone (ADR 0013, 2026-11-01) |
-| cloudflared | 2 | `minAvailable: 1` | hostname spread over the hub from S3 |
+| cloudflared | 2 | `minAvailable: 1` | distinct hosts per revision in the unfold and system pools |
 | `ploeg-db`, `litellm-db` | 1, then 3 at S3 | CNPG's own PDB (`enablePDB: true` from S3; off at one instance, where it would block every drain) | CNPG pod anti-affinity (on in the template), `required` from S3 |
 | LiteLLM | 1, then 2 at S3 | `minAvailable: 1` from S3 | hostname spread |
 | OpenBao, NATS | 3 from S3 | `maxUnavailable: 1` | hostname spread, `DoNotSchedule` |

@@ -76,6 +76,8 @@ class Recovery(unittest.TestCase):
         def fake(config, index, *args):
             if args == ("etcd", "members"):
                 return "header" + "".join(f"\nnode id unfold-cp-{i}" for i in (1, 2, 3))
+            if args == ("containers",):
+                return "node system etcd image 123 RUNNING"
             if args == ("service",):
                 return survivor if index != 3 else target
             if "restart" in args:

@@ -66,6 +66,18 @@ spec:
               - op: add
                 path: /metadata/namespace
                 value: observability
+          - target:
+              group: grafana.integreatly.org
+              kind: GrafanaDashboard
+              name: ploeg-agents-run
+            patch: |-
+              - op: remove
+                path: /spec/json
+              - op: add
+                path: /spec/configMapRef
+                value:
+                  name: grafana-dashboards
+                  key: ploeg-agents-run.json
   values:
     mode: live
     baseUrl: https://${UNFOLD_STAGING_HOSTNAME}

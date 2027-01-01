@@ -87,8 +87,14 @@ do not reach the phone, and nothing pages when both are down. An ntfy on the off
 * Break-glass when Authentik is unreachable: the operator's generated admin login in the Secret
   `grafana-admin-credentials`; reading it needs cluster access.
 * Data sources, UID and name alike: `unfold-prometheus`, `victorialogs`, `victorialogs-audit`,
-  `alertmanager`. The VictoriaLogs plugin (`victoriametrics-logs-datasource` 0.33.1) is downloaded
-  from grafana.com at start.
+  `alertmanager`. The VictoriaLogs plugin (`victoriametrics-logs-datasource` 0.33.1) is installed
+  from grafana.com by the Grafana CLI in the init container before Grafana starts.
+  Automatic plugin installation stays disabled. If startup stalls, inspect the
+  `install-victorialogs` container and check access to grafana.com and storage.googleapis.com.
+* Staging keeps the chart’s Run dashboard identity and folder. Its Helm post-renderer
+  points the dashboard at the cluster ConfigMap so an empty Run picker returns no rows.
+  Remove that patch and the local JSON together once the released Ploeg chart handles
+  empty Run selections and timelines without tool calls.
 * Dashboards in folder `unfold`, as GrafanaDashboard CRs: `grafana/dashboards/` (Unfold cluster and
   supply chain, moved from the homelab; the two spend panels stay on the homelab's **Unfold cloud
   costs** dashboard) and `kubernetes/platform/ops-consoles/dashboards/`.

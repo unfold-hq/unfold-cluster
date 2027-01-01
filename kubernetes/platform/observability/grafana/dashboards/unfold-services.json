@@ -1572,7 +1572,7 @@
           },
           "expr": "cluster:=unfold source:=pod namespace:=unfold-${environment} container:in(workbench,ploegd) _msg:~\"(?i)(error|fatal|panic)\"",
           "queryType": "instant",
-          "direction": "backward",
+          "direction": "desc",
           "maxLines": 200
         }
       ],
@@ -1615,7 +1615,7 @@
           },
           "expr": "cluster:=unfold source:=pod namespace:=litellm-${environment} container:=app _msg:~\"(?i)(error|exception|traceback)\"",
           "queryType": "instant",
-          "direction": "backward",
+          "direction": "desc",
           "maxLines": 200
         }
       ],

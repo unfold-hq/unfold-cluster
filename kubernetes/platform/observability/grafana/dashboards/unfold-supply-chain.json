@@ -739,7 +739,7 @@
           },
           "expr": "cluster:=unfold source:=trivy",
           "queryType": "instant",
-          "direction": "backward",
+          "direction": "desc",
           "maxLines": 200
         }
       ],

@@ -1,6 +1,7 @@
 name: worker-model-path-check
 'on':
   pull_request: {}
+  merge_group: {}
   push:
     branches:
     - main

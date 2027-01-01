@@ -1,6 +1,7 @@
 name: runtime-security-check
 'on':
   pull_request: {}
+  merge_group: {}
   push:
     branches:
     - main

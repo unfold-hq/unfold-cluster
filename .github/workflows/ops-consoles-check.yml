@@ -1,6 +1,7 @@
 name: ops-consoles-check
 'on':
   pull_request: {}
+  merge_group: {}
   push:
     branches:
     - main

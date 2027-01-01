@@ -158,6 +158,14 @@ def talos(config, index, *args):
     return result.stdout.decode()
 
 
+def etcd_pid(config):
+    for line in talos(config, 3, "containers").splitlines():
+        fields = line.lower().replace("└─ ", "").split()
+        if len(fields) >= 6 and fields[2] == "etcd" and fields[4].isdigit() and fields[5] == "running":
+            return int(fields[4])
+    return None
+
+
 def restart_cp3(config):
     expected = {"unfold-cp-1", "unfold-cp-2", "unfold-cp-3"}
     for index in (1, 2):
@@ -177,16 +185,39 @@ def restart_cp3(config):
         time.sleep(2)
     else:
         raise ValueError("No running etcd process on cp-3")
+    for _ in range(10):
+        pid = etcd_pid(config)
+        if pid:
+            break
+        time.sleep(2)
+    if not pid:
+        raise ValueError("No matching live system container")
+    if not re.search(r"\betcd\s+Running\s+Fail\b", talos(config, 3, "service")):
+        raise ValueError("Target state changed")
     print("Requesting one cp-3 etcd restart", flush=True)
-    talos(config, 3, "restart", "--namespace", "system", "etcd")
+    try:
+        talos(config, 3, "restart", "--namespace", "system", "etcd")
+    except subprocess.CalledProcessError as error:
+        detail = error.stderr.decode(errors="replace").lower()
+        for reason in ("not found", "permission denied", "not permitted", "unsupported", "not running",
+                       "no such process", "unavailable", "unknown", "deadline exceeded", "not supported",
+                       "invalid", "denied", "refused", "not allowed", "unauthenticated", "internal",
+                       "failed precondition", "unimplemented", "transport", "connection", "not implemented"):
+            if reason in detail:
+                print("Restart error category", reason, flush=True)
+        raise
     print("Restart request completed", flush=True)
     for _ in range(12):
         time.sleep(10)
-        if re.search(r"\betcd\s+Running\s+OK\b", talos(config, 3, "service")):
+        current = etcd_pid(config)
+        if current and current != pid:
+            print("Replacement etcd process observed", flush=True)
+        if current and current != pid and re.search(r"\betcd\s+Running\s+OK\b", talos(config, 3, "service")):
             return
 
 
 def diagnose(config):
+    print("Live cp-3 etcd process", bool(etcd_pid(config)), flush=True)
     failures = 0
     for index in (1, 2, 3):
         ip = f"10.64.0.1{index}"

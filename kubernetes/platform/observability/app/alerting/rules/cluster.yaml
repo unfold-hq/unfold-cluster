@@ -305,7 +305,7 @@ groups:
     interval: 1m
     rules:
       - alert: UnfoldAutoscaledNodeRunningLong
-        expr: (time() - max by (node) (kube_node_created{cluster="unfold"} * on (node) group_left () (max by (node) (kube_node_labels{cluster="unfold",label_node_webgrip_io_pool="ci"})))) > 4 * 3600
+        expr: (time() - max by (node) (kube_node_created{cluster="unfold"} * on (node) group_left () (max by (node) (kube_node_labels{cluster="unfold",label_node_webgrip_io_pool="ci",node!="unfold-ci-1"})))) > 4 * 3600
         for: 5m
         labels:
           severity: warning
@@ -316,7 +316,7 @@ groups:
           summary: "CI node {{ $labels.node }} has run for more than four hours"
           description: |
             What's happening:
-            - {{ $labels.node }} in the ci pool, which the cluster-autoscaler adds from zero when CI overflows the hub, has been a node for more than four hours.
+            - {{ $labels.node }} in the ci pool, which the cluster-autoscaler adds when the fixed worker is full, has been a node for more than four hours.
 
             Impact/risk:
             - It bills every hour (a CPX42 is about EUR 0.11 an hour, EUR 2.69 a day). A CI job lasts at most 90 minutes and an idle overflow node is removed after about 10, so four hours means a queue that never drains or a node the autoscaler lost track of.

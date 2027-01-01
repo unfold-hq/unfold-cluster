@@ -24,16 +24,16 @@ def render(path):
 
 
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
-assert set(units) == {"openbao-bootstrap", "openbao-volume-key", "openbao"}
+assert set(units) == {"openbao-bootstrap", "openbao"}
 assert {name: spec["suspend"] for name, spec in units.items()} == {
-    "openbao-bootstrap": False, "openbao-volume-key": False, "openbao": True,
+    "openbao-bootstrap": False, "openbao": True,
 }
 bootstrap = units["openbao-bootstrap"]
 assert not bootstrap["prune"] and not bootstrap["wait"]
 assert bootstrap["dependsOn"] == [{"name": "cert-manager"}]
 assert units["openbao"]["dependsOn"] == [{"name": "openbao-bootstrap"}]
 assert (root / units["openbao"]["path"]).resolve() == app
-seed = units["openbao-volume-key"]
+seed = yaml.safe_load((app.parent / "volume-key-ks.yaml").read_text())["spec"]
 assert seed["prune"] and seed["deletionPolicy"] == "Delete"
 assert {item["name"] for item in seed["dependsOn"]} == {"openbao-bootstrap", "external-secrets"}
 seed_objects = render(root / seed["path"])
@@ -83,6 +83,7 @@ objects = [item for item in yaml.safe_load_all(rendered) if item]
 assert {item["metadata"]["name"]: item["spec"] for item in objects
         if item["kind"] == "Kustomization" and item["metadata"]["name"] in units} == units
 assert not any(item["metadata"].get("namespace") == "openbao" for item in objects)
+assert not any(item["kind"] == "Kustomization" and item["metadata"]["name"] == "openbao-volume-key" for item in objects)
 assert sorted(item["kind"] for item in resources) == [
     "Certificate", "Certificate", "Issuer", "Issuer", "Namespace", "PersistentVolumeClaim", "StorageClass",
 ]

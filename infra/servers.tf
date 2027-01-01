@@ -23,8 +23,8 @@ resource "hcloud_server" "control_plane" {
   for_each = local.control_planes
 
   name               = each.key
-  server_type        = contains(["unfold-cp-3", "unfold-cp-2"], each.key) ? "cpx32" : var.control_plane_server_type
-  keep_disk          = contains(["unfold-cp-3", "unfold-cp-2"], each.key) ? true : null
+  server_type        = var.control_plane_server_type
+  keep_disk          = true
   image              = local.talos_image
   location           = var.location
   placement_group_id = hcloud_placement_group.control_planes.id

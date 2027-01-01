@@ -77,8 +77,13 @@ run "a_plan_only_run_before_the_snapshot_exists_still_plans_every_node" {
   command = plan
 
   assert {
-    condition     = { for name, server in hcloud_server.control_plane : name => server.server_type } == { unfold-cp-1 = "cx23", unfold-cp-2 = "cpx32", unfold-cp-3 = "cpx32" }
-    error_message = "Keep cp-1 unchanged during the second maintenance window."
+    condition     = alltrue([for server in hcloud_server.control_plane : server.keep_disk == true])
+    error_message = "Preserve every control plane disk."
+  }
+
+  assert {
+    condition     = { for name, server in hcloud_server.control_plane : name => server.server_type } == { unfold-cp-1 = "cpx32", unfold-cp-2 = "cpx32", unfold-cp-3 = "cpx32" }
+    error_message = "All three control planes must use CPX32."
   }
 
   assert {

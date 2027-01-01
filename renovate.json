@@ -1,12 +1,23 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "local>webgrip/renovate-config#v1.22.0",
-    "local>webgrip/renovate-config:gitops#v1.22.0",
-    "local>webgrip/renovate-config:forgejo#v1.22.0",
-    "local>webgrip/renovate-config:apm#v1.22.0",
-    "local>webgrip/renovate-config:first-party#v1.22.0"
+    "config:recommended",
+    ":dependencyDashboard",
+    "docker:pinDigests",
+    "helpers:pinGitHubActionDigests",
+    "github>home-operations/renovate-presets//config/managerFilePatterns.json5#1.3.1",
+    "github>home-operations/renovate-presets//config/registryAliases.json5#1.3.1",
+    "github>home-operations/renovate-presets//managers/cnpg.json5#1.3.1",
+    "github>home-operations/renovate-presets//managers/grafanaDashboards.json5#1.3.1",
+    "github>home-operations/renovate-presets//managers/talosFactory.json5#1.3.1",
+    "github>home-operations/renovate-presets//overrides/mise.json5#1.3.1"
   ],
+  "dependencyDashboardApproval": true,
+  "timezone": "Europe/Amsterdam",
+  "automerge": false,
+  "vulnerabilityAlerts": {
+    "automerge": false
+  },
   "flux": {
     "managerFilePatterns": [
       "/^kubernetes/.+\\.ya?ml$/"
@@ -79,9 +90,79 @@
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "regex:^(?<compatibility>v\\d+\\.\\d+\\.\\d+)-kata(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-webgrip\\.(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Keep existing OCI tag and digest pairs together in either field order.",
+      "managerFilePatterns": [
+        "/(^|/)kubernetes/apps/.+/ocirepository\\.ya?ml(?:\\.j2)?$/"
+      ],
+      "matchStrings": [
+        "kind:\\s*OCIRepository[\\s\\S]*?ref:\\s*\\n[\\s\\S]*?tag:\\s*(?<currentValue>\\S+)(?:\\s+digest:\\s*(?<currentDigest>sha256:[a-f0-9]{64}))?[\\s\\S]*?url:\\s*oci://(?<depName>\\S+)",
+        "kind:\\s*OCIRepository[\\s\\S]*?url:\\s*oci://(?<depName>\\S+)[\\s\\S]*?ref:\\s*\\n[\\s\\S]*?tag:\\s*(?<currentValue>\\S+)(?:\\s+digest:\\s*(?<currentDigest>sha256:[a-f0-9]{64}))?"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "A package from another webgrip repository, such as agent-instructions, pinned by a vX.Y.Z tag.",
+      "managerFilePatterns": [
+        "/(^|/)apm\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "git:\\s*https://forgejo\\.webgrip\\.dev/webgrip/(?<repo>[a-z0-9._-]+?)(?:\\.git)?\\s*\\n\\s*path:\\s*\\S+\\s*\\n\\s*ref:\\s*(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "webgrip/{{{repo}}}",
+      "datasourceTemplate": "git-tags",
+      "packageNameTemplate": "https://forgejo.webgrip.dev/webgrip/{{{repo}}}.git",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "The agentstd CLI pinned to an agent-instructions tag in mise.toml tasks, so the tool moves with the packages.",
+      "managerFilePatterns": [
+        "/(^|/)mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "git\\+https://forgejo\\.webgrip\\.dev/webgrip/agent-instructions\\.git@(?<currentValue>v\\d+\\.\\d+\\.\\d+)#subdirectory=cli"
+      ],
+      "depNameTemplate": "webgrip/agent-instructions",
+      "datasourceTemplate": "git-tags",
+      "packageNameTemplate": "https://forgejo.webgrip.dev/webgrip/agent-instructions.git",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^kubernetes/platform/cloudnative-pg/operator/helmrelease\\.yaml$/"
+      ],
+      "matchStrings": [
+        "POSTGRES_IMAGE_NAME:\\s+(?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
+    {
+      "description": "Flux stores the digest separately. Never append it to the tag.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchFileNames": [
+        "kubernetes/apps/**/ocirepository.yaml",
+        "kubernetes/apps/**/ocirepository.yml"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "pinDigests": false
+    },
+    {
+      "matchPackageNames": [
+        "ghcr.io/cloudnative-pg/postgresql"
+      ],
+      "groupName": "PostgreSQL operator default, clusters and restore drills"
+    },
     {
       "description": "A Talos or Kubernetes bump changes the machine configs OpenTofu applies, but the nodes only move with a rolling upgrade. Approve it on the dashboard when the upgrade is planned.",
       "matchDepNames": [
@@ -316,13 +397,14 @@
       ]
     },
     {
-      "description": "The gitops preset widens helm-values to every YAML file, and a preset's managerFilePatterns cannot be narrowed here. In workflows it duplicates what github-actions already reads and looks up the CI smoke image in the in-cluster zot, which Renovate cannot resolve ('Error obtaining docker token'). In talos/ it duplicates the metal image managers above.",
+      "description": "Avoid duplicate workflow and Talos lookups by the broad helm-values manager.",
       "matchManagers": [
         "helm-values"
       ],
       "matchFileNames": [
         ".forgejo/**",
-        "talos/**"
+        "talos/**",
+        ".github/**"
       ],
       "enabled": false
     },
@@ -337,7 +419,7 @@
       "enabled": false
     },
     {
-      "description": "Nothing in this repository merges itself: a merge here deploys to production, and only the owner merges to main (identity-and-access G-01). This rule takes back the automerge the shared presets give Webgrip's own packages and preset bumps. Repository rules come after every preset rule, so this one wins over them.",
+      "description": "A merge deploys to the cluster. Keep every update subject to review.",
       "matchPackageNames": [
         "*"
       ],
@@ -355,7 +437,7 @@
       "enabled": false
     },
     {
-      "description": "Both Renovate's flux manager and the gitops preset's OCIRepository regex manager read every ocirepository.yaml, so each chart update opened two pull requests for the same line (Unfold 0.4.0-rc.134 as #217 and #218 on 2026-11-17). The preset's manager also follows spec.ref.digest and groups the charts, so the flux manager stays off for these files.",
+      "description": "The OCIRepository regex tracks the tag and digest together. Avoid a second PR from the Flux manager.",
       "matchManagers": [
         "flux"
       ],

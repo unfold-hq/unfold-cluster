@@ -140,3 +140,7 @@ The apply run installs `talosctl` and `kubectl` and writes the cluster's talosco
 Start with unfold-cp-3. Confirm a fresh successful snapshot restore, three healthy etcd members and a responsive API on both surviving nodes. Stop if any check fails. Review the plan for one in-place CPX32 resize with the disk preserved. Reject replacement, other server changes or unrelated drift. Expect a power cycle.
 
 After the digest-approved apply, verify the original node identity, Ready status, etcd quorum and API readiness. Observe memory pressure, lease renewals and garbage collection for at least 30 minutes. Stop on any regression. Repeat in separate reviewed changes for cp-2 and then cp-1. Remove the exception when the default becomes CPX32.
+
+## Temporary GitHub resize
+
+Dispatch resize.yml on main as the owner with a node and no digest. Use a fresh private-network runner in the unfold-resize group restricted to this workflow with OPENBAO_ADDR set to the trusted TLS endpoint, Python 3, OpenTofu, jq and SSH. The targeted plan covers the selected server and its dependencies. Check the printed node and action against the maintenance window above. Dispatch again with the same node and reviewed digest only after the health checks pass. Never overlap with the legacy workflow. After the last window remove the temporary role, runner group, environment and workflow.

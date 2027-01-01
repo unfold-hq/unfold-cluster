@@ -1,0 +1,33 @@
+name: Resize one control plane
+on:
+  workflow_dispatch:
+    inputs:
+      node:
+        type: choice
+        required: true
+        options: [unfold-cp-3, unfold-cp-2, unfold-cp-1]
+      digest:
+        description: Leave empty to plan, or supply the reviewed digest to apply
+        type: string
+        required: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: infra-state
+  cancel-in-progress: false
+jobs:
+  resize:
+    if: github.repository_id == '1424322320' && github.ref == 'refs/heads/main' && github.actor_id == '3602480' && github.run_attempt == '1'
+    environment: infra-resize
+    runs-on:
+      group: unfold-resize
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - run: python3 scripts/resize.py
+        env:
+          NODE: ${{ inputs.node }}
+          DIGEST: ${{ inputs.digest }}

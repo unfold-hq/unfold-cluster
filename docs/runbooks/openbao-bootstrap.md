@@ -14,11 +14,6 @@ The official image tag and digest were resolved from docker.io/openbao/openbao:2
 The GitHub ruleset includes openbao-check / render alongside the 15 other checks.
 Verify that ruleset is active before enabling this component. The owner performs every pull request merge.
 
-During the post-removal check, a separate [temporary unit](../../kubernetes/platform/openbao/owner-check-ks.yaml)
-allows the owner to read only the retained volume Secret. Compare its UID and value privately
-against the recovery record. Remove the unit immediately after the attempt, even on failure,
-and confirm access is denied before continuing. This unit never reconciles the generator.
-
 ## Prepare a fresh volume
 
 The owner reviews each activation separately. Update the dormant-state checks with the intended

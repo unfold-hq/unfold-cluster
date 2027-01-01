@@ -37,6 +37,17 @@ def stamp(moment):
 
 
 def collect(account, key, since, now, fetch=request_page):
+    try:
+        return collect_scoped(account, key, since, now, fetch, "ACCOUNT")
+    except HTTPError as error:
+        error.close()
+        if error.code != 403:
+            raise
+    print("Account cost access denied. Retrying the same key with SELF scope.")
+    return collect_scoped(account, key, since, now, fetch, "SELF")
+
+
+def collect_scoped(account, key, since, now, fetch, scope):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", account) or not re.fullmatch(r"key_[A-Za-z0-9_-]+", key):
         raise ValueError
     start = max(datetime.combine(since, datetime.min.time(), timezone.utc),
@@ -46,7 +57,7 @@ def collect(account, key, since, now, fetch=request_page):
     rows = {}
     while start < now:
         end = min(start + timedelta(days=28), now)
-        body = dict(scope="SELF", product="SERVERLESS_INFERENCE", groupBy=["DAY", "API_KEY"],
+        body = dict(scope=scope, product="SERVERLESS_INFERENCE", groupBy=["DAY", "API_KEY"],
                     filter={"apiKeyId": key}, startTime=stamp(start), endTime=stamp(end))
         seen = set()
         complete = True
@@ -73,6 +84,7 @@ def collect(account, key, since, now, fetch=request_page):
         while start < end:
             rows[start.date()] = (amounts.get(start, 0), complete, start in amounts)
             start += timedelta(days=1)
+    print(f"Fireworks {scope}: {len(rows)} days, {sum(v[1] for v in rows.values())} fully covered")
     return rows
 
 

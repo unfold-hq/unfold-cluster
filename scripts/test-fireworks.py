@@ -1,5 +1,7 @@
+import io
 import sys
 import unittest
+from urllib.error import HTTPError
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -26,10 +28,35 @@ class FireworksTests(unittest.TestCase):
 
         result = collect("example", "key_test", since, now, fetch)
         self.assertEqual(requests[0]["filter"], {"apiKeyId": "key_test"})
-        self.assertEqual(requests[0]["scope"], "SELF")
+        self.assertEqual(requests[0]["scope"], "ACCOUNT")
         self.assertEqual(requests[1]["pageToken"], "more")
         self.assertEqual(result[since], (1000000027, False, True))
         self.assertEqual(len(result), 2)
+
+    def test_denied_account_restarts_with_same_key(self):
+        requests = []
+
+        def fetch(account, body):
+            requests.append(body)
+            if body["scope"] == "ACCOUNT":
+                if "pageToken" not in body:
+                    return page(nextPageToken="more")
+                raise HTTPError("", 403, "denied", {}, io.BytesIO())
+            return dict(evaluationTime="2026-12-04T10:00:00Z", attributionCompleteness="INCOMPLETE")
+
+        rows = collect("example", "key_test", since, now, fetch)
+        self.assertEqual([r["scope"] for r in requests], ["ACCOUNT", "ACCOUNT", "SELF"])
+        self.assertTrue(all(r["filter"] == {"apiKeyId": "key_test"} for r in requests))
+        self.assertNotIn("pageToken", requests[-1])
+        self.assertEqual(rows[since], (0, False, False))
+
+    def test_auth_failure_does_not_change_scope(self):
+        def fetch(account, body):
+            self.assertEqual(body["scope"], "ACCOUNT")
+            raise HTTPError("", 401, "unauthorized", {}, io.BytesIO())
+
+        with self.assertRaises(HTTPError):
+            collect("example", "key_test", since, now, fetch)
 
     def test_coverage_and_windows(self):
         for status in ("COMPLETE", "INCOMPLETE"):

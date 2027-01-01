@@ -54,7 +54,8 @@ for query, expected in zip(queries, [1.375, 0.375, 4, 1, None, None], strict=Tru
         print(f"SELECT 1 / (({query}) IS NOT DISTINCT FROM {expected})::int;")
 
 provider = [t["rawSql"] for p in panels for t in p.get("targets", []) if "finops.fireworks_daily" in t.get("rawSql", "")]
-assert len(provider) == 4
+assert len(provider) == 5
+assert "Unavailable" not in usage.read_text()
 import_sql = (job.parent / "fireworks.sql").read_text()
 print("RESET ROLE; SET ROLE litellm;")
 for amount in [15, 15, 28]:
@@ -65,3 +66,21 @@ print("SET ROLE litellm_grafana;")
 print("SELECT 1 / (count(*) = 1 AND sum(nanos) = 28)::int FROM finops.fireworks_daily;")
 for query in provider:
     print(query.replace("$__timeFilter(day::timestamp AT TIME ZONE 'UTC')", "day = '2026-11-01'") + ";")
+
+print("RESET ROLE; SET ROLE litellm; TRUNCATE finops.fireworks_daily;")
+print("""
+INSERT INTO finops.fireworks_daily
+SELECT (now() AT TIME ZONE 'UTC')::date - n, 0, false, false, now()
+FROM generate_series(0, extract(day FROM now() AT TIME ZONE 'UTC')::int - 1) n;
+""")
+for update, value, status in [
+    ("", "NULL", "No matching usage · coverage incomplete"),
+    ("complete = true", "0", "Complete through last sync"),
+    ("complete = false, observed = true, nanos = 1000000000", "1", "Partial · known charges only"),
+    ("synced_at = now() - interval '4 hours'", "NULL", "Sync overdue"),
+]:
+    if update:
+        where = " WHERE day = (now() AT TIME ZONE 'UTC')::date" if "observed" in update else ""
+        print(f"UPDATE finops.fireworks_daily SET {update}{where};")
+    print(f"SELECT 1 / (({provider[0]}) IS NOT DISTINCT FROM {value}::float8)::int;")
+    print(f"SELECT 1 / (({provider[-1]}) = '{status}')::int;")

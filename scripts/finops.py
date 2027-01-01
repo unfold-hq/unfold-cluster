@@ -255,17 +255,18 @@ provider_month = """WITH period AS (
     SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,
            (now() AT TIME ZONE 'UTC')::date AS today
 )
-SELECT CASE WHEN max(synced_at) > now() - interval '3 hours' AND (bool_or(observed) OR bool_and(complete))
+SELECT CASE WHEN max(synced_at) > now() - interval '3 hours' AND
+            (bool_or(observed) OR (bool_and(complete) AND count(*) = extract(day FROM max(today))))
             THEN (sum(nanos) / 1000000000)::float8 END AS "Attributed USD"
 FROM finops.fireworks_daily, period WHERE day BETWEEN first_day AND today"""
-agent_panel("Fireworks · Unfold USD this month", (0, 0, 8, 5), provider_month,
-            "UTC month to date, independent of picker. Only identified serverless costs. Partial coverage is a lower bound.",
+agent_panel("Fireworks · attributed USD this month", (0, 0, 8, 5), provider_month,
+            "UTC month to date, independent of picker. Only serverless costs for the dedicated key. Partial coverage shows the known subtotal.",
             "currencyUSD", 6, datasource=gateway)
 agent_panel("Fully covered days this month", (8, 0, 8, 5),
             """SELECT count(*) FILTER (WHERE complete AND synced_at > now() - interval '3 hours')::float8
 / extract(day FROM now() AT TIME ZONE 'UTC') AS "Coverage" FROM finops.fireworks_daily
 WHERE day BETWEEN date_trunc('month', now() AT TIME ZONE 'UTC')::date AND (now() AT TIME ZONE 'UTC')::date
-HAVING count(*) > 0""", "Includes today so far. SELF queries may omit historical unattributed charges.",
+HAVING count(*) > 0""", "Includes today so far. Only days confirmed complete by the provider count.",
             "percentunit", 1, datasource=gateway)
 agent_panel("Fireworks · last sync", (16, 0, 8, 5),
             'SELECT extract(epoch FROM now() - max(synced_at))::float8 AS "Age" FROM finops.fireworks_daily',
@@ -276,8 +277,38 @@ CASE WHEN observed OR complete THEN (nanos / 1000000000)::float8 END AS "Rated U
 FROM finops.fireworks_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') ORDER BY day""",
             "Selected UTC day starts. Gaps are unknown. Current day is partial.",
             "currencyUSD", 6, "timeseries", gateway)
-note(5, "What counts towards Unfold", "Use provider charges once. The LiteLLM and Ploeg estimates below may overlap. "
-     "Only serverless inference on the dedicated staging key is included from its ownership date. "
-     "Below 100% coverage costs may be missing. Excludes GPU rentals, training, tax, credits and invoice adjustments.")
-panels[-1]["gridPos"].update(x=14, w=10, h=7)
+agent_panel("Fireworks · attribution status", (14, 5, 10, 3),
+            """WITH days AS (
+    SELECT (now() AT TIME ZONE 'UTC')::date AS today
+)
+SELECT CASE
+    WHEN count(*) = 0 THEN 'Waiting for first sync'
+    WHEN max(synced_at) <= now() - interval '3 hours' THEN 'Sync overdue'
+    WHEN bool_and(complete) AND count(*) = extract(day FROM max(today)) THEN 'Complete through last sync'
+    WHEN bool_or(observed) THEN 'Partial · known charges only'
+    ELSE 'No matching usage · coverage incomplete'
+END AS "Status"
+FROM finops.fireworks_daily, days
+WHERE day BETWEEN date_trunc('month', today::timestamp)::date AND today""",
+            "A zero for the full month requires confirmed coverage or a recorded zero. Gaps remain unpriced.",
+            "none", 0, datasource=gateway)
+panels[-1]["options"]["reduceOptions"]["fields"] = "/^Status$/"
+note(8, "What counts towards Unfold", "Serverless usage on the dedicated staging key only. "
+     "Do not add overlapping LiteLLM or Ploeg estimates. Excludes GPU rentals, training, tax and credits.")
+panels[-1]["gridPos"].update(x=14, w=10, h=4)
+for item in panels:
+    if item["type"] == "text":
+        continue
+    label = "No samples in this period"
+    if item["datasource"] == gateway:
+        label = "No matching gateway usage"
+        if "finops.fireworks_daily" in item["targets"][0]["rawSql"]:
+            label = "Awaiting verified costs"
+        if item["title"] in ("Fireworks · last sync", "Fully covered days this month"):
+            label = "Waiting for first sync"
+    elif item["datasource"] == sql_source:
+        label = "No priced runs"
+        if item["title"].startswith("Current month forecast"):
+            label = "Insufficient history"
+    item["fieldConfig"]["defaults"]["noValue"] = label
 save("usage.yaml", "unfold-usage", "Variable costs")

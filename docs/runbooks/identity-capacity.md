@@ -30,7 +30,7 @@ Do not weaken database anti-affinity or move workloads onto CI or Run hosts.
    The GitHub verification workflow uses mocked providers and cannot apply
    infrastructure. Do not dispatch a deployment against stale source.
 3. Review the [plan and digest](infra-workflow.md#the-three-modes). Expect
-   exactly one additional hub server and matching bootstrap resources. Check
+   exactly one additional hub server in the first stage. Review bootstrap separately. Check
    the private address is free, the existing node identities and roles are
    preserved, and no existing node will be reinstalled, replaced or destroyed.
    Reject any unrelated change or unexpected disk-encryption transition.
@@ -47,6 +47,8 @@ attachments, database health and recovery before any drain or removal.
 
 ## Live worker plan
 
-Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub environment. This workflow has no apply step. It checks project addresses, reports the monthly net price of a CX33 with IPv4 in fsn1, and plans only the second worker and its dependencies. Check quota and availability separately. A listed price does not reserve stock.
+Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub environment. This workflow has no apply step. It checks project addresses, reports the monthly net price of a CX33 with IPv4 in fsn1, and checks whether the provider reports that type available without deprecation. It targets only the second server. Check account quota separately. Availability can change before provisioning.
 
-Inspect any disk KMS firewall change separately. The new public address is unknown before creation. Keep the original encrypted state, node firewall, control planes and existing workers unchanged. Never reuse a control plane digest. Disable temporary access after the run.
+Only a single server creation can produce an approval digest. This first stage starts billing and leaves a server awaiting configuration. It cannot join Kubernetes yet. Keep the node firewall, control planes and existing workers unchanged.
+
+Once the provider assigns the public address, plan bootstrap separately and verify that the only disk KMS firewall difference is that one new IPv4 /32 on TCP 4050. Stop for unknown sources or any other changes. That plan needs its own review and approval. Never reuse the server digest for bootstrap. Disable temporary access after the run.

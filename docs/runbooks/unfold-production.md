@@ -71,6 +71,12 @@ Its [encrypted state](../../infra/production-edge/versions.tf) uses a separate o
 The [tests](../../infra/production-edge/tests/production.tftest.hcl) use mocked providers.
 Merging this definition creates no DNS records or infrastructure.
 
+The [plan workflow](../../.github/workflows/production-edge.yml) is owner-dispatched
+on main only. Set UNFOLD_EDGE_OWNER in the main-only infra-edge environment. Restrict
+the disposable unfold-edge runner group to this repository and this workflow on main.
+The [preflight](../../scripts/production_edge.py) checks for existing routes and permits
+only six creates. It has no apply step. Retire the temporary trust after the window.
+
 Before activation, obtain the approved mailbox outside Git and verify the account, zone,
 existing PIN provider and absence of conflicting DNS, tunnel and Access applications.
 Review the six creates in isolation. Reject replacements and changes to existing resources.

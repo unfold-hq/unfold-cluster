@@ -1,11 +1,11 @@
 # GitHub merge queues
 
-[Repository policy](../../github/repositories.json) starts in preview mode.
+[Repository policy](../../github/repositories.json) applies changes automatically. Set `apply` to false for preview.
 [GitHub Actions](../../.github/workflows/github-governance.yml) reads the latest main
 on relevant pushes, hourly and on manual dispatch. The job runs independently of the
 cluster. Pull requests and queue commits run offline tests without the App credential.
 
-## Transfer ownership
+## Transfer ownership from a previous writer
 
 1. Merge [the client workflow](https://github.com/unfold-hq/unfold-client/pull/21)
    and the cluster workflows. Confirm the named checks actually pass on a pull request.
@@ -20,9 +20,9 @@ cluster. Pull requests and queue commits run offline tests without the App crede
    Expect no change for unfold, an in-place update of cluster rule 25791226,
    a new client rule and auto-merge enabled on cluster and client. Stop on other changes.
 4. Retire the previous writer for the managed rules and auto-merge settings.
-   Suspend it first and detach ownership without destroying remote resources.
-   Verify its next plan leaves the repositories and rules intact. Keep separate owners
-   for release branches and tags. Record the current settings and rules before cutover.
+   Suspend it and disable automatic approval. Verify the live suspension and retain
+   the previous state for recovery. Existing release branch and tag rules stay in
+   GitHub outside the scope of this workflow. Review them separately. Record the current settings and rules before cutover.
 5. Change apply to true in a reviewed pull request. After merge, check the workflow
    rereads each changed repository successfully. Dispatch again and expect empty
    change lists. Confirm a real queue run reports all required checks before relying

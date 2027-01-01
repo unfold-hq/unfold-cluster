@@ -1,5 +1,5 @@
 {
-  "apply": false,
+  "apply": true,
   "defaults": {"workflow": "ci.yml", "check": "gate"},
   "repositories": {
     "unfold": {

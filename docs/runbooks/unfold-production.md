@@ -16,6 +16,9 @@ This phase offers the live workbench at `https://app.unfoldhq.dev` behind a dedi
 Access application for one mailbox. Local login adds a second check. There are no
 model credentials, agents, task sources or external integrations. The workbench has
 no outbound traffic. Only the dedicated connector and chart smoke test may connect.
+The cluster denies traffic by default. Allow the test pod to reach the workbench on
+TCP 4080 as well as allowing its traffic into the workbench. A failed test can leave
+a healthy Deployment with a failed HelmRelease. Retry the test after fixing its route.
 One connector on the system worker means a restart interrupts access.
 Reserve 320Mi for the single-owner app and allow up to 1Gi. Check that the hub also
 has room for the chart test (64Mi on install, 128Mi for the upgrade check).

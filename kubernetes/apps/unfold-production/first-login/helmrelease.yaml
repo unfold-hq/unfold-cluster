@@ -3,6 +3,9 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: unfold
+  annotations:
+    reconcile.fluxcd.io/requestedAt: "first-login-smoke-egress"
+    reconcile.fluxcd.io/resetAt: "first-login-smoke-egress"
 spec:
   chartRef:
     kind: OCIRepository
@@ -29,6 +32,8 @@ spec:
         patch: "- op: replace\n  path: /spec/template/spec/automountServiceAccountToken\n  value: false\n"
   values:
     mode: live
+    tests:
+      enabled: true
     nodeSelector:
       node.webgrip.io/pool: unfold
     tolerations:

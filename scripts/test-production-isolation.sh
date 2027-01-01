@@ -334,6 +334,10 @@ check_first_login() {
       (.spec.dataFrom | length == 1 and .[0].sourceRef.generatorRef.kind == "Password"))) and
     (items("ExternalSecret") | map(select(.spec.target.name == "unfold-first-login")) |
       .[0].spec.dataFrom[0].rewrite[0].regexp.target == "UNFOLD_ADMIN_PASSWORD") and
+    (items("CiliumNetworkPolicy") | map(select(.metadata.name == "unfold-smoke-test")) | .[0].spec |
+      .endpointSelector.matchLabels == {"app.kubernetes.io/name":"unfold-smoke-test","app.kubernetes.io/instance":"unfold"} and
+      .egress == [{toEndpoints:[{matchLabels:{"app.kubernetes.io/name":"unfold","app.kubernetes.io/instance":"unfold"}}],
+                   toPorts:[{ports:[{port:"4080",protocol:"TCP"}]}]}]) and
     (items("CiliumNetworkPolicy") | map(select(.metadata.name == "unfold")) | .[0].spec |
       .egressDeny == [{toEntities:["all"]}] and (.ingress | length == 1) and
       .ingress[0].toPorts == [{ports:[{port:"4080",protocol:"TCP"}]}] and

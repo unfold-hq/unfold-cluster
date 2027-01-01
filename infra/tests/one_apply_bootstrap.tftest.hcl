@@ -77,8 +77,8 @@ run "a_plan_only_run_before_the_snapshot_exists_still_plans_every_node" {
   command = plan
 
   assert {
-    condition     = { for name, server in hcloud_server.control_plane : name => server.server_type } == { unfold-cp-1 = "cx23", unfold-cp-2 = "cx23", unfold-cp-3 = "cpx32" }
-    error_message = "Resize only the third control plane in the first maintenance window."
+    condition     = { for name, server in hcloud_server.control_plane : name => server.server_type } == { unfold-cp-1 = "cx23", unfold-cp-2 = "cpx32", unfold-cp-3 = "cpx32" }
+    error_message = "Keep cp-1 unchanged during the second maintenance window."
   }
 
   assert {

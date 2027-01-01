@@ -96,8 +96,10 @@ at `unfold-main/staging/fireworks-attribution`. They are identifiers, never bear
 | `api-key-id` | Stable `key_` ID from the usage export for the dedicated key |
 | `attribution-from` | First full UTC date of exclusive use, YYYY-MM-DD |
 
-The collector reuses the inference credential from `litellm-secret`. It must have permission to
-read its own usage costs. Do not grant account administrator access. The hourly CronJob at minute
+The collector reuses the credential from `litellm-secret`. It requests ACCOUNT scope with an
+exact API key ID filter to include calls without a user attribution. On HTTP 403 it discards
+partial pages and repeats the filtered query with SELF scope. It never requests other keys.
+Do not grant extra permissions to enable this. The hourly CronJob at minute
 17 queries serverless usage for that ID only. A shared key cannot establish attribution. After a
 rotation update the ID and start date together. Days before that date retain the previous imports.
 Ownership corrections to previously imported dates require a separate reviewed reconciliation.
@@ -107,7 +109,7 @@ Compare a closed UTC day against the provider export grouped by API key before u
 The job rechecks 62 UTC dates including today and replaces daily values atomically, preserving
 older days. Failed fetches leave the previous totals in place. The month figure expires after
 three hours. Coverage counts fully attributed days only. Missing user attribution can make the
-self-scoped results incomplete. Do not treat gaps as zero or add the overlapping gateway estimate.
+self-scoped results incomplete. Check the attribution status next to daily costs. Do not treat gaps as zero or add the overlapping gateway estimate.
 Reported USD precede invoice adjustments, taxes, minimums and credits. Training, dedicated capacity
 and other keys are outside this view. The staging database stores daily totals and coverage only.
 

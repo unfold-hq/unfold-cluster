@@ -6,6 +6,10 @@ on:
         type: choice
         required: true
         options: [unfold-cp-3, unfold-cp-2, unfold-cp-1]
+      diagnose:
+        description: Read Talos service and etcd health only
+        type: boolean
+        default: false
       digest:
         description: Leave empty to plan, or supply the reviewed digest to apply
         type: string
@@ -29,5 +33,6 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/resize.py
         env:
+          DIAGNOSE: ${{ inputs.diagnose }}
           NODE: ${{ inputs.node }}
           DIGEST: ${{ inputs.digest }}

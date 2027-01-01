@@ -8,4 +8,4 @@ metadata:
 type: Opaque
 immutable: false
 stringData:
-  key: fixture
+  key: synthetic admission fixture only

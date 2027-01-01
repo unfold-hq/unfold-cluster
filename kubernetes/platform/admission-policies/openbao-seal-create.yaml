@@ -22,10 +22,10 @@ spec:
         object.metadata.name == 'openbao-static-seal' &&
         object.type == 'Opaque' && object.?immutable.orValue(false) &&
         has(object.data) && size(object.data) == 1 && 'key' in object.data &&
-        size(object.data['key']) > 0 &&
+        size(object.data['key']) == 32 &&
         size(object.metadata.?ownerReferences.orValue([])) == 0 &&
         size(object.metadata.?finalizers.orValue([])) == 0
-      message: Only the immutable OpenBao static seal with a single key field is allowed.
+      message: Only the immutable OpenBao static seal with one 32-byte key field is allowed.
       reason: Forbidden
 ---
 apiVersion: admissionregistration.k8s.io/v1

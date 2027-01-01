@@ -299,7 +299,44 @@ run_mutations() {
   expect_problem "going live with placeholders" "UNFOLD_PRODUCTION_CLICKUP_LIST_ID still holds its placeholder" "${main_cluster}" "${wire}"
 }
 
+check_first_login() {
+  local directory="${repo_root}/${production}/first-login" objects="${work_dir}/first-login.jsonl" release
+  kubectl kustomize "${directory}" | as_json_lines >"${objects}"
+  kubectl kustomize "${directory}/edge" | as_json_lines >>"${objects}"
+  release="$(jq -sc 'map(select(.kind == "HelmRelease")) | if length == 1 then .[0] else error("expected only Unfold") end' "${objects}")"
+  render_release "${objects}" "${release}" >"${work_dir}/first-chart.jsonl"
+  cat "${work_dir}/first-chart.jsonl" >>"${objects}"
+  jq -es '
+    def items($kind): map(select(.kind == $kind));
+    def only($kind): items($kind) | if length == 1 then .[0] else error($kind) end;
+    (items("Deployment") | map(.metadata.name) | sort) == ["cloudflared","unfold"] and
+    (items("Pod") | map(.metadata.name)) == ["unfold-smoke-test"] and
+    (map(select(.kind | IN("Job","ScaledJob","CronJob","Ingress","HTTPRoute","Secret","SecretStore","ClusterRole","ClusterRoleBinding"))) | length == 0) and
+    (only("PersistentVolumeClaim").spec | .storageClassName == "hcloud-luks" and .resources.requests.storage == "10Gi") and
+    (only("ConfigMap").data["config.json"] | fromjson |
+      .mode == "live" and .baseUrl == "https://app.unfoldhq.dev" and .auth == {localLogin:true} and
+      .repositories == [] and .taskSources == [] and .ploeg == null and .ploegs == null) and
+    (items("Deployment") | all(.spec.template.spec.automountServiceAccountToken == false)) and
+    (only("Role").rules == [{apiGroups:[""],resources:["secrets"],resourceNames:["unfold-first-login"],verbs:["get"]}]) and
+    (only("RoleBinding").subjects == [{apiGroup:"rbac.authorization.k8s.io",kind:"User",name:"oidc:ryangr0"}]) and
+    (items("ExternalSecret") | map(.spec.target.name) | sort) == ["unfold-first-login","unfold-store-key"] and
+    (items("ExternalSecret") | all(.spec.target.immutable and .spec.secretStoreRef == null and
+      .spec.refreshPolicy == "CreatedOnce" and .spec.target.creationPolicy == "Orphan" and
+      (.spec.dataFrom | length == 1 and .[0].sourceRef.generatorRef.kind == "Password"))) and
+    (items("ExternalSecret") | map(select(.spec.target.name == "unfold-first-login")) |
+      .[0].spec.dataFrom[0].rewrite[0].regexp.target == "UNFOLD_ADMIN_PASSWORD") and
+    (items("CiliumNetworkPolicy") | map(select(.metadata.name == "unfold")) | .[0].spec |
+      .egressDeny == [{toEntities:["all"]}] and (.ingress | length == 1) and
+      .ingress[0].toPorts == [{ports:[{port:"4080",protocol:"TCP"}]}] and
+      [.ingress[0].fromEndpoints[].matchLabels["app.kubernetes.io/name"]] == ["cloudflared","unfold-smoke-test"] and
+      .ingress[0].fromEndpoints[0].matchLabels["k8s:io.kubernetes.pod.namespace"] == "unfold-production-edge")
+  ' "${objects}" >/dev/null
+  write_admission_input "${objects}" "${work_dir}/first-admission"
+  "${repo_root}/scripts/test-admission-policies.sh" --admits "${work_dir}/first-admission"
+}
+
 install_binaries
+check_first_login
 
 problems="$(problems_in "${repo_root}" "${work_dir}/objects.jsonl")"
 if [ -n "${problems}" ]; then

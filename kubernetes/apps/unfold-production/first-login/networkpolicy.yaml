@@ -1,0 +1,25 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: unfold
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: unfold
+      app.kubernetes.io/instance: unfold
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: unfold-production-edge
+        app.kubernetes.io/name: cloudflared
+    - matchLabels:
+        app.kubernetes.io/name: unfold-smoke-test
+        app.kubernetes.io/instance: unfold
+    toPorts:
+    - ports:
+      - port: '4080'
+        protocol: TCP
+  egressDeny:
+  - toEntities:
+    - all

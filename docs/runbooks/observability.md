@@ -190,3 +190,23 @@ Open `index.html` locally. Its links select the same UTC month in the variable c
 dashboards. Only dates and timezone travel to Grafana. No mailbox permissions, billing files or
 financial records are deployed to the cluster. The link compares periods, not a reconstruction
 of an expired metrics window. Reconcile account-level storage and separate model bills privately.
+
+### LiteLLM and Fireworks in Variable costs
+
+Read the staging gateway totals separately from Ploeg Run costs. Requests can appear in both.
+Fireworks is a subset of the gateway. Compare it with the provider usage export for the same
+UTC period before applying credits. Check direct API calls separately. A credit purchase is
+cash flow. Adding it to usage would double count. Local Hetzner rates are zero. Reconcile
+token usage with the inference bill before reporting a total. Use whole hours and end a closed
+month just before the next month starts. The picker filters by the start of each hour.
+
+The litellm-finops setup Job creates a view as the database owner. It runs after installation
+and can be replayed. Confirm the Job succeeded and litellm-staging is healthy in Grafana.
+The reader uses the read service and has access only to aggregate spend data, with unrecognised
+model names collapsed to Unmapped. A missing view, empty logs or lost connectivity is unknown.
+Check the model mapping against the gateway configuration whenever adding routes. Test the SQL
+with a new disposable PostgreSQL 18 instance as superuser, never a shared database.
+
+```sh
+python3 scripts/test-finops-provider.py | psql -X -v ON_ERROR_STOP=1
+```

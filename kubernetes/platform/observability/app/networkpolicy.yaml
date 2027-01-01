@@ -651,6 +651,14 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: litellm-staging
+            cnpg.io/cluster: litellm-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
             k8s-app: kube-dns
       toPorts:
@@ -664,6 +672,7 @@ spec:
               - matchName: unfold.unfold-production.svc.cluster.local
               - matchName: unfold.unfold-staging.svc.cluster.local
               - matchName: ploeg-db-r.unfold-staging.svc.cluster.local
+              - matchName: litellm-db-r.litellm-staging.svc.cluster.local
               - matchName: grafana.com
               - matchName: storage.googleapis.com
               - matchPattern: '*.cluster.local'

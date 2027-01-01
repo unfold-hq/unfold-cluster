@@ -150,3 +150,5 @@ The resize takes the admin public key and matching Kubernetes and Talos source r
 The targeted resize preserves whether UDP 41641 was already enabled in the applied node firewall. Normal infrastructure plans still request direct tailnet ingress. Review that rule separately. The resize rejects any firewall edit.
 
 Use the diagnose option on a runner with talosctl to check services, static pods and etcd. It sends the Talos identity through standard input and exits before planning. Logs are reduced to term counts.
+
+During cp-3 recovery only, restart_cp3 requires diagnostic mode, cp-3 and an empty digest. Both surviving members must report healthy with all three names present and cp-3 must report etcd failure. The action requests one service restart and never changes membership or removes data.

@@ -16,6 +16,9 @@ Access application for one mailbox. Local login adds a second check. There are n
 model credentials, agents, task sources or external integrations. The workbench has
 no outbound traffic. Only the dedicated connector and chart smoke test may connect.
 One connector on the system worker means a restart interrupts access.
+Reserve 320Mi for the single-owner app and allow up to 1Gi. Check that the hub also
+has room for the chart test (64Mi on install, 128Mi for the upgrade check).
+Revisit sizing before adding users or integrations.
 
 Verify capacity, encrypted storage recovery, the signed release, the production-only
 connector credential and the Access policy before exposing the route. Supply the

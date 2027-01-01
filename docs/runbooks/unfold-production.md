@@ -63,6 +63,24 @@ in-cluster exchange of the generated LiteLLM master key is separate.
 
 The backup keys are shared with staging and are in [postgres databases](postgres-databases.md). Every other Secret is generated in the cluster. ADR 0007 names `secret/unfold-main/litellm/providers/<provider>` for the provider keys; staging settled on `unfold-main/<environment>/litellm`, and production follows staging.
 
+## Proposed first public login
+
+The [production endpoint](../../infra/production-edge/main.tf) is a separate OpenTofu root.
+It has no shared tunnel, webhook exception, editor token or dependency on the staging apply.
+Its [encrypted state](../../infra/production-edge/versions.tf) uses a separate object.
+The [tests](../../infra/production-edge/tests/production.tftest.hcl) use mocked providers.
+Merging this definition creates no DNS records or infrastructure.
+
+Before activation, obtain the approved mailbox outside Git and verify the account, zone,
+existing PIN provider and absence of conflicting DNS, tunnel and Access applications.
+Review the six creates in isolation. Reject replacements and changes to existing resources.
+Keep the connector credential in protected storage and out of logs. Deliver it only to
+the dedicated production edge. Verify the origin and separate app login before publishing.
+Access must cover the whole hostname, including API, Android and webhook paths.
+Confirm TLS, denial for an unrelated mailbox, successful owner sign-in and logout.
+If validation fails, withdraw the production record and stop its connector before
+removing Access. Preserve the encrypted data and keys.
+
 ## Going live, in this order
 
 1. **The pool.** Run an `infra` apply after the pull request that adds the `runs` pool is merged. It writes the pool's boot config and creates no server.

@@ -2514,7 +2514,7 @@
           },
           "expr": "cluster:=unfold source:=talos",
           "queryType": "instant",
-          "direction": "backward",
+          "direction": "desc",
           "maxLines": 200
         }
       ],
@@ -2556,7 +2556,7 @@
           },
           "expr": "cluster:=unfold source:=pod _msg:~\"(?i)(error|fatal|panic)\"",
           "queryType": "instant",
-          "direction": "backward",
+          "direction": "desc",
           "maxLines": 200
         }
       ],

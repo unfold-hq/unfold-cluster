@@ -41,3 +41,21 @@ tests:
           - type: vrl
             source: |
               assert_eq!(.failed_checks, ["HIGH KSV001 t"])
+  - name: direct webhook with deleted reports disabled
+    inputs:
+      - insert_at: report_records
+        type: vrl
+        source: |
+          . = {"kind": "VulnerabilityReport", "metadata": {"name": "sample", "namespace": "demo"}, "report": {"summary": {"highCount": 2}, "unlisted": "omit"}}
+    outputs:
+      - extract_from: report_records
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.source, "trivy")
+              assert_eq!(.verb, "update")
+              assert_eq!(.kind, "VulnerabilityReport")
+              assert_eq!(.namespace, "demo")
+              assert_eq!(.report, "sample")
+              assert_eq!(.high, 2)
+              assert!(!exists(.unlisted))

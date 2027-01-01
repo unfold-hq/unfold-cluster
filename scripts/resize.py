@@ -48,6 +48,20 @@ def check(plan, node):
         before = delta.get("before") or {}
         after = delta.get("after") or {}
         fields = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
+        if resource["address"] == "hcloud_firewall.nodes":
+            for side, rules in (("current", before["rule"]), ("desired", after["rule"])):
+                for rule in rules:
+                    peer = next((r for r in (after if side == "current" else before)["rule"]
+                                 if all(r.get(k) == rule.get(k) for k in ("direction", "port", "protocol"))), None)
+                    if peer != rule:
+                        keys = [k for k in rule if not peer or rule[k] != peer.get(k)]
+                        print(side, rule["direction"], rule["protocol"], rule.get("port"), keys,
+                              "source count", len(rule.get("source_ips") or []),
+                              "empty fields", [k for k in keys if not rule[k]], flush=True)
+        if "network" in fields and resource["address"] == address and resource in plan.get("resource_drift", []):
+            for old, new in zip(before["network"], after["network"]):
+                print("network fields", [k for k in old if old[k] != new.get(k)], flush=True)
+            print("API VIP movement only", vip_observation(resource, address), flush=True)
         category = "drift" if resource in plan.get("resource_drift", []) else "planned"
         print(category, resource["address"], delta["actions"], fields, flush=True)
     if len(changes) != 1 or changes[0]["address"] != address or any(not vip_observation(r, address) for r in plan.get("resource_drift", [])):

@@ -46,7 +46,9 @@ for expr in queries.values():
     ok["promql_expr_test"].append(dict(expr=f"({expr}) unless on() vector(1)", eval_time="0m", exp_samples=[]))
 partial = test(fleet)
 partial["input_series"].append(sample("kube_persistentvolume_info", 1, ',persistentvolume="missing"'))
-cases = [ok, partial, test(fleet, up=0), test(fleet, volumes=False), test(dict(fleet, **{"ci-1": 3})),
+two_hubs = test(dict(fleet, **{"app-2": 4}), totals={"Kubernetes nodes + IPv4": 198.93, "Unpriced fixed nodes": 0})
+unknown_hub = test(dict(fleet, **{"app-3": 4}))
+cases = [ok, two_hubs, unknown_hub, partial, test(fleet, up=0), test(fleet, volumes=False), test(dict(fleet, **{"ci-1": 3})),
          test({n: v for n, v in fleet.items() if n != "cp-2"}),
          test(dict(fleet, **{"cp-3": 2}), totals={"Above / below baseline": 0})]
 

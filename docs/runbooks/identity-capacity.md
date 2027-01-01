@@ -97,6 +97,6 @@ flowchart TB
     V -.-> App
 ```
 
-The plan reports full-month server and IPv4 rates for the current project inventory and separate volume capacity and rates. Do not count workloads on those nodes as additional servers. See [the dashboard assumptions](observability.md#finops) for excluded items. The current model infers the application worker price from CPU count and would underprice a four-core CPX32 as a CX33. Update that model before provisioning.
+The plan reports full-month server and IPv4 rates for the current project inventory and separate volume capacity and rates. Do not count workloads on those nodes as additional servers. See [the dashboard assumptions](observability.md#finops) for excluded items. The model distinguishes the four-core application hosts by name. Check the planned type against the dashboard rate before provisioning.
 
 The proposed persistent claims include 10 GiB for OpenBao, two pairs of 10 GiB data and WAL claims for the lab, two more pairs for production Ploeg and LiteLLM, and 10 GiB for Unfold. Check provider rounding, temporary restore disks, stable identity storage, object storage, traffic and model usage separately. The lab is not the stable production identity service.

@@ -29,7 +29,7 @@ spec:
         {
           "id": 1,
           "title": "Fixed nodes · EUR/month with IPv4",
-          "description": "EUR excluding VAT per full month at current capacity. List prices reviewed 2027-01-01. No invoice or usage to date. Pool and CPU identify the assumed tariff.",
+          "description": "EUR excluding VAT per full month at current capacity. List prices reviewed 2027-01-01. No invoice or usage to date. Node name and CPU identify the assumed tariff.",
           "type": "bargauge",
           "gridPos": {
             "x": 0,
@@ -69,7 +69,7 @@ spec:
                 "type": "prometheus",
                 "uid": "unfold-prometheus"
               },
-              "expr": "sort_desc((max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(cp-[123])\"} == 2) * 0 + 5.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(cp-[123]|system-1)\"} == 4) * 0 + 35.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(app-[0-9]+)\"} == 4) * 0 + 8.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(ci-1)\"} == 8) * 0 + 69.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(ci-1)\"} == 16) * 0 + 29.49 + 0.5))",
+              "expr": "sort_desc((max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(cp-[123])\"} == 2) * 0 + 5.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(cp-[123]|system-1|app-2)\"} == 4) * 0 + 35.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(app-1)\"} == 4) * 0 + 8.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(ci-1)\"} == 8) * 0 + 69.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(ci-1)\"} == 16) * 0 + 29.49 + 0.5))",
               "instant": true,
               "range": false,
               "legendFormat": "{{node}}"

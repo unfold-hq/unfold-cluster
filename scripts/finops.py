@@ -13,8 +13,8 @@ fixed = 'unfold-(cp-[123]|system-1|app-[0-9]+|ci-1)'
 nodes = f'max by (node) ({cpu},node=~"{fixed}"}})'
 prices = [
     ("cp-[123]", 2, 5.49),
-    ("cp-[123]|system-1", 4, 35.49),
-    ("app-[0-9]+", 4, 8.49),
+    ("cp-[123]|system-1|app-2", 4, 35.49),
+    ("app-1", 4, 8.49),
     ("ci-1", 8, 69.49),
     ("ci-1", 16, 29.49),
 ]
@@ -112,7 +112,7 @@ panel("Last inventory sample · age", (8, 18, 8, 4), f"time() - min(timestamp({c
 panel("Provisioned volumes", (16, 18, 8, 4), f"count({pvs})", "Kubernetes persistent volumes, including shared services.", "short")
 save("cost.yaml", "unfold-cost", "Monthly estimate")
 
-panel("Fixed nodes · EUR/month with IPv4", (0, 0, 12, 10), f"sort_desc({servers})", basis + " Pool and CPU identify the assumed tariff.", legend="{{node}}", kind="bargauge")
+panel("Fixed nodes · EUR/month with IPv4", (0, 0, 12, 10), f"sort_desc({servers})", basis + " Node name and CPU identify the assumed tariff.", legend="{{node}}", kind="bargauge")
 allocation = f'({sizes} * on(persistentvolume) group_left(namespace) {info}) or label_replace(({sizes} unless on(persistentvolume) {info}), "namespace", "Unallocated", "persistentvolume", ".+")'
 panel("Volume allocation · EUR/month", (12, 0, 12, 10), f"sort_desc(sum by (namespace) ({allocation}))", basis + " Claim namespace or Unallocated. Included in the monthly estimate.", legend="{{namespace}}", kind="bargauge")
 for i, (resource, factor, unit) in enumerate([("cpu", "", "short"), ("memory", " / 2^30", "gbytes")]):

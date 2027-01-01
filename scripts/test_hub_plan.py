@@ -4,7 +4,7 @@ from hub_plan import check, prices, stock_status, SERVER
 
 class Guard(unittest.TestCase):
     def setUp(self):
-        node = dict(name="unfold-app-2", server_type="cx33", location="fsn1", image="1234",
+        node = dict(name="unfold-app-2", server_type="cpx32", location="fsn1", image="1234",
                     labels=dict(pool="unfold", role="worker", cluster="unfold-main"),
                     network=[dict(ip="10.64.0.22", network_id=7)], firewall_ids=[8],
                     public_net=[dict(ipv4_enabled=True, ipv6_enabled=True)],
@@ -48,7 +48,7 @@ class Guard(unittest.TestCase):
             check(self.plan, 7, 8)
 
     def test_reject_wrong_server(self):
-        for name, value in dict(location="nbg1", server_type="cpx32", delete_protection=False,
+        for name, value in dict(location="nbg1", server_type="cx33", delete_protection=False,
                                 image="placeholder", firewall_ids=[9], network=[dict(ip="10.64.0.23", network_id=7)]).items():
             before = self.node[name]
             self.node[name] = value
@@ -64,6 +64,15 @@ class Guard(unittest.TestCase):
             types = [dict(name="cx33", locations=[location])]
             self.assertEqual(stock_status(types, "cx33"), expected)
             self.assertEqual(stock_status(types, "cpx32"), "not listed")
+
+    def test_inventory_cost_by_location(self):
+        from hub_plan import inventory_cost
+        data = dict(currency="EUR",
+                    server_types=[dict(name="cpx42", prices=[dict(location="nbg1", price_monthly=dict(net="69.49"))])],
+                    primary_ips=[dict(type="ipv4", prices=[dict(location="nbg1", price_monthly=dict(net="0.50"))])],
+                    volume=dict(price_per_gb_month=dict(net="0.0572")))
+        server = dict(location=dict(name="nbg1"), server_type=dict(name="cpx42"), public_net=dict(ipv4=dict(id=1)))
+        self.assertEqual(tuple(map(str, inventory_cost(data, [server], [dict(size=11)]))), ("69.99", "11", "0.6292"))
 
     def test_price_includes_ipv4(self):
         def price(name, amount):

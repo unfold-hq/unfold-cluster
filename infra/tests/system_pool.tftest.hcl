@@ -171,3 +171,23 @@ run "the_lab_can_place_two_database_instances_on_distinct_hub_hosts" {
     error_message = "keep both protected hubs beside the Falkenstein volumes, on their own addresses and under the existing hub role"
   }
 }
+
+run "only_the_second_hub_can_use_the_cpx32_offer" {
+  command = plan
+
+  variables {
+    second_hub_cpx32 = true
+  }
+
+  assert {
+    condition = alltrue([
+      hcloud_server.worker["unfold-app-1"].server_type == "cx33",
+      hcloud_server.worker["unfold-app-2"].server_type == "cpx32",
+      hcloud_server.worker["unfold-app-2"].location == "fsn1",
+      one(hcloud_server.worker["unfold-app-2"].network).ip == "10.64.0.22",
+      hcloud_server.worker["unfold-app-2"].delete_protection,
+      hcloud_server.worker["unfold-app-2"].rebuild_protection,
+    ])
+    error_message = "The CPX32 option must preserve the first hub and the second hub's location, address and protections."
+  }
+}

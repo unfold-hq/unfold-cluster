@@ -60,11 +60,18 @@ resource "hcloud_server" "control_plane" {
   depends_on = [hcloud_network_subnet.cloud, terraform_data.control_plane_tailnet_key]
 }
 
+variable "second_hub_cpx32" {
+  description = "Select CPX32 only for unfold-app-2 while keeping the first hub on its pool type."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 resource "hcloud_server" "worker" {
   for_each = local.workers
 
   name               = each.key
-  server_type        = var.worker_pools[each.value.pool].server_type
+  server_type        = var.second_hub_cpx32 && each.key == "unfold-app-2" && each.value.pool == "unfold" ? "cpx32" : var.worker_pools[each.value.pool].server_type
   image              = local.talos_image
   location           = coalesce(var.worker_pools[each.value.pool].location, var.location)
   firewall_ids       = [hcloud_firewall.nodes.id]

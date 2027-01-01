@@ -113,11 +113,11 @@ Ingress to oauth2-proxy and Headlamp is from Cilium's `ingress` identity (the Ga
 
 ## Dashboards
 
-Seven GrafanaDashboard CRs, folder `unfold` of the Grafana with label
+Eight GrafanaDashboard CRs, folder `unfold` of the Grafana with label
 `grafana.webgrip.io/instance: unfold`: Tetragon runtime events, Trivy vulnerabilities, Kyverno
 image-signature audits, admission denials from the API audit log, Hubble egress verdicts,
-[monthly infrastructure estimates and allocation](observability.md#finops). They name
-their datasources by UID: `unfold-prometheus`, `victorialogs` and `victorialogs-audit`, which the
+[monthly infrastructure estimates, variable costs and allocation](observability.md#finops). They name
+their datasources by UID: `unfold-prometheus`, `victorialogs`, `victorialogs-audit` and `ploeg-staging`, which the
 in-cluster observability stack defines ([observability](../observability.md#grafana)). The Flux
 Kustomization `grafana` applies the directory with the Grafana instance, at
 `https://grafana.ops.unfoldhq.dev`.

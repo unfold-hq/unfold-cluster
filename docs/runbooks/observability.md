@@ -133,7 +133,12 @@ matching volume metrics gate the total. Inspect unpriced nodes, sample age and o
 Review [server prices](https://www.hetzner.com/cloud/regular-performance/),
 [CX prices](https://www.hetzner.com/cloud/cost-optimized/) and the project invoice when rates or topology
 change. The model assumes one IPv4 per server, a separate CX23 coordinator, a 0.429 GB snapshot and one
-billed GB per GiB of provisioned capacity. Neither coordinator nor snapshots are scraped. The rate
+billed GB per GiB of provisioned capacity. The model also assigns one
+[object storage](https://docs.hetzner.com/storage/object-storage/overview/) base fee to Unfold because
+it has the account's only observed bucket. This is EUR 0.0104 per active hour capped at EUR 6.49 per month,
+including empty buckets. Remove or redistribute this amount if the last bucket closes or ownership changes.
+The coordinator, snapshot and account fee are fixed assumptions even in the historical comparison.
+None of these three items is scraped. The rate
 card in `scripts/finops.py` is manual. Regenerate with `mise exec -- python3 scripts/finops.py`.
 Run `mise exec aqua:prometheus/prometheus@3.15.0 -- python3 scripts/test-finops.py` to replay the fixtures.
 
@@ -141,3 +146,25 @@ For a closed month, compare project lines only. Apply [started hours and monthly
 per server and address before summing. Check deleted and temporary nodes, storage duration, detached disks,
 traffic, backup fees, credits and rounding separately. Current inventory cannot reconstruct those charges.
 No invoice is imported or reconciled automatically. Do not treat this estimate as accrued spend or a forecast.
+
+### Variable costs
+
+[Variable costs](https://grafana.ops.unfoldhq.dev/d/unfold-usage) opens at UTC month start.
+Staging USD comes from the read-only Ploeg data source by Run start time. Null costs count as
+missing. Recorded zeroes count as priced. Only compare with provider invoices covering the same
+calls. The projection uses elapsed complete UTC days including idle days, ignores the picker and
+requires three complete days and no null costs among recorded Runs. Late settlements, unrecorded
+calls and changing demand can move the result. The previous calendar month is the comparison.
+
+For temporary nodes the dashboard counts 30-second samples of the CI and Runs pool labels,
+excludes fixed names, rounds up hours for each distinct node and applies separate monthly caps
+to CPX42 and IPv4. Use a single UTC month within the 30-day metrics retention window.
+A working scrape and 98% coverage of the fixed CI label are required even to display zero.
+A missing fixed reference, a longer period or a cross-month selection hides the estimate.
+The first and last samples can miss startup or shutdown. Unregistered nodes, reused names,
+scrape gaps and a change of SKU can all distort the result. Compare actual provider hours
+before closing a month. Never add a provider total to its estimated components.
+
+Ethernet transmit counters include private bytes and exclude machines outside the cluster.
+They are an investigation aid. Use the provider's eligible traffic, allowance and invoiced
+overage for billing. The dashboard has no billing credentials or invoice import.

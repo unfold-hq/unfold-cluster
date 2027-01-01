@@ -1,0 +1,649 @@
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-usage
+spec:
+  allowCrossNamespaceImport: true
+  folderRef: unfold
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  json: |
+    {
+      "uid": "unfold-usage",
+      "title": "Unfold / FinOps / Variable costs",
+      "schemaVersion": 41,
+      "timezone": "utc",
+      "tags": [
+        "unfold",
+        "ops-consoles",
+        "finops"
+      ],
+      "time": {
+        "from": "now/M",
+        "to": "now"
+      },
+      "refresh": "5m",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Recorded agent spend · USD",
+          "description": "Staging runs started in the selected window. Excludes holds. May omit provider charges.",
+          "type": "stat",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "ploeg-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "ploeg-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT sum(cost_usd)::float8 AS \"Value\" FROM run_facts WHERE $__timeFilter(started_at)",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Runs with recorded cost",
+          "description": "Counts non-null cost records, including recorded zeroes.",
+          "type": "stat",
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 5,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "ploeg-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "ploeg-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT count(cost_usd) AS \"Value\" FROM run_facts WHERE $__timeFilter(started_at)",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Runs missing cost",
+          "description": "Unpriced runs are absent from spend and average.",
+          "type": "stat",
+          "gridPos": {
+            "x": 11,
+            "y": 0,
+            "w": 5,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "ploeg-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "ploeg-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT count(*) FILTER (WHERE cost_usd IS NULL) AS \"Value\" FROM run_facts WHERE $__timeFilter(started_at)",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "USD per priced Run",
+          "description": "Recorded staging USD divided by priced runs. No data when none are priced.",
+          "type": "stat",
+          "gridPos": {
+            "x": 16,
+            "y": 0,
+            "w": 8,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "ploeg-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 4,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "ploeg-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT avg(cost_usd)::float8 AS \"Value\" FROM run_facts WHERE $__timeFilter(started_at)",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "text",
+          "title": "Selected period · UTC",
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 24,
+            "h": 5
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "Agent costs come from Ploeg staging. Do not add a provider bill for the same calls. See **Agent spend** for teams and models. The default period starts on the first of this month.\n\nTemporary capacity is a separate net EUR estimate. Use a single calendar month, up to 30 days. A missing estimate can indicate incomplete monitoring. No exchange rate is assumed."
+          }
+        },
+        {
+          "id": 6,
+          "title": "Temporary nodes · estimated EUR",
+          "description": "Observed CPX42 and IPv4. Round started hours per node within the selected period, then cap separately.",
+          "type": "stat",
+          "gridPos": {
+            "x": 0,
+            "y": 10,
+            "w": 7,
+            "h": 5
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currency:financial:€",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "((sum((clamp_max(ceil(max by (node,label_node_webgrip_io_pool) (count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",label_node_webgrip_io_pool=~\"ci|runs\",node!~\"unfold-(cp-[123]|system-1|app-[0-9]+|ci-1)\"}[$__range])) / 120) * 0.1114, 69.49) + clamp_max(ceil(max by (node,label_node_webgrip_io_pool) (count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",label_node_webgrip_io_pool=~\"ci|runs\",node!~\"unfold-(cp-[123]|system-1|app-[0-9]+|ci-1)\"}[$__range])) / 120) * 0.0008, 0.50))) or vector(0)) and on() ((clamp_max(max(count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",node=\"unfold-ci-1\",label_node_webgrip_io_pool=\"ci\"}[$__range])) * 30 / $__range_s, 1) >= 0.98) and on() (month(vector(time() - $__range_s)) == month()) and on() (vector($__range_s) <= 2592000) and on() (min(up{cluster=\"unfold\",job=\"kube-state-metrics\"}) == 1)))",
+              "instant": true,
+              "range": false,
+              "legendFormat": "Temporary nodes · estimated EUR"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "title": "Estimated EUR by pool",
+          "description": "Net EUR. Empty when no temporary nodes were observed or coverage is insufficient.",
+          "type": "bargauge",
+          "gridPos": {
+            "x": 7,
+            "y": 10,
+            "w": 10,
+            "h": 5
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currency:financial:€",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "sum by (label_node_webgrip_io_pool) ((clamp_max(ceil(max by (node,label_node_webgrip_io_pool) (count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",label_node_webgrip_io_pool=~\"ci|runs\",node!~\"unfold-(cp-[123]|system-1|app-[0-9]+|ci-1)\"}[$__range])) / 120) * 0.1114, 69.49) + clamp_max(ceil(max by (node,label_node_webgrip_io_pool) (count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",label_node_webgrip_io_pool=~\"ci|runs\",node!~\"unfold-(cp-[123]|system-1|app-[0-9]+|ci-1)\"}[$__range])) / 120) * 0.0008, 0.50))) and on() ((clamp_max(max(count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",node=\"unfold-ci-1\",label_node_webgrip_io_pool=\"ci\"}[$__range])) * 30 / $__range_s, 1) >= 0.98) and on() (month(vector(time() - $__range_s)) == month()) and on() (vector($__range_s) <= 2592000) and on() (min(up{cluster=\"unfold\",job=\"kube-state-metrics\"}) == 1))",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{label_node_webgrip_io_pool}}"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "title": "Inventory coverage",
+          "description": "Fixed CI pool label samples versus expected 30-second scrapes. At least 98% required.",
+          "type": "stat",
+          "gridPos": {
+            "x": 17,
+            "y": 10,
+            "w": 7,
+            "h": 5
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "clamp_max(max(count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",node=\"unfold-ci-1\",label_node_webgrip_io_pool=\"ci\"}[$__range])) * 30 / $__range_s, 1)",
+              "instant": true,
+              "range": false,
+              "legendFormat": "Inventory coverage"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "title": "Estimated started hours by temporary node",
+          "description": "CPX42 servers inferred from CI and Runs pool labels. Names must be unique. Boot and teardown can be missed.",
+          "type": "bargauge",
+          "gridPos": {
+            "x": 0,
+            "y": 15,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "sort_desc(ceil(max by (node,label_node_webgrip_io_pool) (count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",label_node_webgrip_io_pool=~\"ci|runs\",node!~\"unfold-(cp-[123]|system-1|app-[0-9]+|ci-1)\"}[$__range])) / 120) and on() ((clamp_max(max(count_over_time(kube_node_labels{cluster=\"unfold\",job=\"kube-state-metrics\",node=\"unfold-ci-1\",label_node_webgrip_io_pool=\"ci\"}[$__range])) * 30 / $__range_s, 1) >= 0.98) and on() (month(vector(time() - $__range_s)) == month()) and on() (vector($__range_s) <= 2592000) and on() (min(up{cluster=\"unfold\",job=\"kube-state-metrics\"}) == 1)))",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{node}}"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "title": "Transmitted bytes by node",
+          "description": "Includes private traffic on Ethernet interfaces. Kubernetes nodes only. Not a billable traffic counter.",
+          "type": "bargauge",
+          "gridPos": {
+            "x": 12,
+            "y": 15,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "decbytes",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "sort_desc(sum by (node) (max by (node, device) (increase(node_network_transmit_bytes_total{cluster=\"unfold\",job=\"node-exporter\",device=~\"eth[0-9]+|en[a-z0-9]+\"}[$__range]))))",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{node}}"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "type": "text",
+          "title": "Check against the provider",
+          "gridPos": {
+            "x": 0,
+            "y": 24,
+            "w": 24,
+            "h": 5
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "CPX42 plus IPv4 costs €0.1122 per started hour, up to €69.99 per server each UTC month. Unregistered servers and gaps in sampling can change the invoice. Do not sum overlapping windows.\n\nOnly eligible outbound traffic above the provider allowance costs extra. Check the invoice for transfer, backups, detached volumes, discounts and credits. [Billing rules](https://docs.hetzner.com/cloud/billing/faq/)"
+          }
+        },
+        {
+          "id": 12,
+          "title": "Daily recorded agent costs",
+          "description": "Staging USD by UTC start date. First and last days can be partial.",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 29,
+            "w": 14,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "ploeg-staging"
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "ploeg-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT date_trunc('day', started_at, 'UTC') AS time, sum(cost_usd)::float8 AS \"Recorded USD\"\nFROM run_facts WHERE $__timeFilter(started_at) GROUP BY 1 ORDER BY 1",
+              "format": "time_series"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "title": "Current month forecast · agent USD",
+          "description": "Independent of picker. Average per elapsed UTC day times days this month. Requires three full days and no unpriced records. Compares with the last full UTC month. Assumes steady demand and complete history.",
+          "type": "stat",
+          "gridPos": {
+            "x": 14,
+            "y": 29,
+            "w": 10,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "ploeg-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "textMode": "value_and_name"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "ploeg-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "WITH period AS (\n    SELECT date_trunc('month', now() AT TIME ZONE 'UTC') AS first_day,\n           date_trunc('day', now() AT TIME ZONE 'UTC') AS today\n)\nSELECT CASE WHEN today - first_day >= interval '3 days' AND count(*) = count(cost_usd)\n    THEN sum(cost_usd)::float8 * extract(day FROM first_day + interval '1 month' - first_day)\n         / nullif(extract(day FROM today - first_day), 0) END AS \"Projected USD\"\nFROM period JOIN run_facts ON started_at >= first_day AT TIME ZONE 'UTC'\n    AND started_at < today AT TIME ZONE 'UTC'\nGROUP BY first_day, today",
+              "format": "table"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "ploeg-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "WITH period AS (SELECT date_trunc('month', now() AT TIME ZONE 'UTC') AS first_day)\nSELECT CASE WHEN count(*) = count(cost_usd) THEN sum(cost_usd)::float8 END AS \"Previous USD\"\nFROM period JOIN run_facts ON started_at >= (first_day - interval '1 month') AT TIME ZONE 'UTC'\n    AND started_at < first_day AT TIME ZONE 'UTC'",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "type": "text",
+          "title": "Object storage · account-wide",
+          "gridPos": {
+            "x": 0,
+            "y": 37,
+            "w": 24,
+            "h": 5
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "The monthly estimate allocates one €6.49 base fee to Unfold. Even empty buckets count at €0.0104 per started hour up to this cap. The allowance is shared across projects. Extra storage and traffic require provider usage. [Quota and billing](https://docs.hetzner.com/storage/object-storage/overview/)"
+          }
+        }
+      ],
+      "links": [
+        {
+          "type": "link",
+          "url": "/d/unfold-cost",
+          "title": "Monthly estimate",
+          "keepTime": true
+        },
+        {
+          "type": "link",
+          "url": "/d/unfold-allocation",
+          "title": "Allocation",
+          "keepTime": true
+        },
+        {
+          "type": "link",
+          "url": "/d/ploeg-spend",
+          "title": "Agent spend · USD",
+          "keepTime": true
+        }
+      ]
+    }

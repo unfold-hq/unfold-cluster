@@ -10,3 +10,4 @@ resources:
   - hubble.yaml
   - cost.yaml
   - allocation.yaml
+  - usage.yaml

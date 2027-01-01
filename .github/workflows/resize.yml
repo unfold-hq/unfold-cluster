@@ -10,6 +10,10 @@ on:
         description: Read Talos service and etcd health only
         type: boolean
         default: false
+      reboot_cp3:
+        description: Reboot cp-3 once on the pinned failed boot after listener correction
+        type: boolean
+        default: false
       restart_cp3:
         description: Restart unhealthy etcd on cp-3 once before diagnostics
         type: boolean
@@ -41,6 +45,7 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/resize.py
         env:
+          REBOOT_CP3: ${{ inputs.reboot_cp3 }}
           RESTART_CP3: ${{ inputs.restart_cp3 }}
           REMOVE_DUPLICATE: ${{ inputs.remove_duplicate }}
           DIAGNOSE: ${{ inputs.diagnose }}

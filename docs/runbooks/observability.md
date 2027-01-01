@@ -133,7 +133,12 @@ matching volume metrics gate the total. Inspect unpriced nodes, sample age and o
 Review [server prices](https://www.hetzner.com/cloud/regular-performance/),
 [CX prices](https://www.hetzner.com/cloud/cost-optimized/) and the project invoice when rates or topology
 change. The model assumes one IPv4 per server, a separate CX23 coordinator, a 0.429 GB snapshot and one
-billed GB per GiB of provisioned capacity. Neither coordinator nor snapshots are scraped. The rate
+billed GB per GiB of provisioned capacity. The model also assigns one
+[object storage](https://docs.hetzner.com/storage/object-storage/overview/) base fee to Unfold because
+it has the account's only observed bucket. This is EUR 0.0104 per active hour capped at EUR 6.49 per month,
+including empty buckets. Remove or redistribute this amount if the last bucket closes or ownership changes.
+The coordinator, snapshot and account fee are fixed assumptions even in the historical comparison.
+None of these three items is scraped. The rate
 card in `scripts/finops.py` is manual. Regenerate with `mise exec -- python3 scripts/finops.py`.
 Run `mise exec aqua:prometheus/prometheus@3.15.0 -- python3 scripts/test-finops.py` to replay the fixtures.
 

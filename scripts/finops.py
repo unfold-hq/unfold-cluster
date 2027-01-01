@@ -22,6 +22,7 @@ ipv4 = 0.50
 volume_rate = 0.0572
 headscale = 5.49 + ipv4
 snapshot = 0.429 * 0.0143
+object_storage = 6.49
 baseline = 132.94
 servers = " or ".join(
     f'(max by (node) ({cpu},node=~"unfold-({pattern})"}} == {cores}) * 0 + {price} + {ipv4})'
@@ -36,7 +37,7 @@ info = f'max by (persistentvolume,namespace) (label_replace(kube_persistentvolum
 sizes = f'({pvs} / 2^30 * {volume_rate})'
 inventory = f'max by (persistentvolume) (kube_persistentvolume_info{{{scope}}})'
 storage = f'(sum({sizes}) and on() {health} and on() (count({inventory} and on(persistentvolume) {pvs}) == count({inventory})))'
-total = f'({compute} + {storage} + {headscale} + {snapshot:.8f})'
+total = f'({compute} + {storage} + {headscale} + {snapshot:.8f} + {object_storage})'
 other = f'max by (node) ({cpu},node!~"{fixed}"}})'
 active = f'kube_pod_status_phase{{{scope},phase=~"Running|Pending"}} == 1'
 basis = "EUR excluding VAT per full month at current capacity. List prices reviewed 2027-01-01. No invoice or usage to date."
@@ -99,13 +100,13 @@ spec:
     panels.clear()
 
 
-panel("Fixed footprint · EUR/month", (0, 0, 8, 5), total, basis + " Includes separate management and snapshot estimates.")
+panel("Fixed footprint · EUR/month", (0, 0, 8, 5), total, basis + " Includes management, snapshot and one account-wide object storage allowance.")
 panel("Kubernetes nodes + IPv4", (8, 0, 6, 5), compute, basis + " Fixed pools only.")
 panel("Volumes · EUR/month", (14, 0, 5, 5), storage, basis + " Provisioned size including unbound volumes.")
 panel("Above / below baseline", (19, 0, 5, 5), f"{compute} - {baseline}", basis + " Nodes and IPv4 only. Positive means above.", limit=0.005)
-note(5, "What this estimate covers", f"**Net EUR · monthly run-rate, not a bill.** Fixed nodes and IPv4 compared with the original €{baseline:.2f} node baseline. Adds all cluster volumes, Headscale (€{headscale:.2f} including IPv4) and an assumed 0.429 GB snapshot. Rates reviewed 1 January 2027.\n\n**Excluded** · autoscaled and deleted servers, traffic overages, credits, subscriptions and model charges. See Allocation for other nodes and Agent spend for recorded staging USD.")
+note(5, "What this estimate covers", f"**Net EUR · monthly run-rate, not a bill.** Fixed nodes and IPv4 compared with the original €{baseline:.2f} node baseline. Adds all cluster volumes, Headscale (€{headscale:.2f} including IPv4) and a 0.429 GB snapshot. Includes one shared object storage fee (€{object_storage:.2f}). Rates reviewed 1 January 2027.\n\n**Excluded** · autoscaled and deleted servers, traffic overages, credits, subscriptions and model charges. See Variable costs for temporary nodes and agent USD.")
 panel("Fixed footprint over time · EUR/month", (0, 10, 16, 8), total, basis + " Historical capacity repriced at today's assumptions.", kind="timeseries", legend="Monthly estimate")
-panel("Weekly delta · EUR/month", (16, 10, 8, 8), total + " - " + total.replace("}", "} offset 7d"), basis + " Same rates for both inventories.")
+panel("Weekly delta · EUR/month", (16, 10, 8, 8), total + " - " + total.replace("}", "} offset 7d"), basis + " Same rates and fixed add-ons for both inventories. Changes outside Kubernetes are excluded from this delta.")
 panel("Unpriced fixed nodes", (0, 18, 8, 4), f"count({nodes}) - count({servers})", "Unexpected CPU count for the configured pool. Investigate before relying on totals.", "short", limit=1)
 panel("Last inventory sample · age", (8, 18, 8, 4), f"time() - min(timestamp({cpu}}}))", "Seconds since the oldest node capacity sample.", "s", limit=150)
 panel("Provisioned volumes", (16, 18, 8, 4), f"count({pvs})", "Kubernetes persistent volumes, including shared services.", "short")
@@ -205,4 +206,7 @@ FROM period JOIN run_facts ON started_at >= (first_day - interval '1 month') AT 
     AND started_at < first_day AT TIME ZONE 'UTC'"""
 panels[-1]["targets"].append(dict(panels[-1]["targets"][0], refId="B", rawSql=previous))
 panels[-1]["options"]["textMode"] = "value_and_name"
+note(37, "Object storage · account-wide", f"The monthly estimate allocates one €{object_storage:.2f} base fee to Unfold. "
+     "Even empty buckets count at €0.0104 per started hour up to this cap. The allowance is shared across projects. "
+     "Extra storage and traffic require provider usage. [Quota and billing](https://docs.hetzner.com/storage/object-storage/overview/)")
 save("usage.yaml", "unfold-usage", "Variable costs")

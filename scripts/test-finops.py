@@ -35,7 +35,7 @@ def test(nodes, up=1, volumes=True, totals=None):
 
 
 fleet = {"cp-1": 2, "cp-2": 2, "cp-3": 4, "system-1": 4, "app-1": 4, "ci-1": 8, "burst": 8}
-ok = test(fleet, totals={"Fixed footprint · EUR/month": 170.0801347, "Kubernetes nodes + IPv4": 162.94,
+ok = test(fleet, totals={"Fixed footprint · EUR/month": 176.5701347, "Kubernetes nodes + IPv4": 162.94,
                          "Volumes · EUR/month": 1.144, "Above / below baseline": 30, "Unpriced fixed nodes": 0})
 ok["promql_expr_test"].append(dict(expr=queries["Volume allocation · EUR/month"], eval_time="0m",
                                   exp_samples=[dict(labels='{namespace="'+ns+'"}', value=0.572)

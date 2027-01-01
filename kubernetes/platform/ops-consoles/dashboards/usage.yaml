@@ -609,6 +609,21 @@ spec:
               "format": "table"
             }
           ]
+        },
+        {
+          "id": 14,
+          "type": "text",
+          "title": "Object storage · account-wide",
+          "gridPos": {
+            "x": 0,
+            "y": 37,
+            "w": 24,
+            "h": 5
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "The monthly estimate allocates one €6.49 base fee to Unfold. Even empty buckets count at €0.0104 per started hour up to this cap. The allowance is shared across projects. Extra storage and traffic require provider usage. [Quota and billing](https://docs.hetzner.com/storage/object-storage/overview/)"
+          }
         }
       ],
       "links": [

@@ -757,7 +757,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "sum by (node) (kube_pod_container_resource_requests{cluster=\"unfold\",resource=\"cpu\"}) / sum by (node) (kube_node_status_allocatable{cluster=\"unfold\",resource=\"cpu\"})",
+          "expr": "sum by (node) (kube_pod_container_resource_requests{cluster=\"unfold\",resource=\"cpu\"} and on (cluster, namespace, pod, uid) (kube_pod_status_phase{phase=~\"Running|Pending\"} == 1)) / sum by (node) (kube_node_status_allocatable{cluster=\"unfold\",resource=\"cpu\"})",
           "instant": true,
           "range": false,
           "format": "table"
@@ -768,7 +768,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "sum by (node) (kube_pod_container_resource_requests{cluster=\"unfold\",resource=\"memory\"}) / sum by (node) (kube_node_status_allocatable{cluster=\"unfold\",resource=\"memory\"})",
+          "expr": "sum by (node) (kube_pod_container_resource_requests{cluster=\"unfold\",resource=\"memory\"} and on (cluster, namespace, pod, uid) (kube_pod_status_phase{phase=~\"Running|Pending\"} == 1)) / sum by (node) (kube_node_status_allocatable{cluster=\"unfold\",resource=\"memory\"})",
           "instant": true,
           "range": false,
           "format": "table"

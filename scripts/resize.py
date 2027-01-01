@@ -217,7 +217,21 @@ def restart_cp3(config):
 
 
 def diagnose(config):
+    for namespace in ("system", "cri"):
+        rows = talos(config, 3, "containers", "--namespace", namespace).splitlines()[1:]
+        print(namespace, "container count", len(rows))
+        for line in rows:
+            if "etcd" in line.lower():
+                fields = line.replace("└─ ", "").split()
+                print(namespace, "etcd fields", len(fields), "status", fields[-1] in ("RUNNING", "Running"))
+                for item in fields:
+                    if re.fullmatch(r"[a-z0-9._/-]{0,40}etcd[a-z0-9._:-]{0,35}", item):
+                        print("etcd identifier", item)
     print("Live cp-3 etcd process", bool(etcd_pid(config)), flush=True)
+    for line in talos(config, 3, "service", "etcd").splitlines():
+        terms = [term for term in ("exit code", "restart", "failed", "error", "timeout", "refused", "running", "waiting", "health", "starting", "finished", "signal", "terminated", "killed") if term in line.lower()]
+        if terms:
+            print("service event", *terms)
     failures = 0
     for index in (1, 2, 3):
         ip = f"10.64.0.1{index}"

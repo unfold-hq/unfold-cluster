@@ -248,4 +248,36 @@ note(62, "Costs outside the gateway", "See the monthly estimate for nodes, IPs, 
      "and object storage. Check provider invoices for storage overages, transfer and inference.\n\n"
      "Manual checks · domain renewals, DNS and tunnels, GitHub Actions and packages, shared state and backups, "
      "desktop AI subscriptions and direct API keys. Allocate only the Unfold share, once. No account feed means unknown.")
+for item in panels:
+    item["gridPos"]["y"] += 12
+
+provider_month = """WITH period AS (
+    SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,
+           (now() AT TIME ZONE 'UTC')::date AS today
+)
+SELECT CASE WHEN max(synced_at) > now() - interval '3 hours' AND (bool_or(observed) OR bool_and(complete))
+            THEN (sum(nanos) / 1000000000)::float8 END AS "Attributed USD"
+FROM finops.fireworks_daily, period WHERE day BETWEEN first_day AND today"""
+agent_panel("Fireworks · Unfold USD this month", (0, 0, 8, 5), provider_month,
+            "UTC month to date, independent of picker. Only identified serverless costs. Partial coverage is a lower bound.",
+            "currencyUSD", 6, datasource=gateway)
+agent_panel("Fully covered days this month", (8, 0, 8, 5),
+            """SELECT count(*) FILTER (WHERE complete AND synced_at > now() - interval '3 hours')::float8
+/ extract(day FROM now() AT TIME ZONE 'UTC') AS "Coverage" FROM finops.fireworks_daily
+WHERE day BETWEEN date_trunc('month', now() AT TIME ZONE 'UTC')::date AND (now() AT TIME ZONE 'UTC')::date
+HAVING count(*) > 0""", "Includes today so far. SELF queries may omit historical unattributed charges.",
+            "percentunit", 1, datasource=gateway)
+agent_panel("Fireworks · last sync", (16, 0, 8, 5),
+            'SELECT extract(epoch FROM now() - max(synced_at))::float8 AS "Age" FROM finops.fireworks_daily',
+            "Hourly refresh. After three hours the month total expires.", "s", 0, datasource=gateway)
+agent_panel("Fireworks · daily Unfold USD", (0, 5, 14, 7),
+            """SELECT day::timestamp AT TIME ZONE 'UTC' AS time,
+CASE WHEN observed OR complete THEN (nanos / 1000000000)::float8 END AS "Rated USD"
+FROM finops.fireworks_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') ORDER BY day""",
+            "Selected UTC day starts. Gaps are unknown. Current day is partial.",
+            "currencyUSD", 6, "timeseries", gateway)
+note(5, "What counts towards Unfold", "Use provider charges once. The LiteLLM and Ploeg estimates below may overlap. "
+     "Only serverless inference on the dedicated staging key is included from its ownership date. "
+     "Below 100% coverage costs may be missing. Excludes GPU rentals, training, tax, credits and invoice adjustments.")
+panels[-1]["gridPos"].update(x=14, w=10, h=7)
 save("usage.yaml", "unfold-usage", "Variable costs")

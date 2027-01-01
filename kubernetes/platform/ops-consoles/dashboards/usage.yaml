@@ -33,7 +33,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 0,
-            "y": 20,
+            "y": 32,
             "w": 6,
             "h": 5
           },
@@ -82,7 +82,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 6,
-            "y": 20,
+            "y": 32,
             "w": 5,
             "h": 5
           },
@@ -131,7 +131,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 11,
-            "y": 20,
+            "y": 32,
             "w": 5,
             "h": 5
           },
@@ -180,7 +180,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 16,
-            "y": 20,
+            "y": 32,
             "w": 8,
             "h": 5
           },
@@ -228,7 +228,7 @@ spec:
           "title": "Selected period · UTC",
           "gridPos": {
             "x": 0,
-            "y": 25,
+            "y": 37,
             "w": 24,
             "h": 5
           },
@@ -244,7 +244,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 0,
-            "y": 30,
+            "y": 42,
             "w": 7,
             "h": 5
           },
@@ -293,7 +293,7 @@ spec:
           "type": "bargauge",
           "gridPos": {
             "x": 7,
-            "y": 30,
+            "y": 42,
             "w": 10,
             "h": 5
           },
@@ -343,7 +343,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 17,
-            "y": 30,
+            "y": 42,
             "w": 7,
             "h": 5
           },
@@ -392,7 +392,7 @@ spec:
           "type": "bargauge",
           "gridPos": {
             "x": 0,
-            "y": 35,
+            "y": 47,
             "w": 12,
             "h": 9
           },
@@ -442,7 +442,7 @@ spec:
           "type": "bargauge",
           "gridPos": {
             "x": 12,
-            "y": 35,
+            "y": 47,
             "w": 12,
             "h": 9
           },
@@ -491,7 +491,7 @@ spec:
           "title": "Check against the provider",
           "gridPos": {
             "x": 0,
-            "y": 44,
+            "y": 56,
             "w": 24,
             "h": 5
           },
@@ -507,7 +507,7 @@ spec:
           "type": "timeseries",
           "gridPos": {
             "x": 0,
-            "y": 49,
+            "y": 61,
             "w": 14,
             "h": 8
           },
@@ -556,7 +556,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 14,
-            "y": 49,
+            "y": 61,
             "w": 10,
             "h": 8
           },
@@ -616,7 +616,7 @@ spec:
           "title": "Object storage · account-wide",
           "gridPos": {
             "x": 0,
-            "y": 57,
+            "y": 69,
             "w": 24,
             "h": 5
           },
@@ -632,7 +632,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 0,
-            "y": 0,
+            "y": 12,
             "w": 6,
             "h": 5
           },
@@ -681,7 +681,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 6,
-            "y": 0,
+            "y": 12,
             "w": 6,
             "h": 5
           },
@@ -730,7 +730,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 12,
-            "y": 0,
+            "y": 12,
             "w": 6,
             "h": 5
           },
@@ -779,7 +779,7 @@ spec:
           "type": "stat",
           "gridPos": {
             "x": 18,
-            "y": 0,
+            "y": 12,
             "w": 6,
             "h": 5
           },
@@ -828,7 +828,7 @@ spec:
           "type": "timeseries",
           "gridPos": {
             "x": 0,
-            "y": 5,
+            "y": 17,
             "w": 10,
             "h": 10
           },
@@ -877,7 +877,7 @@ spec:
           "type": "table",
           "gridPos": {
             "x": 10,
-            "y": 5,
+            "y": 17,
             "w": 14,
             "h": 10
           },
@@ -945,7 +945,7 @@ spec:
           "title": "Read before adding costs",
           "gridPos": {
             "x": 0,
-            "y": 15,
+            "y": 27,
             "w": 24,
             "h": 5
           },
@@ -960,13 +960,224 @@ spec:
           "title": "Costs outside the gateway",
           "gridPos": {
             "x": 0,
-            "y": 62,
+            "y": 74,
             "w": 24,
             "h": 5
           },
           "options": {
             "mode": "markdown",
             "content": "See the monthly estimate for nodes, IPs, disks, snapshots, private access and object storage. Check provider invoices for storage overages, transfer and inference.\n\nManual checks · domain renewals, DNS and tunnels, GitHub Actions and packages, shared state and backups, desktop AI subscriptions and direct API keys. Allocate only the Unfold share, once. No account feed means unknown."
+          }
+        },
+        {
+          "id": 23,
+          "title": "Fireworks · Unfold USD this month",
+          "description": "UTC month to date, independent of picker. Only identified serverless costs. Partial coverage is a lower bound.",
+          "type": "stat",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 6,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "WITH period AS (\n    SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,\n           (now() AT TIME ZONE 'UTC')::date AS today\n)\nSELECT CASE WHEN max(synced_at) > now() - interval '3 hours' AND (bool_or(observed) OR bool_and(complete))\n            THEN (sum(nanos) / 1000000000)::float8 END AS \"Attributed USD\"\nFROM finops.fireworks_daily, period WHERE day BETWEEN first_day AND today",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "title": "Fully covered days this month",
+          "description": "Includes today so far. SELF queries may omit historical unattributed charges.",
+          "type": "stat",
+          "gridPos": {
+            "x": 8,
+            "y": 0,
+            "w": 8,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "decimals": 1,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT count(*) FILTER (WHERE complete AND synced_at > now() - interval '3 hours')::float8\n/ extract(day FROM now() AT TIME ZONE 'UTC') AS \"Coverage\" FROM finops.fireworks_daily\nWHERE day BETWEEN date_trunc('month', now() AT TIME ZONE 'UTC')::date AND (now() AT TIME ZONE 'UTC')::date\nHAVING count(*) > 0",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "title": "Fireworks · last sync",
+          "description": "Hourly refresh. After three hours the month total expires.",
+          "type": "stat",
+          "gridPos": {
+            "x": 16,
+            "y": 0,
+            "w": 8,
+            "h": 5
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 0,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT extract(epoch FROM now() - max(synced_at))::float8 AS \"Age\" FROM finops.fireworks_daily",
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 26,
+          "title": "Fireworks · daily Unfold USD",
+          "description": "Selected UTC day starts. Gaps are unknown. Current day is partial.",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 14,
+            "h": 7
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "litellm-staging"
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 6,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "litellm-staging"
+              },
+              "editorMode": "code",
+              "rawQuery": true,
+              "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time,\nCASE WHEN observed OR complete THEN (nanos / 1000000000)::float8 END AS \"Rated USD\"\nFROM finops.fireworks_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') ORDER BY day",
+              "format": "time_series"
+            }
+          ]
+        },
+        {
+          "id": 27,
+          "type": "text",
+          "title": "What counts towards Unfold",
+          "gridPos": {
+            "x": 14,
+            "y": 5,
+            "w": 10,
+            "h": 7
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "Use provider charges once. The LiteLLM and Ploeg estimates below may overlap. Only serverless inference on the dedicated staging key is included from its ownership date. Below 100% coverage costs may be missing. Excludes GPU rentals, training, tax, credits and invoice adjustments."
           }
         }
       ],

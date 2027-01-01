@@ -12,7 +12,7 @@ sql = subprocess.check_output([
 usage = root / "kubernetes/platform/ops-consoles/dashboards/usage.yaml"
 panels = json.loads(usage.read_text().split("  json: |", 1)[1])["panels"]
 queries = [t["rawSql"] for p in panels for t in p.get("targets", [])
-           if t.get("datasource", {}).get("uid") == "litellm-staging"]
+           if t.get("datasource", {}).get("uid") == "litellm-staging" and "finops.hourly_spend" in t["rawSql"]]
 assert len(queries) == 6
 print("""
 CREATE ROLE litellm;
@@ -52,3 +52,16 @@ for query, expected in zip(queries, [1.375, 0.375, 4, 1, None, None], strict=Tru
         print(query + ";")
     else:
         print(f"SELECT 1 / (({query}) IS NOT DISTINCT FROM {expected})::int;")
+
+provider = [t["rawSql"] for p in panels for t in p.get("targets", []) if "finops.fireworks_daily" in t.get("rawSql", "")]
+assert len(provider) == 4
+import_sql = (job.parent / "fireworks.sql").read_text()
+print("RESET ROLE; SET ROLE litellm;")
+for amount in [15, 15, 28]:
+    sample = f"2026-11-01,{amount},true,true,2026-11-01T10:00:{amount}Z"
+    print(import_sql.replace("FROM '/exchange/daily.csv' WITH (FORMAT csv)",
+                             "FROM STDIN WITH (FORMAT csv)\n" + sample + "\n\\."))
+print("SET ROLE litellm_grafana;")
+print("SELECT 1 / (count(*) = 1 AND sum(nanos) = 28)::int FROM finops.fireworks_daily;")
+for query in provider:
+    print(query.replace("$__timeFilter(day::timestamp AT TIME ZONE 'UTC')", "day = '2026-11-01'") + ";")

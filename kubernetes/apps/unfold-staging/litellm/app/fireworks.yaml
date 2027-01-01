@@ -1,0 +1,230 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fireworks-cost
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 30m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+      remediateLastFailure: true
+  values:
+    controllers:
+      setup:
+        type: cronjob
+        cronjob:
+          schedule: "17 * * * *"
+          timeZone: Etc/UTC
+          concurrencyPolicy: Forbid
+          activeDeadlineSeconds: 240
+          backoffLimit: 1
+        pod:
+          restartPolicy: Never
+          labels:
+            cnpg.webgrip.io/client: litellm-db
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          nodeSelector:
+            node.webgrip.io/pool: unfold
+          tolerations:
+            - key: node.webgrip.io/pool
+              operator: Equal
+              value: unfold
+              effect: NoSchedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            fsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          collect:
+            image:
+              repository: ghcr.io/berriai/litellm-non_root
+              tag: v1.105.3@sha256:947fc7fe046a194d2a1f687089bf14cdc8b44a0f33c2cae6ec2eabeb2363493f
+            securityContext:
+              runAsUser: 65534
+              runAsGroup: 65534
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+                ephemeral-storage: 8Mi
+              limits:
+                memory: 64Mi
+                ephemeral-storage: 32Mi
+            command: [python3, -I, -B, /scripts/fireworks_cost.py]
+            env:
+              FIREWORKS_AI_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-secret
+                    key: FIREWORKS_AI_API_KEY
+              ACCOUNT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: fireworks-attribution
+                    key: ACCOUNT_ID
+              API_KEY_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: fireworks-attribution
+                    key: API_KEY_ID
+              ATTRIBUTION_FROM:
+                valueFrom:
+                  secretKeyRef:
+                    name: fireworks-attribution
+                    key: ATTRIBUTION_FROM
+        containers:
+          setup:
+            image:
+              repository: ghcr.io/cloudnative-pg/postgresql
+              tag: 18.6-minimal-trixie@sha256:0675340b02be838319b9b6f323c206693e519dcd62ec729d539be9f46bb7a2f9
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+                ephemeral-storage: 8Mi
+              limits:
+                memory: 64Mi
+                ephemeral-storage: 32Mi
+            env:
+              PGHOST: litellm-db-rw
+              PGSSLMODE: verify-full
+              PGSSLROOTCERT: /source-ca/ca.crt
+              PGCONNECT_TIMEOUT: "5"
+              PGDATABASE:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-db-app
+                    key: dbname
+              PGUSER:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-db-app
+                    key: username
+              PGPASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-db-app
+                    key: password
+            command: [psql]
+            args:
+              - -X
+              - --no-password
+              - -v
+              - ON_ERROR_STOP=1
+              - -f
+              - /scripts/fireworks.sql
+    persistence:
+      scripts:
+        type: configMap
+        name: fireworks-cost
+        globalMounts:
+          - path: /scripts
+            readOnly: true
+      exchange:
+        type: emptyDir
+        sizeLimit: 1Mi
+        globalMounts:
+          - path: /exchange
+      ca:
+        type: secret
+        name: litellm-db-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+        globalMounts:
+          - path: /source-ca
+            readOnly: true
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: fireworks-cost
+spec:
+  description: Import only from Fireworks into the local LiteLLM database.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: fireworks-cost
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
+              - matchName: api.fireworks.ai
+    - toFQDNs:
+        - matchName: api.fireworks.ai
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: litellm-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: fireworks-attribution
+  annotations:
+    wellhead.dev/origin: "provided"
+    wellhead.dev/how: "Set the provider account slug, stable key identifier and first full UTC day of exclusive Unfold ownership. Never enter a credential here."
+    wellhead.dev/verify: "format"
+    wellhead.dev/verify.format.account-id: "^[a-z0-9-]+$"
+    wellhead.dev/verify.format.api-key-id: "^key_[A-Za-z0-9_-]+$"
+    wellhead.dev/verify.format.attribution-from: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    wellhead.dev/docs: "https://forgejo.webgrip.dev/webgrip/unfold-cluster/src/branch/main/docs/runbooks/unfold-staging.md#secrets-the-owner-seeds"
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao-homelab
+  target:
+    name: fireworks-attribution
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: ACCOUNT_ID
+      remoteRef:
+        key: unfold-main/staging/fireworks-attribution
+        property: account-id
+    - secretKey: API_KEY_ID
+      remoteRef:
+        key: unfold-main/staging/fireworks-attribution
+        property: api-key-id
+    - secretKey: ATTRIBUTION_FROM
+      remoteRef:
+        key: unfold-main/staging/fireworks-attribution
+        property: attribution-from

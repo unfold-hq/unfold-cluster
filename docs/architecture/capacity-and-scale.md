@@ -207,6 +207,10 @@ The classes live in `kubernetes/platform/priority-classes`. Tetragon is the exce
 
 Unfold keeps one replica and `Recreate` even at S3: it has one SQLite writer. Three hub nodes shorten its outage to a reschedule, but do not remove it.
 
+### Controller placement during recovery
+
+Metrics Server prefers the system pool and can fall back to a control plane. Its single replica requests 20m and 64 MiB. The old replica stays until a replacement is ready. This does not guarantee uninterrupted readings after a node loss. Verify the metrics API with `kubectl --context unfold-oidc top nodes` and check the new pod placement. If metrics stop, revert the placement change through Git.
+
 ## Scale stages
 
 | Stage | Nodes | €/month | With an EX44 | Under €280 |

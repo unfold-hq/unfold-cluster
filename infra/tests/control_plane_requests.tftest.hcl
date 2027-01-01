@@ -133,14 +133,14 @@ run "the_api_server_controller_manager_and_scheduler_request_what_they_use" {
   }
 }
 
-run "etcd_serves_its_metrics_on_the_port_the_firewall_opens" {
+run "talos_owns_the_etcd_http_listener" {
   command = plan
 
   assert {
-    condition = anytrue([
+    condition = local.etcd_metrics_port == 2383 && alltrue([
       for patch in local.control_plane_patches :
-      try(yamldecode(patch).cluster.etcd.extraArgs["listen-metrics-urls"], "") == "http://0.0.0.0:2383"
+      !can(yamldecode(patch).cluster.etcd.extraArgs["listen-metrics-urls"])
     ])
-    error_message = "etcd must serve metrics on port 2383, the port host-firewall.tf admits and alloy-metrics scrapes"
+    error_message = "Talos owns the etcd HTTP listener on 2383. A second metrics listener prevents startup."
   }
 }

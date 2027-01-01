@@ -1,0 +1,19 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ploeg-db-answers-grafana
+spec:
+  description: Ploeg's database answers Grafana on 5432, beside the clients the cluster template admits. Grafana signs in as ploeg_grafana, which reads what ploeg_observer may read and no token, transcript or audit detail.
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: ploeg-db
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app: grafana
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

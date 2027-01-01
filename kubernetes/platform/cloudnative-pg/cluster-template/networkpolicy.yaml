@@ -4,7 +4,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: ${CNPG_CLUSTER}-instances
 spec:
-  description: Each Postgres instance answers the operator's status calls on 8000, its peers on 5432 and 8000 for streaming replication and failover, and on 5432 only the pods that carry the client label for this cluster. It talks to the Kubernetes API and to its peers, and to nothing else unless the backup component adds the object store.
+  description: Each Postgres instance answers the operator's status calls on 8000, its peers on 5432 and 8000 for streaming replication and failover, on 5432 only the pods that carry the client label for this cluster, and alloy-metrics on 9187, its metrics port. It talks to the Kubernetes API and to its peers, and to nothing else unless the backup component adds the object store.
   endpointSelector:
     matchLabels:
       cnpg.io/cluster: ${CNPG_CLUSTER}
@@ -32,6 +32,14 @@ spec:
       toPorts:
         - ports:
             - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: alloy-metrics
+      toPorts:
+        - ports:
+            - port: "9187"
               protocol: TCP
   egress:
     - toEntities:

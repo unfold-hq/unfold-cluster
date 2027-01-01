@@ -18,7 +18,7 @@ What differs from staging, besides the names:
 
 * **A Run's pod holds no credential.** Ploeg's credential gateway holds the forge token and the model key and makes the calls. The pod references no Secret, mounts no service-account token, and reaches the gateway and DNS only.
 * **KEDA starts Runs.** Staging's CronJobs start a pod every two minutes to ask for work, which would keep a server up all day. KEDA counts waiting Runs in `ploeg-db` with a read-only login, and the pool goes back to zero servers about ten minutes after the last Run.
-* **A pinned release.** The chart is pinned by tag and digest and moves in a pull request. Staging follows every candidate.
+* **A pinned release.** The chart is pinned by tag and digest and moves in a pull request. Staging discovers candidates automatically. Check the [staging hold](unfold-staging.md#how-a-release-reaches-staging) before relying on an upgrade.
 * **GitHub is the forge**, through a GitHub App, so production does not need the homelab's Forgejo. ClickUp is the board.
 * **Backups from the first day.** Both databases include the backup component ([postgres databases](postgres-databases.md)).
 * **The store key is a Secret**, not a file beside the data it encrypts.

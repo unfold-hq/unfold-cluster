@@ -1066,7 +1066,7 @@
       "id": 17,
       "type": "table",
       "title": "Alerts firing now",
-      "description": "",
+      "description": "Active critical and warning instances by alert, severity and namespace. Multiple containers or processes can trigger the same rule. The total counts instances.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -1079,7 +1079,7 @@
             "uid": "unfold-prometheus"
           },
           "editorMode": "code",
-          "expr": "max by (alertname, severity, namespace) (ALERTS{alertstate=\"firing\",severity=~\"critical|warning\"})",
+          "expr": "count by (alertname, severity, namespace) (ALERTS{alertstate=\"firing\",severity=~\"critical|warning\"})",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1175,11 +1175,10 @@
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Time": true,
-              "Value": true
+              "Time": true
             },
             "renameByName": {
-              "Value": "Value",
+              "Value": "Instances",
               "alertname": "Alert",
               "severity": "Severity",
               "namespace": "Namespace"

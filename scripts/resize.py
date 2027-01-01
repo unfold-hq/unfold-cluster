@@ -141,6 +141,9 @@ def summarize_etcd(data):
         if not isinstance(event, dict):
             continue
         message = event.get("msg", "")
+        if "address already in use" in line:
+            for address, port in re.findall(r"listen tcp (.*?):([0-9]+): bind", str(event.get("error", ""))):
+                print("bind conflict", port, address_type(address), flush=True)
         if event.get("level") in ("error", "fatal", "panic") or message in ("discovery failed", "failed to process raft message", "rejected connection on peer endpoint", "setting up serving from embedded etcd failed."):
             allowed = set(("etcd etcdserver raft rafthttp error failed to start server member cluster remote local peer "
                            "has been permanently removed from the not found id mismatch different already exists "
@@ -238,7 +241,28 @@ def restart_cp3(config):
             return
 
 
+def address_type(address):
+    if address in ("0.0.0.0", "[::]", "::", "*"):
+        return "wildcard"
+    if address.startswith("127.") or address == "[::1]":
+        return "loopback"
+    if address == "10.64.0.10":
+        return "api-vip"
+    return "private" if address.startswith("10.64.") else "other"
+
+
+def listeners(config):
+    for index in (1, 2, 3):
+        sockets = talos(config, index, "netstat", "--listening", "--tcp", "--programs")
+        for line in sockets.splitlines():
+            match = re.search(r"(\S+):(2379|2380|2381|2383)\s", line)
+            if match:
+                owner = re.search(r"\b[0-9]+/([A-Za-z0-9_.-]{1,32})", line)
+                print("listener", index, match[2], address_type(match[1]), owner[1] if owner else "unknown", flush=True)
+
+
 def diagnose(config):
+    listeners(config)
     for namespace in ("system", "cri"):
         rows = talos(config, 3, "containers", "--namespace", namespace).splitlines()[1:]
         print(namespace, "container count", len(rows))

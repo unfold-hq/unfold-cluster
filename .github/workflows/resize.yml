@@ -10,6 +10,10 @@ on:
         description: Read Talos service and etcd health only
         type: boolean
         default: false
+      restart_cp3:
+        description: Restart unhealthy etcd on cp-3 once before diagnostics
+        type: boolean
+        default: false
       digest:
         description: Leave empty to plan, or supply the reviewed digest to apply
         type: string
@@ -33,6 +37,7 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/resize.py
         env:
+          RESTART_CP3: ${{ inputs.restart_cp3 }}
           DIAGNOSE: ${{ inputs.diagnose }}
           NODE: ${{ inputs.node }}
           DIGEST: ${{ inputs.digest }}

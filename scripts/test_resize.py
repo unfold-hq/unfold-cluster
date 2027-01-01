@@ -1,4 +1,6 @@
 import unittest
+from unittest.mock import patch
+import resize
 
 from resize import admin_inputs, check
 
@@ -67,3 +69,30 @@ class Guard(unittest.TestCase):
         self.assertEqual(admin_inputs(state)["TF_VAR_enable_direct_tailnet_ingress"], "true")
         rules[0]["source_ips"] = []
         self.assertRaises(ValueError, admin_inputs, state)
+
+
+class Recovery(unittest.TestCase):
+    def invoke(self, survivor, target):
+        def fake(config, index, *args):
+            if args == ("etcd", "members"):
+                return "header" + "".join(f"\nnode id unfold-cp-{i}" for i in (1, 2, 3))
+            if args == ("service",):
+                return survivor if index != 3 else target
+            if args[-1] == "restart":
+                self.requests.append((index, args))
+
+        self.requests = []
+        with patch("resize.talos", fake), patch("resize.time.sleep"):
+            resize.restart_cp3(None)
+
+    def test_only_cp3_once(self):
+        self.invoke("etcd Running OK", "etcd Waiting Fail")
+        self.assertEqual(self.requests, [(3, ("service", "etcd", "restart"))])
+
+    def test_refuse_unhealthy_survivor(self):
+        self.assertRaises(ValueError, self.invoke, "etcd Running Fail", "etcd Running Fail")
+        self.assertFalse(self.requests)
+
+    def test_refuse_healthy_target(self):
+        self.assertRaises(ValueError, self.invoke, "etcd Running OK", "etcd Running OK")
+        self.assertFalse(self.requests)

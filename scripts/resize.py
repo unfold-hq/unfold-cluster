@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
@@ -149,6 +150,35 @@ def summarize_etcd(data):
         print(count, *key)
 
 
+def talos(config, index, *args):
+    ip = f"10.64.0.1{index}"
+    result = subprocess.run(["talosctl", "--talosconfig", "/dev/stdin", "-e", ip, "-n", ip, *args],
+                            input=config, capture_output=True, timeout=60, check=True,
+                            env={"PATH": os.environ["PATH"], "HOME": os.environ["HOME"]})
+    return result.stdout.decode()
+
+
+def restart_cp3(config):
+    expected = {"unfold-cp-1", "unfold-cp-2", "unfold-cp-3"}
+    for index in (1, 2):
+        members = talos(config, index, "etcd", "members").splitlines()[1:]
+        if len(members) != 3 or {row.split()[2] for row in members} != expected:
+            raise ValueError("Unexpected etcd membership")
+        talos(config, index, "etcd", "status")
+        if not re.search(r"\betcd\s+Running\s+OK\b", talos(config, index, "service")):
+            raise ValueError("Surviving member unhealthy")
+        print(index, "healthy with three members", flush=True)
+    if not re.search(r"\betcd\s+(Running|Waiting|Failed)\s+Fail\b", talos(config, 3, "service")):
+        raise ValueError("No confirmed cp-3 etcd failure")
+    print("Requesting one cp-3 etcd restart", flush=True)
+    talos(config, 3, "service", "etcd", "restart")
+    print("Restart request completed", flush=True)
+    for _ in range(12):
+        time.sleep(10)
+        if re.search(r"\betcd\s+Running\s+OK\b", talos(config, 3, "service")):
+            return
+
+
 def diagnose(config):
     failures = 0
     for index in (1, 2, 3):
@@ -187,6 +217,9 @@ def resize():
     digest = os.environ["DIGEST"]
     if not re.fullmatch("unfold-cp-[123]", node) or not re.fullmatch("([a-f0-9]{64})?", digest):
         raise ValueError("Invalid input")
+    restart = os.environ.get("RESTART_CP3") == "true"
+    if restart and (node != "unfold-cp-3" or digest or os.environ.get("DIAGNOSE") != "true"):
+        raise ValueError("Restart requires cp-3 diagnostics without a digest")
     secrets = credentials()
     for name in ("STATE_ENDPOINT", "STATE_BUCKET", "STATE_REGION", "TF_VAR_admin_cidrs", "TF_VAR_admin_ssh_public_key"):
         if not os.environ.get(name):
@@ -203,7 +236,10 @@ def resize():
         run("tofu", "init", "-lockfile=readonly", "-backend-config=bucket=" + os.environ["STATE_BUCKET"],
             "-backend-config=region=" + os.environ["STATE_REGION"], f'-backend-config=endpoints={{s3="{endpoint}"}}')
         if os.environ.get("DIAGNOSE") == "true":
-            diagnose(run("tofu", "output", "-raw", "talosconfig"))
+            config = run("tofu", "output", "-raw", "talosconfig")
+            if restart:
+                restart_cp3(config)
+            diagnose(config)
             return
         applied = admin_inputs(json.loads(run("tofu", "show", "-json")))
         for key, value in applied.items():

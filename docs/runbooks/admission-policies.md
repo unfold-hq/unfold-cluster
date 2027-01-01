@@ -50,6 +50,7 @@ Every exception is written into the policy that grants it, names one workload or
 | `host-access` | DaemonSet `observability/vector` | `hostNetwork`, hostPort 9598, read-only hostPath `/var/log`, writable hostPath `/var/lib/vector` | it tails the pod and audit logs on each node and keeps its read checkpoints across restarts |
 | `pod-security-restricted` | DaemonSet `observability/node-exporter` | hostPath volumes (the paths above) | as above |
 | `pod-security-restricted` | DaemonSet `observability/vector` | hostPath volumes, running as root | the logs under `/var/log` on a Talos node belong to root |
+| `pinned-approved-images` | `docker.io/renovate/renovate` in namespace `renovate` under `gvisor` | only the isolated dependency jobs need this repository. Digest pinning still applies. |
 | `pod-security-restricted` | container `buildkitd` of a `gvisor` pod in `ci`, image `docker.io/moby/buildkit:*-rootless@sha256:*` | `allowPrivilegeEscalation`, the default capability set (it may still add nothing) | rootless BuildKit maps its user namespace through the setuid `newuidmap`; gVisor is the boundary |
 | `pod-security-floor` | namespace `observability` | PodSecurity `enforce: privileged` | PodSecurity cannot exempt one workload, so the namespace allows what the two DaemonSets need and `host-access` and `pod-security-restricted` hold every other pod there to `restricted` |
 | `pod-security-floor` | namespace `ci` | PodSecurity `enforce: baseline` | rootless BuildKit, as above; `pod-security-restricted` holds every other container in `ci` to `restricted` |

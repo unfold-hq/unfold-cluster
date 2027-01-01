@@ -79,6 +79,8 @@ spec:
         'ghcr.io/berriai/litellm-non_root:',
         'docker.io/cloudflare/cloudflared:',
         'ghcr.io/trypostit/trypost:']
+        + (request.namespace == 'renovate' && object.spec.?runtimeClassName.orValue('') == 'gvisor'
+            ? ['docker.io/renovate/renovate:'] : [])
     - name: images
       expression: >-
         object.spec.containers.map(c, c.image)

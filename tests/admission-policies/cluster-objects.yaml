@@ -208,3 +208,10 @@ spec:
       remoteRef:
         key: unfold-main/demo
         property: value
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: renovate
+  labels:
+    pod-security.kubernetes.io/enforce: restricted

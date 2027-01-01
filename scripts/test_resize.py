@@ -1,6 +1,6 @@
 import unittest
 
-from resize import check
+from resize import admin_inputs, check
 
 
 class Guard(unittest.TestCase):
@@ -37,3 +37,30 @@ class Guard(unittest.TestCase):
     def test_drift(self):
         self.plan["resource_drift"] = [{}]
         self.assertRaises(ValueError, check, self.plan, self.node)
+
+    def test_vip_observation_only(self):
+        old = dict(network=[dict(ip="stable", alias_ips=[])])
+        new = dict(network=[dict(ip="stable", alias_ips=["10.64.0.10"])])
+        self.plan["resource_drift"] = [dict(address=self.plan["resource_changes"][0]["address"], change=dict(before=old, after=new, actions=["update"]))]
+        check(self.plan, self.node)
+        new["network"][0]["ip"] = "changed"
+        self.assertRaises(ValueError, check, self.plan, self.node)
+
+    def test_planned_network_change(self):
+        self.after["network"] = [dict(alias_ips=["10.64.0.10"])]
+        self.assertRaises(ValueError, check, self.plan, self.node)
+
+    def test_unknown(self):
+        self.change["after_unknown"] = {"network": [{"ip": False}]}
+        check(self.plan, self.node)
+        self.change["after_unknown"]["network"][0]["ip"] = True
+        self.assertRaises(ValueError, check, self.plan, self.node)
+
+    def test_admin_inputs(self):
+        rules = [dict(direction="in", protocol="tcp", port=p, source_ips=["192.0.2.1/32"]) for p in ("50000", "6443")]
+        state = dict(values=dict(root_module=dict(resources=[
+            dict(address="hcloud_firewall.nodes", values=dict(rule=rules)),
+            dict(address="hcloud_ssh_key.admin", values=dict(public_key="fixture"))])))
+        self.assertEqual(admin_inputs(state)["TF_VAR_admin_ssh_public_key"], "fixture")
+        rules[0]["source_ips"] = []
+        self.assertRaises(ValueError, admin_inputs, state)

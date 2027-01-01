@@ -7,6 +7,37 @@ import urllib.request
 from pathlib import Path
 
 
+def admin_inputs(state):
+    resources = {r["address"]: r["values"] for r in state["values"]["root_module"]["resources"]}
+    rules = resources["hcloud_firewall.nodes"]["rule"]
+    ranges = [sorted(r["source_ips"]) for r in rules if r["direction"] == "in" and r["protocol"] == "tcp" and r["port"] in ("50000", "6443")]
+    key = resources["hcloud_ssh_key.admin"]["public_key"]
+    if len(ranges) != 2 or not ranges[0] or ranges[0] != ranges[1] or not key.strip():
+        raise ValueError("Inconsistent applied admin settings")
+    return {"TF_VAR_admin_cidrs": json.dumps(ranges[0]), "TF_VAR_admin_ssh_public_key": key}
+
+
+def vip_observation(resource, address):
+    delta = resource["change"]
+    if resource["address"] != address or delta["actions"] != ["update"]:
+        return False
+    before, after = delta["before"], delta["after"]
+    if len(before["network"]) != 1 or len(after["network"]) != 1:
+        return False
+    old, new = before["network"][0], after["network"][0]
+    if before != dict(after, network=before["network"]) or old != dict(new, alias_ips=old["alias_ips"]):
+        return False
+    return (old["alias_ips"], new["alias_ips"]) in [([], ["10.64.0.10"]), (["10.64.0.10"], [])]
+
+
+def unknown(value):
+    if isinstance(value, dict):
+        return any(map(unknown, value.values()))
+    if isinstance(value, list):
+        return any(map(unknown, value))
+    return value is not False
+
+
 def check(plan, node):
     address = f'hcloud_server.control_plane["{node}"]'
     changes = [r for r in plan["resource_changes"] if r["change"]["actions"] != ["no-op"] and r["mode"] == "managed"]
@@ -19,7 +50,7 @@ def check(plan, node):
         fields = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
         category = "drift" if resource in plan.get("resource_drift", []) else "planned"
         print(category, resource["address"], delta["actions"], fields, flush=True)
-    if len(changes) != 1 or changes[0]["address"] != address or plan.get("resource_drift"):
+    if len(changes) != 1 or changes[0]["address"] != address or any(not vip_observation(r, address) for r in plan.get("resource_drift", [])):
         raise ValueError("Unexpected drift or resource selection")
     change = changes[0]["change"]
     before, after = change["before"], change["after"]
@@ -29,7 +60,7 @@ def check(plan, node):
         raise ValueError("Unexpected source or disk settings")
     if after != dict(before, server_type="cpx32", keep_disk=True):
         raise ValueError("Unexpected attribute change")
-    if any(v is not False and v != [] and v != {} for v in change.get("after_unknown", {}).values()):
+    if unknown(change.get("after_unknown", {})):
         raise ValueError("Unknown attributes")
 
 
@@ -92,6 +123,12 @@ def resize():
         plan = work + "/plan"
         run("tofu", "init", "-lockfile=readonly", "-backend-config=bucket=" + os.environ["STATE_BUCKET"],
             "-backend-config=region=" + os.environ["STATE_REGION"], f'-backend-config=endpoints={{s3="{endpoint}"}}')
+        applied = admin_inputs(json.loads(run("tofu", "show", "-json")))
+        for key, value in applied.items():
+            previous = os.environ[key]
+            same = sorted(json.loads(previous)) == json.loads(value) if key.endswith("cidrs") else previous == value
+            print(key, "matches state" if same else "differs from state", flush=True)
+        os.environ.update(applied)
         run("tofu", "plan", f'-target=hcloud_server.control_plane["{node}"]', "-out=" + plan)
         check(json.loads(run("tofu", "show", "-json", plan)), node)
         actual = run("../scripts/plan-digest.sh", data=run("tofu", "show", "-no-color", plan)).decode().strip()

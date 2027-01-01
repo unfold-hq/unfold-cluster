@@ -102,3 +102,30 @@ class Recovery(unittest.TestCase):
     def test_waiting_process_is_not_restarted(self):
         self.assertRaises(ValueError, self.invoke, "etcd Running OK", "etcd Waiting Fail")
         self.assertFalse(self.requests)
+
+
+class Listener(unittest.TestCase):
+    body = """version: v1alpha1
+cluster:
+    etcd:
+        extraArgs:
+            listen-metrics-urls: http://0.0.0.0:2383
+            other: retained
+---
+kind: HostnameConfig
+hostname: example
+"""
+
+    def test_only_listener_removed(self):
+        self.assertEqual(resize.remove_listener(self.body), self.body.replace("            listen-metrics-urls: http://0.0.0.0:2383\n", ""))
+
+    def test_refuse_other_locations_and_values(self):
+        for body in (self.body * 2, self.body.replace("2383", "9000"), self.body.replace("etcd:", "other:")):
+            self.assertRaises(ValueError, resize.remove_listener, body)
+
+    def test_survivors_exclude_target(self):
+        for target in (1, 2, 3):
+            with patch("resize.talos") as command:
+                command.side_effect = lambda config, index, *args: "header\nnode id unfold-cp-1\nnode id unfold-cp-2\nnode id unfold-cp-3" if args == ("etcd", "members") else "etcd Running OK"
+                resize.check_survivors(None, target)
+                self.assertEqual({call.args[1] for call in command.call_args_list}, {1, 2, 3} - {target})

@@ -1,0 +1,11 @@
+# as-group: oidc:unfold-viewers
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  namespace: openbao
+  name: other
+type: Opaque
+immutable: true
+stringData:
+  key: fixture

@@ -15,6 +15,7 @@ The API server enforces the cluster's admission rules in-process as native `Vali
 | `resource-limits` | a container without cpu and memory requests, a memory limit or an ephemeral-storage limit, an `emptyDir` without `sizeLimit` | every namespace but `kube-system` | Deny |
 | `service-exposure` | Services of type `NodePort`, `LoadBalancer` or `ExternalName`, and `externalIPs` | every namespace | Deny |
 | `cluster-admin-bindings` | a ClusterRoleBinding or RoleBinding to `cluster-admin` for anyone but Flux's `kustomize-controller`, `helm-controller` and `flux-operator` | every namespace; the API server's own bootstrap is exempt | Deny |
+| `openbao-seal-create` | OIDC users creating a Secret other than the immutable Opaque `openbao-static-seal` with one nonempty `key` field, no owners and no finalizers. This grants no access. Check the 32 raw bytes privately before creation. | `openbao` | Deny |
 | `service-account-token-secrets` | Secrets of type `kubernetes.io/service-account-token` | every namespace | Deny |
 | `pod-security-floor` | a namespace whose `pod-security.kubernetes.io/enforce` label is anything but `restricted` | every namespace but `kube-system` | Deny |
 | `encrypted-volumes` | a PVC outside the approved encrypted classes and explicit grants. The default `hcloud-luks` and the CNPG restore class `hcloud-luks-drill` are both forbidden in `zitadel-lab` | every namespace | Deny |

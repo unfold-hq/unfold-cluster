@@ -1,0 +1,12 @@
+# as-group: oidc:unfold-admins
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  namespace: openbao
+  name: openbao-static-seal
+type: Opaque
+immutable: true
+stringData:
+  key: fixture
+  extra: fixture

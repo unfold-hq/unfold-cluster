@@ -110,6 +110,22 @@ A task assigned to the bot starts work only in the environment whose Lists hold 
 
 The List replaced the homelab Vikunja project *Fixture · Ploeg Staging* on 2026-11-18.
 
+### Reading product tickets
+
+The [staging release](../../kubernetes/apps/unfold-staging/unfold/helmrelease.yaml) names three repositories for the project picker. Use one project per ID. The two projects on the same Git remote need distinct IDs so that their tickets stay separate.
+
+| Project | Repository ID | ClickUp Lists |
+| --- | --- | --- |
+| Unfold Desktop | `unfold-desktop` | Unfold Desktop |
+| Unfold VSCode | `unfold-vscode` | Unfold VSCode Extension |
+| Unfold Server | `unfold-server` | Three Engineering Lists and six Product Lists |
+
+Apply the staging identity mapping first. A fresh sign-in must carry `unfold/default/admin` for fixture administrators. Only a separate, individual product grant supplies `unfold/product/admin` or `unfold/product/viewer`. Verify this before rollout. The server enforces Tenant membership before reading the bot's Lists. An existing administrator without a product membership must see no product sources. With a product administrator session, open Projects and choose **Add projects**. Readers can see tickets but cannot import them or hand them off.
+
+Keep enforcement on while any product source or project remains, including during rollback. Revoke existing sessions when access changes. The sources use the existing bot. The bot retains its upstream write permissions. The interactive sources create no Ploeg targets, subscriptions or automatic assignments. Reports stay in Unfold because otherwise the first interactive List would receive them. Leave the reports List and the homelab Lists out.
+
+Run `MISE_ENV=ci mise exec -- ./scripts/test-staging-lists.sh`. After rollout, verify each project in Desktop under Tickets and check the List names. A ticket mutation or paid Run is unnecessary.
+
 ### How work flows
 
 Unfold reads the List as its task source and hands a task to Ploeg by assigning the bot. ploegd dispatches on that assignment only (`trackers.clickup.agents`), so a person assigning themselves starts nothing. It moves the task to `in progress` when a Shift opens, `in review` when a pull request waits, `needs you` when a person must decide and `done` when the work is finished; `backlog` and `ready` stay a person's. A ClickUp Work Item's branch is `agent/CU-<task id>`. Both reach `api.clickup.com` directly over HTTPS by name ([Network](#network)).

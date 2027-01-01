@@ -118,6 +118,8 @@ spec:
             - name: grafana
               image: docker.io/grafana/grafana:13.2.4@sha256:dbbc38ea21103cefb50396340cd88afec779c7e070b0a7bf5a75b4ce46651d3f
               env:
+                - name: GOMEMLIMIT
+                  value: 700MiB
                 - name: HTTPS_PROXY
                   value: http://authentik-relay.ops-auth.svc.cluster.local:3128
                 - name: NO_PROXY
@@ -138,9 +140,9 @@ spec:
               resources:
                 requests:
                   cpu: 50m
-                  memory: 256Mi
-                limits:
                   memory: 512Mi
+                limits:
+                  memory: 1Gi
                   ephemeral-storage: 256Mi
           volumes:
             - name: grafana-data

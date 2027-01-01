@@ -1,0 +1,46 @@
+name: GitHub governance
+on:
+  pull_request: {}
+  merge_group: {}
+  push:
+    branches: [main]
+    paths: ['github/**', '.github/workflows/github-governance.yml']
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: github-governance / test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - run: /usr/bin/python3 -m unittest discover -s github
+  reconcile:
+    needs: test
+    if: github.repository == 'unfold-hq/unfold-cluster' && github.ref == 'refs/heads/main' && contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name)
+    environment: github-governance
+    concurrency: github-governance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        id: app
+        with:
+          client-id: ${{ vars.GOVERNANCE_CLIENT_ID }}
+          private-key: ${{ secrets.GOVERNANCE_PRIVATE_KEY }}
+          owner: unfold-hq
+          permission-administration: write
+          permission-contents: read
+      - run: /usr/bin/python3 github/reconcile.py
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}

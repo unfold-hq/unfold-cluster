@@ -1,6 +1,7 @@
 name: flux-source-egress-check
 'on':
   pull_request: {}
+  merge_group: {}
   push:
     branches:
     - main

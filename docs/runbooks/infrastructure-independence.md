@@ -54,24 +54,10 @@ on hosted Ubuntu runners, including mocked OpenTofu, admission, runtime, supply-
 observability, dependency and identity checks. The extra pins are in [mise.ci.toml](../../mise.ci.toml).
 The workflows request contents:read and do not request an OIDC token or infrastructure credentials.
 
-Every verification workflow runs on every pull request and gives each job a unique workflow/job
-name. [The main ruleset](../../github/main-ruleset.json) requires all 16 current GitHub Actions
-checks, an up-to-date branch, resolved review threads and a pull request, and prohibits deletion
-and non-fast-forward updates. It grants no bypass. The owner selected manual merges with zero
-formal GitHub approvals: agent pull requests currently use the owner's account, which cannot
-approve itself. Renovate's repository rule already disables automerge.
-
-Confirm the current rules through the API. After the signing bootstrap reconciles and the old mirror
-writer stops, an authorised administrator can apply the reviewed rules with the following commands.
-
-```sh
-mise exec -- gh api --method PUT repos/unfold-hq/unfold-cluster/rulesets/25791226 --input github/main-ruleset.json
-mise exec -- gh api repos/unfold-hq/unfold-cluster/rules/branches/main
-```
-
-Check the returned active rules and every required job name before handing merges to the owner.
-Adding a workflow also requires adding its unique job names to the ruleset. The dormant OpenBao
-render check is already included; activating the workload remains a separate decision.
+The [queue rollout](github-governance.md) replaces the manual main ruleset update.
+The [target ruleset](../../github/main-ruleset.json) keeps the 16 existing checks, adds
+the governance test and requires resolved review threads. Each check must run for both
+pull requests and merge groups. Review the rollout before switching ownership.
 
 These are verification workflows. The credentialed infra, rebuild and etcd restore workflows,
 agent-instruction package source and Renovate identity are not migrated by this patch. Keep their

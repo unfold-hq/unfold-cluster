@@ -1,0 +1,22 @@
+{
+  "apply": false,
+  "defaults": {"workflow": "ci.yml", "check": "gate"},
+  "repositories": {
+    "unfold": {
+      "branch": "development",
+      "workflow": "on_pull_request.yml",
+      "ruleset": 27403078,
+      "name": "Protect development"
+    },
+    "unfold-cluster": {
+      "branch": "main",
+      "ruleset": 25791226,
+      "template": true
+    },
+    "unfold-client": {
+      "branch": "development",
+      "workflow": "walks.yml",
+      "check": "Walk through the projects as a first user"
+    }
+  }
+}

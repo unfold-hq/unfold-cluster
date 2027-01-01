@@ -1,6 +1,7 @@
 name: infra-check
 'on':
   pull_request: {}
+  merge_group: {}
 env:
   TF_IN_AUTOMATION: '1'
   TF_INPUT: '0'

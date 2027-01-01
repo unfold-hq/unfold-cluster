@@ -97,6 +97,14 @@ Merge order: the homelab policy commit (done), then the unfold-cluster pull requ
 | Server created, never becomes a node | The server's console in Hetzner shows Talos; usually the private network (the API at `10.64.0.10`) or the user data. The autoscaler deletes it after `max-node-provision-time` (15 minutes) and retries with backoff. |
 | `rate_limit_exceeded` in its log | The project's budget is empty; see [hetzner-api-budget](hetzner-api-budget.md). The quote of the token is redacted only in diagnose reports, so rotate the autoscaler token if its log left the cluster. |
 
+## Lease renewal under API pressure
+
+If the previous autoscaler container logged `Failed to renew lease` and exited with code 255, check API latency and control-plane memory pressure first. A restart loses the observation window for deleting idle nodes. Version 1.36.1 [defaults to a 15-second lease and a 10-second renewal deadline](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.1/cluster-autoscaler/main.go#L322-L337).
+
+The single autoscaler keeps leader election enabled. It retries every four seconds and has 40 seconds to renew a 60-second lease. This preserves the default lease-to-deadline ratio. A replacement can wait up to a minute for the previous lease to expire. Longer API stalls can still interrupt scaling. Do not disable leader election or keep raising the deadline to mask pressure.
+
+After reconciliation, watch restart counts through at least one full ten-minute idle interval. Check both pools, pending jobs and the provider inventory before attributing any savings. If the leader cannot be replaced after expiry and API recovery, revert the timing change in Git.
+
 ## A CI node that will not go away
 
 The homelab alert `HetznerAutoscaledServerRunningLong` fires when an autoscaled server is older than

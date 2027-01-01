@@ -44,6 +44,9 @@ spec:
       stderrthreshold: info
       v: 2
       expander: least-waste
+      leader-elect-lease-duration: 60s
+      leader-elect-renew-deadline: 40s
+      leader-elect-retry-period: 4s
       scale-down-enabled: true
       scale-down-unneeded-time: 10m
       scale-down-delay-after-add: 10m

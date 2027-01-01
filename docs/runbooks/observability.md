@@ -110,3 +110,7 @@ Check resource conditions without printing Secret values.
 
 For metrics, inspect `up{job=~"ploegd|cloudnative-pg"}` by namespace.
 Alloy scrapes both environments. Only the staging database accepts SQL from Grafana.
+
+## Resource requests
+
+The cluster and cost dashboards count regular containers in Running and Pending pods. Matching the pod UID excludes retained runner history even when names are reused. The node table counts assigned pods. Scheduler reservations can differ because of init containers and runtime overhead.

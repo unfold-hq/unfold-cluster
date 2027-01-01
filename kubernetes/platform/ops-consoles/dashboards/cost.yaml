@@ -64,7 +64,7 @@ spec:
                 "type": "prometheus",
                 "uid": "${DS_METRICS}"
               },
-              "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\"})",
+              "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\"} and on (cluster, namespace, pod, uid) (kube_pod_status_phase{phase=~\"Running|Pending\"} == 1))",
               "instant": true,
               "range": false
             }
@@ -100,7 +100,7 @@ spec:
                 "type": "prometheus",
                 "uid": "${DS_METRICS}"
               },
-              "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\"}) / 2^30",
+              "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\"} and on (cluster, namespace, pod, uid) (kube_pod_status_phase{phase=~\"Running|Pending\"} == 1)) / 2^30",
               "instant": true,
               "range": false
             }
@@ -172,7 +172,7 @@ spec:
                 "type": "prometheus",
                 "uid": "${DS_METRICS}"
               },
-              "expr": "sum by (namespace, resource) (kube_pod_container_resource_requests{resource=~\"cpu|memory\"})",
+              "expr": "sum by (namespace, resource) (kube_pod_container_resource_requests{resource=~\"cpu|memory\"} and on (cluster, namespace, pod, uid) (kube_pod_status_phase{phase=~\"Running|Pending\"} == 1))",
               "instant": true,
               "range": false,
               "format": "table"

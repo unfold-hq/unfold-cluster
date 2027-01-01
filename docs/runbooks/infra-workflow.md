@@ -148,3 +148,5 @@ Dispatch resize.yml on main as the owner with a node and no digest. Use a fresh 
 The resize takes the admin public key and matching Kubernetes and Talos source ranges from the encrypted applied state. It reports whether the store agrees without printing the values. A refresh can observe Talos moving the API VIP on the target. Only that single alias transition is expected. Any planned network change, replacement or other drift still blocks apply.
 
 The targeted resize preserves whether UDP 41641 was already enabled in the applied node firewall. Normal infrastructure plans still request direct tailnet ingress. Review that rule separately. The resize rejects any firewall edit.
+
+Use the diagnose option on a runner with talosctl to check services, static pods and etcd. It sends the Talos identity through standard input and exits before planning. Logs are reduced to term counts.

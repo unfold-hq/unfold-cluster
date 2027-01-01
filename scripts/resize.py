@@ -108,15 +108,49 @@ def credentials():
     for key in ("ADMIN_CIDRS", "ADMIN_SSH_PUBLIC_KEY", "STATE_BUCKET", "STATE_REGION", "STATE_ENDPOINT"):
         os.environ["TF_VAR_" + key.lower() if key.startswith("ADMIN_") else key] = settings[key]
     state = read("unfold-cluster/tofu-state")
-    return dict(HCLOUD_TOKEN=read("hetzner/unfold-tofu")["HCLOUD_TOKEN"],
+    result = dict(
                 AWS_ACCESS_KEY_ID=state["STATE_S3_ACCESS_KEY"],
                 AWS_SECRET_ACCESS_KEY=state["STATE_S3_SECRET_KEY"],
-                TF_VAR_state_passphrase=state["STATE_PASSPHRASE"],
-                RESIZE_KMS=read("unfold-cluster/disk-kms")["master_key"])
+                TF_VAR_state_passphrase=state["STATE_PASSPHRASE"])
+    if os.environ.get("DIAGNOSE") != "true":
+        result.update(HCLOUD_TOKEN=read("hetzner/unfold-tofu")["HCLOUD_TOKEN"],
+                      RESIZE_KMS=read("unfold-cluster/disk-kms")["master_key"])
+    return result
 
 
 def run(*args, data=None):
     return subprocess.run(args, input=data, capture_output=True, check=True).stdout
+
+
+def diagnose(config):
+    failures = 0
+    for index in (1, 2, 3):
+        ip = f"10.64.0.1{index}"
+        for query in ("service", "etcd members", "etcd status", "get staticpods", "get machinestatus", "logs etcd --tail 60", "logs controller-runtime --tail 100"):
+            try:
+                result = subprocess.run(["talosctl", "--talosconfig", "/dev/stdin", "-e", ip, "-n", ip, *query.split()],
+                                        input=config, capture_output=True, timeout=12, env={"PATH": os.environ["PATH"], "HOME": os.environ["HOME"]})
+            except subprocess.TimeoutExpired:
+                print(index, query, "timeout", flush=True)
+                failures += 1
+                continue
+            print(index, query, result.returncode, flush=True)
+            if result.returncode and query in ("service", "etcd members", "etcd status"):
+                failures += 1
+            if result.returncode or query.startswith("logs"):
+                data = (result.stdout + result.stderr).decode(errors="replace").lower()
+                for term in ("timeout", "unauthorized", "permission denied", "certificate", "refused", "no such file", "unavailable", "unknown", "deadline exceeded", "not found", "corrupt", "failed", "error", "learner", "leader", "peer", "mismatch", "space", "not healthy", "connection reset", "not ready", "quorum", "staticpod", "slow", "removed", "panic"):
+                    if term in data:
+                        print(term, data.count(term))
+            else:
+                for line in result.stdout.decode().splitlines():
+                    fields = line.split()
+                    if query == "service" and not any(x in fields for x in ("etcd", "kubelet", "apid", "machined", "containerd", "trustd")):
+                        continue
+                    safe = [x for x in fields[1:5] if re.fullmatch(r"[a-zA-Z0-9._-]{1,28}", x) and not re.fullmatch(r"[0-9.]+", x)]
+                    print(*safe)
+    if failures:
+        raise SystemExit("Incomplete Talos health checks")
 
 
 def resize():
@@ -139,6 +173,9 @@ def resize():
         plan = work + "/plan"
         run("tofu", "init", "-lockfile=readonly", "-backend-config=bucket=" + os.environ["STATE_BUCKET"],
             "-backend-config=region=" + os.environ["STATE_REGION"], f'-backend-config=endpoints={{s3="{endpoint}"}}')
+        if os.environ.get("DIAGNOSE") == "true":
+            diagnose(run("tofu", "output", "-raw", "talosconfig"))
+            return
         applied = admin_inputs(json.loads(run("tofu", "show", "-json")))
         for key, value in applied.items():
             if key not in os.environ:

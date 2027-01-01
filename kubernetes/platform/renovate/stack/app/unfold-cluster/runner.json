@@ -1,0 +1,19 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "platform": "github",
+  "repositories": [
+    "unfold-hq/unfold-cluster"
+  ],
+  "autodiscover": false,
+  "onboarding": false,
+  "requireConfig": "required",
+  "platformCommit": "enabled",
+  "timezone": "Europe/Amsterdam",
+  "hostRules": [
+    {
+      "matchHost": "api.github.com",
+      "concurrentRequestLimit": 2,
+      "maxRequestsPerSecond": 1
+    }
+  ]
+}

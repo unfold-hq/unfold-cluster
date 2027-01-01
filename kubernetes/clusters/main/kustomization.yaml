@@ -27,6 +27,7 @@ resources:
   - ../../platform/cluster-autoscaler
   - ../../platform/ci-runners
   - ../../platform/github-runners
+  - ../../platform/renovate
   - ../../platform/zot
   - ../../platform/gvisor
   - ../../platform/kata

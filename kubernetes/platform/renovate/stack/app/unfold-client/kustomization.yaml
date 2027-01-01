@@ -1,0 +1,26 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namePrefix: unfold-client-
+resources:
+  - ../base
+configMapGenerator:
+  - name: runner
+    files:
+      - runner.json
+patches:
+  - target:
+      kind: GithubAccessToken
+    patch: |-
+      - op: replace
+        path: /spec/repositories
+        value: [unfold-client]
+  - target:
+      kind: CronJob
+    patch: |-
+      - op: replace
+        path: /spec/schedule
+        value: "27 * * * *"
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
+        value: unfold-client-token

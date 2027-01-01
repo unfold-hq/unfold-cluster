@@ -1,0 +1,24 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: renovate-app
+  annotations:
+    wellhead.dev/origin: "provided"
+    wellhead.dev/how: "Generate a private key in the dedicated Unfold Renovate GitHub App settings and store it in OpenBao."
+    wellhead.dev/docs: "https://github.com/unfold-hq/unfold-cluster/blob/main/docs/runbooks/renovate.md"
+    wellhead.dev/verify: "format"
+    wellhead.dev/verify.format.private_key: '(?s)-----BEGIN (RSA )?PRIVATE KEY-----.*-----END (RSA )?PRIVATE KEY-----\s*'
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao-homelab
+  target:
+    name: renovate-app
+    creationPolicy: Owner
+  data:
+    - secretKey: private_key
+      remoteRef:
+        key: unfold-main/ci/renovate
+        property: private_key

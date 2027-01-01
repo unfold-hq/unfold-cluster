@@ -97,8 +97,8 @@ do not reach the phone, and nothing pages when both are down. An ntfy on the off
   Remove that patch and the local JSON together once the released Ploeg chart handles
   empty Run selections and timelines without tool calls.
 * Dashboards in folder `unfold`, as GrafanaDashboard CRs: `grafana/dashboards/` (Unfold cluster and
-  supply chain, moved from the homelab; the two spend panels stay on the homelab's **Unfold cloud
-  costs** dashboard) and `kubernetes/platform/ops-consoles/dashboards/`.
+  supply chain) and the [local FinOps views](runbooks/observability.md#finops)
+  in `kubernetes/platform/ops-consoles/dashboards/`.
 
 ### Desktop measurements
 

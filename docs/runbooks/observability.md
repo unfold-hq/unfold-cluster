@@ -114,3 +114,30 @@ Alloy scrapes both environments. Only the staging database accepts SQL from Graf
 ## Resource requests
 
 The cluster and cost dashboards count regular containers in Running and Pending pods. Matching the pod UID excludes retained runner history even when names are reused. The node table counts assigned pods. Scheduler reservations can differ because of init containers and runtime overhead.
+
+## FinOps
+
+[Monthly estimate](https://grafana.ops.unfoldhq.dev/d/unfold-cost) compares fixed nodes including IPv4
+with their original EUR 132.94 monthly baseline. This is a node comparison, not a budget for all services.
+[Allocation](https://grafana.ops.unfoldhq.dev/d/unfold-allocation) attributes provisioned storage to claim
+namespaces. Unclaimed volumes stay unallocated. Shared CPU and memory requests are demand indicators.
+Never add them to the node bill. [Agent spend](https://grafana.ops.unfoldhq.dev/d/ploeg-spend) is recorded
+staging USD, separate from infrastructure and from provider invoices.
+
+The estimate uses the current inventory for a full UTC month, net of VAT. The seven-day comparison
+reprices the earlier inventory using the same rates. Fixed node names and CPU counts infer the type
+because the Kubernetes instance-type label can lag a resize. Confirm each resize against the provider,
+especially when different SKUs share a core count. The six required nodes, successful scrape and
+matching volume metrics gate the total. Inspect unpriced nodes, sample age and other nodes before use.
+
+Review [server prices](https://www.hetzner.com/cloud/regular-performance/),
+[CX prices](https://www.hetzner.com/cloud/cost-optimized/) and the project invoice when rates or topology
+change. The model assumes one IPv4 per server, a separate CX23 coordinator, a 0.429 GB snapshot and one
+billed GB per GiB of provisioned capacity. Neither coordinator nor snapshots are scraped. The rate
+card in `scripts/finops.py` is manual. Regenerate with `mise exec -- python3 scripts/finops.py`.
+Run `mise exec aqua:prometheus/prometheus@3.15.0 -- python3 scripts/test-finops.py` to replay the fixtures.
+
+For a closed month, compare project lines only. Apply [started hours and monthly caps](https://docs.hetzner.com/cloud/billing/faq/)
+per server and address before summing. Check deleted and temporary nodes, storage duration, detached disks,
+traffic, backup fees, credits and rounding separately. Current inventory cannot reconstruct those charges.
+No invoice is imported or reconciled automatically. Do not treat this estimate as accrued spend or a forecast.

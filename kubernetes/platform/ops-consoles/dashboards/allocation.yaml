@@ -1,0 +1,357 @@
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: unfold-allocation
+spec:
+  allowCrossNamespaceImport: true
+  folderRef: unfold
+  instanceSelector:
+    matchLabels:
+      grafana.webgrip.io/instance: unfold
+  json: |
+    {
+      "uid": "unfold-allocation",
+      "title": "Unfold / FinOps / Allocation",
+      "schemaVersion": 41,
+      "timezone": "utc",
+      "tags": [
+        "unfold",
+        "ops-consoles",
+        "finops"
+      ],
+      "time": {
+        "from": "now-7d",
+        "to": "now"
+      },
+      "refresh": "5m",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Fixed nodes · EUR/month with IPv4",
+          "description": "EUR excluding VAT per full month at current capacity. List prices reviewed 2027-01-01. No invoice or usage to date. Pool and CPU identify the assumed tariff.",
+          "type": "bargauge",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 10
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currency:financial:€",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "sort_desc((max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(cp-[123])\"} == 2) * 0 + 5.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(cp-[123]|system-1)\"} == 4) * 0 + 35.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(app-[0-9]+)\"} == 4) * 0 + 8.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(ci-1)\"} == 8) * 0 + 69.49 + 0.5) or (max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node=~\"unfold-(ci-1)\"} == 16) * 0 + 29.49 + 0.5))",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{node}}"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Volume allocation · EUR/month",
+          "description": "EUR excluding VAT per full month at current capacity. List prices reviewed 2027-01-01. No invoice or usage to date. Claim namespace or Unallocated. Included in the monthly estimate.",
+          "type": "bargauge",
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 12,
+            "h": 10
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currency:financial:€",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "sort_desc(sum by (namespace) (((max by (persistentvolume) (kube_persistentvolume_capacity_bytes{cluster=\"unfold\",job=\"kube-state-metrics\"}) / 2^30 * 0.0572) * on(persistentvolume) group_left(namespace) max by (persistentvolume,namespace) (label_replace(kube_persistentvolumeclaim_info{cluster=\"unfold\",job=\"kube-state-metrics\",volumename!=\"\"}, \"persistentvolume\", \"$1\", \"volumename\", \"(.+)\"))) or label_replace(((max by (persistentvolume) (kube_persistentvolume_capacity_bytes{cluster=\"unfold\",job=\"kube-state-metrics\"}) / 2^30 * 0.0572) unless on(persistentvolume) max by (persistentvolume,namespace) (label_replace(kube_persistentvolumeclaim_info{cluster=\"unfold\",job=\"kube-state-metrics\",volumename!=\"\"}, \"persistentvolume\", \"$1\", \"volumename\", \"(.+)\"))), \"namespace\", \"Unallocated\", \"persistentvolume\", \".+\")))",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{namespace}}"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "CPU requested · cores",
+          "description": "Regular containers in Running or Pending pods. Not billed usage.",
+          "type": "bargauge",
+          "gridPos": {
+            "x": 0,
+            "y": 10,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "sort_desc(sum by (namespace) (kube_pod_container_resource_requests{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\"} and on(cluster,namespace,pod,uid) (kube_pod_status_phase{cluster=\"unfold\",job=\"kube-state-metrics\",phase=~\"Running|Pending\"} == 1)))",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{namespace}}"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Memory requested · GiB",
+          "description": "Regular containers in Running or Pending pods. Not billed usage.",
+          "type": "bargauge",
+          "gridPos": {
+            "x": 12,
+            "y": 10,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "gbytes",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "sort_desc(sum by (namespace) (kube_pod_container_resource_requests{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"memory\"} and on(cluster,namespace,pod,uid) (kube_pod_status_phase{cluster=\"unfold\",job=\"kube-state-metrics\",phase=~\"Running|Pending\"} == 1)) / 2^30)",
+              "instant": true,
+              "range": false,
+              "legendFormat": "{{namespace}}"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "CPU used by node",
+          "description": "Five-minute CPU use. Check peaks before reducing capacity.",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 19,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "1 - avg by (node) (rate(node_cpu_seconds_total{cluster=\"unfold\",mode=\"idle\"}[5m]))",
+              "instant": false,
+              "range": true,
+              "legendFormat": "{{node}}"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Other nodes · vCPU outside estimate",
+          "description": "Includes overflow and unknown names. Empty when none observed or metrics missing.",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 19,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 2,
+              "noValue": "Unavailable",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "unfold-prometheus"
+              },
+              "expr": "max by (node) (kube_node_status_capacity{cluster=\"unfold\",job=\"kube-state-metrics\",resource=\"cpu\",node!~\"unfold-(cp-[123]|system-1|app-[0-9]+|ci-1)\"})",
+              "instant": false,
+              "range": true,
+              "legendFormat": "{{node}}"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "text",
+          "title": "Allocation boundaries",
+          "gridPos": {
+            "x": 0,
+            "y": 27,
+            "w": 24,
+            "h": 5
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "Shared nodes are priced once. Namespace requests indicate demand and do not add to the bill. Unattached provider disks are invisible to Kubernetes. Check overflow separately. CPX42 with IPv4 costs €0.1122 per started hour, capped at €69.99 per server each UTC month. [Billing rules](https://docs.hetzner.com/cloud/billing/faq/)"
+          }
+        }
+      ],
+      "links": [
+        {
+          "type": "link",
+          "url": "/d/unfold-cost",
+          "title": "Monthly estimate",
+          "keepTime": true
+        },
+        {
+          "type": "link",
+          "url": "/d/ploeg-spend",
+          "title": "Agent spend · USD",
+          "keepTime": true
+        }
+      ]
+    }

@@ -9,3 +9,4 @@ resources:
   - admission.yaml
   - hubble.yaml
   - cost.yaml
+  - allocation.yaml

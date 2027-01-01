@@ -36,7 +36,7 @@ Flux revision. Never enable the generator for a restore.
    recovery storage. Verify a read-back against the original without displaying either value.
    Record the cluster, Secret UID, claim UID and recovery record identifier, never the secret.
    Do not send key material, Kubernetes Secret objects or recovery output to an agent.
-   The temporary [owner role](../../kubernetes/platform/human-access/owner-volume-escrow.yaml)
+   The temporary [owner role](../../kubernetes/platform/openbao/volume-key/owner-volume-escrow.yaml)
    allows only the named owner to get this one Secret. It has no automatic expiry.
    Revert the grant after verification or on interruption. Confirm Flux pruned the binding
    and the owner's `kubectl auth can-i get secret/openbao-volume-key -n openbao` returns no.

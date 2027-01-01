@@ -62,5 +62,8 @@ class Guard(unittest.TestCase):
             dict(address="hcloud_firewall.nodes", values=dict(rule=rules)),
             dict(address="hcloud_ssh_key.admin", values=dict(public_key="fixture"))])))
         self.assertEqual(admin_inputs(state)["TF_VAR_admin_ssh_public_key"], "fixture")
+        self.assertEqual(admin_inputs(state)["TF_VAR_enable_direct_tailnet_ingress"], "false")
+        rules.append(dict(direction="in", protocol="udp", port="41641"))
+        self.assertEqual(admin_inputs(state)["TF_VAR_enable_direct_tailnet_ingress"], "true")
         rules[0]["source_ips"] = []
         self.assertRaises(ValueError, admin_inputs, state)

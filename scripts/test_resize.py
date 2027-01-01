@@ -72,6 +72,18 @@ class Guard(unittest.TestCase):
 
 
 class Recovery(unittest.TestCase):
+    def test_reboot_only_failed_original_boot(self):
+        boot = "34cc020e-231b-49f1-8d90-3eef02266427"
+        with patch.object(resize, "check_survivors") as survivors, patch.object(resize, "talos") as cli, patch.object(resize, "machine_body", return_value="version: v1alpha1"):
+            for identity, service in [("changed", "Waiting Fail"), (boot, "Running OK")]:
+                cli.side_effect = [identity, "etcd " + service]
+                with self.assertRaises(ValueError):
+                    resize.reboot_cp3(None)
+            cli.side_effect = [boot, "etcd Waiting Fail", ""]
+            resize.reboot_cp3(None)
+            survivors.assert_called_with(None)
+            cli.assert_called_with(None, 3, "reboot", "--wait=false")
+
     def invoke(self, survivor, target):
         def fake(config, index, *args):
             if args == ("etcd", "members"):

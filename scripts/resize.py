@@ -264,6 +264,19 @@ def correct_listener(config, index):
     time.sleep(45)
 
 
+def reboot_cp3(config):
+    body = machine_body(config, 3)
+    if not isinstance(body, str) or "version: v1alpha1" not in body or "listen-metrics-urls" in body:
+        raise ValueError("Missing listener correction")
+    if talos(config, 3, "read", "/proc/sys/kernel/random/boot_id").strip() != "34cc020e-231b-49f1-8d90-3eef02266427":
+        raise ValueError("Unexpected cp-3 boot")
+    if not re.search(r"\betcd\s+(Waiting|Failed|Running)\s+Fail\b", talos(config, 3, "service")):
+        raise ValueError("No confirmed cp-3 etcd failure")
+    check_survivors(config)
+    print("Requesting one controlled cp-3 reboot", flush=True)
+    talos(config, 3, "reboot", "--wait=false")
+
+
 def restart_cp3(config):
     check_survivors(config)
     for _ in range(10):
@@ -383,6 +396,9 @@ def resize():
         raise ValueError("Invalid input")
     correct = os.environ.get("REMOVE_DUPLICATE") == "true"
     restart = os.environ.get("RESTART_CP3") == "true"
+    reboot = os.environ.get("REBOOT_CP3") == "true"
+    if reboot and (node != "unfold-cp-3" or digest or restart or correct or os.environ.get("DIAGNOSE") != "true"):
+        raise ValueError("Reboot requires isolated cp-3 diagnostics")
     if correct and (restart or digest or os.environ.get("DIAGNOSE") != "true"):
         raise ValueError("Listener correction requires diagnostics only")
     if restart and (node != "unfold-cp-3" or digest or os.environ.get("DIAGNOSE") != "true"):
@@ -406,6 +422,9 @@ def resize():
             config = run("tofu", "output", "-raw", "talosconfig")
             if correct:
                 correct_listener(config, int(node[-1]))
+            if reboot:
+                reboot_cp3(config)
+                time.sleep(150)
             if restart:
                 restart_cp3(config)
             diagnose(config)

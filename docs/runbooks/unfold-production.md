@@ -1,6 +1,6 @@
 # Unfold production
 
-Production Unfold and Ploeg for `https://app.unfoldhq.dev`. The first phase registers the workbench alone. The full stack and public connector are still disconnected. This page says what it is, what only the owner can do, and the order in which it goes live. Everything is in `kubernetes/apps/unfold-production/`.
+Production Unfold and Ploeg for `https://app.unfoldhq.dev`. The first phase registers the workbench alone. The full stack remains disconnected. The separate connector waits for the protected transfer. This page says what it is, what only the owner can do, and the order in which it goes live. Everything is in `kubernetes/apps/unfold-production/`.
 
 It exists because staging breaks a rule production must keep. On staging, model-directed code shares a node with Ploeg's database, the LiteLLM master key and Unfold's store key, behind one sandbox ([ADR 0017](../adr/0017-staging-runs-here-with-agents-under-gvisor-on-the-hub.md)). In production, agents run on servers of their own ([ADR 0019](../adr/0019-production-agents-run-on-their-own-pool.md)).
 
@@ -9,7 +9,7 @@ It exists because staging breaks a rule production must keep. On staging, model-
 The [initial workbench](../../kubernetes/apps/unfold-production/first-login/helmrelease.yaml)
 is registered through the [initial unit](../../kubernetes/apps/unfold-production/first-login/activation/ks.yaml).
 The [production connector](../../kubernetes/apps/unfold-production/first-login/edge/connector.yaml)
-requires separate activation after the app and Access are ready. Do not enable the
+waits for the initial release and the protected token transfer. Do not enable the
 full stack at the same time. Keep the existing staging isolation and runs pool gates.
 
 This phase offers the live workbench at `https://app.unfoldhq.dev` behind a dedicated
@@ -108,7 +108,23 @@ The [plan workflow](../../.github/workflows/production-edge.yml) is owner-dispat
 on main only. Set UNFOLD_EDGE_OWNER in the main-only infra-edge environment. Restrict
 the disposable unfold-edge runner group to this repository and this workflow on main.
 The [preflight](../../scripts/production_edge.py) checks for existing routes and permits
-only six creates. It has no apply step. Retire the temporary trust after the window.
+only six creates. A blank dispatch plans only. The owner must approve the one-time
+[connector transfer](../../kubernetes/apps/unfold-production/first-login/transfer/reader.yaml)
+before merging or supplying the digest from the [reviewed plan](https://github.com/unfold-hq/unfold-cluster/actions/runs/53210537232).
+
+Require a green origin test and a live, empty target path. The delivery role has create
+access to only `secret/data/unfold-production-edge/connector`. Bind the one-use role to
+the same workflow and owner with the separate audience `unfold-edge-connector`.
+Only the namespace-specific reader may retrieve this item via the existing service
+account issuer. Limit this window to delivering the connector, never application data.
+A changed digest, a route conflict or an existing item stops delivery. If creation
+succeeds but transfer fails, preserve state and inspect the release before retrying.
+
+After successful delivery, verify the immutable orphaned Secret through controller
+status, the running connector and the external challenge. Retire both roles and the
+temporary workflow access. Move the retained edge namespace under the connector,
+remove its transfer dependency and prune the transfer unit. Preserve the running
+connector Secret. Do not remove the owner login grant until the owner has signed in.
 
 Before activation, obtain the approved mailbox outside Git and verify the account, zone,
 existing PIN provider and absence of conflicting DNS, tunnel and Access applications.

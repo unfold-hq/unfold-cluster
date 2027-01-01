@@ -311,6 +311,18 @@ check_first_login() {
   local directory="${repo_root}/${production}/first-login" objects="${work_dir}/first-login.jsonl" release
   yq -e '.spec.path == "./kubernetes/apps/unfold-production/first-login" and .spec.prune == false' "${directory}/activation/ks.yaml" >/dev/null
   kubectl kustomize "${directory}" | as_json_lines >"${objects}"
+  kubectl kustomize "${directory}/transfer" | as_json_lines >"${work_dir}/transfer.jsonl"
+  jq -es '
+    (map(.kind) | sort) == ["ExternalSecret","Namespace","Role","RoleBinding","SecretStore","ServiceAccount"] and
+    all((.metadata.namespace // .metadata.name) == "unfold-production-edge") and
+    (map(select(.kind == "ExternalSecret"))[0].spec |
+      .data == [{secretKey:"token",remoteRef:{key:"unfold-production-edge/connector",property:"token"}}] and
+      .target.immutable and .target.creationPolicy == "Orphan" and .target.deletionPolicy == "Retain" and
+      .refreshPolicy == "CreatedOnce" and .secretStoreRef.kind == "SecretStore") and
+    (map(select(.kind == "Role"))[0].rules ==
+      [{apiGroups:[""],resources:["serviceaccounts/token"],resourceNames:["unfold-production-edge-reader"],verbs:["create"]}])
+  ' "${work_dir}/transfer.jsonl" >/dev/null
+  jq -c 'select(.kind == "Namespace")' "${work_dir}/transfer.jsonl" >>"${objects}"
   kubectl kustomize "${directory}/edge" | as_json_lines >>"${objects}"
   release="$(jq -sc 'map(select(.kind == "HelmRelease")) | if length == 1 then .[0] else error("expected only Unfold") end' "${objects}")"
   render_release "${objects}" "${release}" >"${work_dir}/first-chart.jsonl"

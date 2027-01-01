@@ -52,3 +52,5 @@ Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub 
 Only a single server creation can produce an approval digest. This first stage starts billing and leaves a server awaiting configuration. It cannot join Kubernetes yet. Keep the node firewall, control planes and existing workers unchanged.
 
 Once the provider assigns the public address, plan bootstrap separately and verify that the only disk KMS firewall difference is that one new IPv4 /32 on TCP 4050. Stop for unknown sources or any other changes. That plan needs its own review and approval. Never reuse the server digest for bootstrap. Disable temporary access after the run.
+
+If the CX33 check fails, the workflow reports the provider status for that location and compares CPX32, CX43 and CPX42 prices where available. These are quotes only. Never change the type of the whole worker pool to order one alternative, since that could resize the existing worker. Require a reviewed plan for any different server.

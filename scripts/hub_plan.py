@@ -13,7 +13,7 @@ IP = "10.64.0.22"
 SERVER = f'hcloud_server.worker["{NODE}"]'
 
 
-def prices(pricing):
+def prices(pricing, name="cx33"):
     if pricing["currency"] != "EUR":
         raise ValueError("Expected EUR")
     def monthly(group, field, value):
@@ -22,13 +22,22 @@ def prices(pricing):
         if not amount.is_finite() or amount < 0:
             raise ValueError("Invalid price")
         return amount
-    return monthly("server_types", "name", "cx33") + monthly("primary_ips", "type", "ipv4")
+    return monthly("server_types", "name", name) + monthly("primary_ips", "type", "ipv4")
 
 
-def available(types):
-    locations = [loc for item in types if item["name"] == "cx33"
+def stock_status(types, name):
+    locations = [loc for item in types if item["name"] == name
                  for loc in item["locations"] if loc["name"] == "fsn1"]
-    return len(locations) == 1 and locations[0].get("available") is True and not locations[0].get("deprecation")
+    if not locations:
+        return "not listed"
+    if len(locations) != 1:
+        return "unknown"
+    if locations[0].get("deprecation"):
+        return "deprecated"
+    stock = locations[0].get("available")
+    if type(stock) is not bool:
+        return "unknown"
+    return "available" if stock else "unavailable"
 
 
 def preflight():
@@ -36,10 +45,19 @@ def preflight():
         return request("https://api.hetzner.cloud/v1/" + path,
                        {"Authorization": "Bearer " + os.environ["HCLOUD_TOKEN"]})
 
-    price = prices(get("pricing")["pricing"])
-    print("CX33 plus IPv4 fsn1 monthly EUR net", price, flush=True)
-    stock = available(get("server_types?name=cx33")["server_types"])
-    print("CX33 fsn1 available without deprecation", stock, flush=True)
+    pricing = get("pricing")["pricing"]
+    def report(name):
+        types = get("server_types?name=" + name)["server_types"]
+        status = stock_status(types, name)
+        print(name.upper(), "fsn1 stock", status, flush=True)
+        if name == "cx33" or status == "available":
+            print(name.upper(), "plus IPv4 fsn1 monthly EUR net", prices(pricing, name), flush=True)
+        return status == "available"
+
+    stock = report("cx33")
+    if not stock:
+        for alternative in ("cpx32", "cx43", "cpx42"):
+            report(alternative)
     data = get("servers?per_page=50")
     if data["meta"]["pagination"]["next_page"] or not any(s["name"] == "unfold-app-1" for s in data["servers"]):
         raise ValueError("Incomplete or unexpected server inventory")

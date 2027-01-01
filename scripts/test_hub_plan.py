@@ -1,5 +1,5 @@
 import unittest
-from hub_plan import check, prices, available, SERVER
+from hub_plan import check, prices, stock_status, SERVER
 
 
 class Guard(unittest.TestCase):
@@ -35,7 +35,7 @@ class Guard(unittest.TestCase):
         location = dict(name="fsn1", available=True, deprecation=None)
         for changes, expected in [({}, True), (dict(available=False), False), (dict(name="nbg1"), False),
                                   (dict(deprecation={"announced": "today"}), False)]:
-            self.assertEqual(available([dict(name="cx33", locations=[dict(location, **changes)])]), expected)
+            self.assertEqual(stock_status([dict(name="cx33", locations=[dict(location, **changes)])], "cx33") == "available", expected)
 
     def test_reject_replacement(self):
         self.changes[0]["change"]["actions"] = ["delete", "create"]
@@ -56,8 +56,19 @@ class Guard(unittest.TestCase):
                 check(self.plan, 7, 8)
             self.node[name] = before
 
+    def test_report_stock_separately_from_deprecation(self):
+        for changes, expected in [({}, "unavailable"), (dict(available=None), "unknown"),
+                                  (dict(deprecation={"announced": "today"}), "deprecated"),
+                                  (dict(name="nbg1"), "not listed"), (dict(available=True), "available")]:
+            location = dict(dict(name="fsn1", available=False), **changes)
+            types = [dict(name="cx33", locations=[location])]
+            self.assertEqual(stock_status(types, "cx33"), expected)
+            self.assertEqual(stock_status(types, "cpx32"), "not listed")
+
     def test_price_includes_ipv4(self):
         def price(name, amount):
             return dict(name=name, type=name, prices=[dict(location="fsn1", price_monthly=dict(net=amount))])
-        self.assertEqual(str(prices(dict(currency="EUR", server_types=[price("cx33", "10.00")],
-                                         primary_ips=[price("ipv4", "0.50")]))), "10.50")
+        data = dict(currency="EUR", server_types=[price("cx33", "10.00"), price("cpx32", "12.00")],
+                    primary_ips=[price("ipv4", "0.50")])
+        self.assertEqual(str(prices(data)), "10.50")
+        self.assertEqual(str(prices(data, "cpx32")), "12.50")

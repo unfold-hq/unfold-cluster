@@ -1,6 +1,7 @@
 import io
 import sys
 import unittest
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -19,6 +20,35 @@ def page(key="key_test", day="2026-12-03", **kwargs):
 
 
 class FireworksTests(unittest.TestCase):
+    def test_rate_limit_and_timeout_retry_the_same_query(self):
+        limited = HTTPError("", 429, "", {"Retry-After": "75"}, io.BytesIO())
+        fetch = Mock()
+        with patch("time.sleep") as wait:
+            fetch.side_effect = [limited, TimeoutError(), page()]
+            result = collect("example", "key_test", since, now, fetch)
+        self.assertEqual(result[since][0], 1000000027)
+        self.assertEqual([c.args[0] for c in wait.call_args_list], [75, 60])
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual(fetch.call_args_list, [fetch.call_args_list[0]] * 3)
+
+    def test_stop_after_three_attempts(self):
+        fetch = Mock()
+        with patch("time.sleep") as wait:
+            fetch.side_effect = TimeoutError()
+            with self.assertRaises(TimeoutError):
+                collect("example", "key_test", since, now, fetch)
+        self.assertEqual(wait.call_count, 2)
+        self.assertEqual(fetch.call_count, 3)
+
+    def test_long_retry_after_defers_to_next_run(self):
+        fetch = Mock()
+        with patch("time.sleep") as wait:
+            fetch.side_effect = HTTPError("", 429, "", {"Retry-After": "600"}, io.BytesIO())
+            with self.assertRaises(HTTPError):
+                collect("example", "key_test", since, now, fetch)
+        wait.assert_not_called()
+        self.assertEqual(fetch.call_count, 1)
+
     def test_exact_key_and_partial_pages(self):
         requests = []
 

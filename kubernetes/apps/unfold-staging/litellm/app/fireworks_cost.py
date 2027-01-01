@@ -2,9 +2,12 @@ import json
 import os
 import re
 import sys
+import time
+from email.utils import parsedate_to_datetime
+from http.client import IncompleteRead
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
@@ -17,10 +20,44 @@ def request_page(account, body):
     url = f"https://api.fireworks.ai/v1/accounts/{account}/usageCosts:query"
     headers = {"Authorization": "Bearer " + os.environ["FIREWORKS_AI_API_KEY"], "Content-Type": "application/json"}
     request = Request(url, json.dumps(body).encode(), headers)
-    with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=20) as response:
+    with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=40) as response:
         if response.status != 200:
             raise ValueError
         return json.loads(response.read(4194305))
+
+
+def retry_after(value):
+    if not value:
+        return 0
+    if value.isascii() and value.isdigit():
+        return int(value)
+    try:
+        retry_at = parsedate_to_datetime(value)
+        return max(0, int((retry_at - datetime.now(timezone.utc)).total_seconds()) + 1)
+    except (ValueError, TypeError, OverflowError):
+        return 0
+
+
+def fetch_page(fetch, account, body):
+    for attempt in range(3):
+        delay = 30 * (2 ** attempt)
+        try:
+            return fetch(account, body.copy())
+        except HTTPError as error:
+            error.close()
+            if error.code not in (408, 429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            delay = max(delay, retry_after((error.headers or {}).get("Retry-After")))
+            if delay > 120:
+                print("Provider requested a longer wait. Deferring to the next hourly run.", flush=True)
+                raise
+            reason = f"HTTP {error.code}"
+        except (TimeoutError, ConnectionError, IncompleteRead, URLError) as error:
+            if attempt == 2:
+                raise
+            reason = type(error).__name__
+        print(f"Fireworks {reason}. Retrying the same page in {delay}s.", flush=True)
+        time.sleep(delay)
 
 
 def nanodollars(money):
@@ -63,7 +100,7 @@ def collect_scoped(account, key, since, now, fetch, scope):
         complete = True
         amounts = {}
         while True:
-            page = fetch(account, body.copy())
+            page = fetch_page(fetch, account, body)
             if not isinstance(page.get("rows", []), list) or not page.get("evaluationTime"):
                 raise ValueError
             complete &= page.get("attributionCompleteness") == "COMPLETE"
@@ -102,5 +139,7 @@ if __name__ == "__main__":
         main()
     except HTTPError as error:
         sys.exit(f"Fireworks cost query failed with HTTP {error.code}")
+    except (TimeoutError, ConnectionError, IncompleteRead, URLError) as error:
+        sys.exit(f"Fireworks transport failed after retries: {type(error).__name__}")
     except Exception:
         sys.exit("Fireworks attribution or response could not be verified")

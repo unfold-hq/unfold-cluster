@@ -4,8 +4,8 @@ kind: GithubAccessToken
 metadata:
   name: installation
 spec:
-  appID: "0"
-  installID: "0"
+  appID: "6500611"
+  installID: "200330633"
   auth:
     privateKey:
       secretRef:

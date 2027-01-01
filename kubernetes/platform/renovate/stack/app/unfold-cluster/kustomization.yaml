@@ -20,7 +20,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/schedule
-        value: "47 * * * *"
+        value: "7/10 * * * *"
       - op: replace
         path: /spec/jobTemplate/spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
         value: unfold-cluster-token

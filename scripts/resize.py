@@ -94,14 +94,16 @@ def request(url, headers, body=None):
         return json.load(response)
 
 
-def credentials():
+def credentials(role="resize"):
+    if role not in ("resize", "hub"):
+        raise ValueError("Invalid role")
     base = os.environ["OPENBAO_ADDR"]
     if not base.startswith("https://"):
         raise ValueError("Require TLS")
     url = os.environ.pop("ACTIONS_ID_TOKEN_REQUEST_URL")
     bearer = os.environ.pop("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
-    jwt = request(url + "&audience=unfold-resize", {"Authorization": "Bearer " + bearer})["value"]
-    auth = request(base + "/v1/auth/unfold-resize/login", {"Content-Type": "application/json"}, {"role": "resize", "jwt": jwt})
+    jwt = request(url + "&audience=unfold-" + role, {"Authorization": "Bearer " + bearer})["value"]
+    auth = request(base + f"/v1/auth/unfold-{role}/login", {"Content-Type": "application/json"}, {"role": role, "jwt": jwt})
 
     def read(path):
         return request(base + "/v1/secret/data/" + path, {"X-Vault-Token": auth["auth"]["client_token"]})["data"]["data"]

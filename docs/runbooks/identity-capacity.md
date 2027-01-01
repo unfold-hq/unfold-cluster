@@ -44,3 +44,9 @@ Before provisioning, withdrawing the proposal leaves the current node count
 intact. Afterwards, reducing the count is a separate decommissioning decision.
 Keep delete protection enabled. Check workload disruption budgets, storage
 attachments, database health and recovery before any drain or removal.
+
+## Live worker plan
+
+Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub environment. This workflow has no apply step. It checks project addresses, reports the monthly net price of a CX33 with IPv4 in fsn1, and plans only the second worker and its dependencies. Check quota and availability separately. A listed price does not reserve stock.
+
+Inspect any disk KMS firewall change separately. The new public address is unknown before creation. Keep the original encrypted state, node firewall, control planes and existing workers unchanged. Never reuse a control plane digest. Disable temporary access after the run.

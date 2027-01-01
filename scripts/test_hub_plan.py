@@ -1,0 +1,50 @@
+import unittest
+from hub_plan import check, prices, SERVER, TARGET, KEY, INSTALL
+
+
+class Guard(unittest.TestCase):
+    def setUp(self):
+        node = dict(name="unfold-app-2", server_type="cx33", location="fsn1", image="1234",
+                    labels=dict(pool="unfold", role="worker", cluster="unfold-main"),
+                    network=[dict(ip="10.64.0.22", network_id=7)], firewall_ids=[8],
+                    public_net=[dict(ipv4_enabled=True, ipv6_enabled=True)],
+                    delete_protection=True, rebuild_protection=True)
+        self.node = node
+        self.changes = [dict(mode="managed", address=a, change=dict(actions=["create"], before=None, after={}))
+                        for a in [SERVER, TARGET, KEY, INSTALL]]
+        self.changes[0]["change"]["after"] = node
+        self.plan = dict(resource_changes=self.changes)
+
+    def test_only_second_hub(self):
+        check(self.plan, 7, 8)
+
+    def test_reject_other_changes(self):
+        for addr in ['hcloud_server.worker["unfold-app-1"]', "hcloud_firewall.nodes", "hcloud_network.cluster"]:
+            self.changes[1]["address"] = addr
+            with self.assertRaises(ValueError):
+                check(self.plan, 7, 8)
+
+    def test_reject_replacement(self):
+        self.changes[0]["change"]["actions"] = ["delete", "create"]
+        with self.assertRaises(ValueError):
+            check(self.plan, 7, 8)
+
+    def test_reject_drift(self):
+        self.plan["resource_drift"] = [dict(address="other")]
+        with self.assertRaises(ValueError):
+            check(self.plan, 7, 8)
+
+    def test_reject_wrong_server(self):
+        for name, value in dict(location="nbg1", server_type="cpx32", delete_protection=False,
+                                image="placeholder", firewall_ids=[9], network=[dict(ip="10.64.0.23", network_id=7)]).items():
+            before = self.node[name]
+            self.node[name] = value
+            with self.assertRaises(ValueError):
+                check(self.plan, 7, 8)
+            self.node[name] = before
+
+    def test_price_includes_ipv4(self):
+        def price(name, amount):
+            return dict(name=name, type=name, prices=[dict(location="fsn1", price_monthly=dict(net=amount))])
+        self.assertEqual(str(prices(dict(currency="EUR", server_types=[price("cx33", "10.00")],
+                                         primary_ips=[price("ipv4", "0.50")]))), "10.50")

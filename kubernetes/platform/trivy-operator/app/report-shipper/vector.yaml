@@ -19,10 +19,10 @@ transforms:
       - reports
     drop_on_error: true
     source: |
-      report_object = object!(.operatorObject)
-      metadata = object(report_object.metadata) ?? {}
+      report_object = object(.operatorObject) ?? .
+      metadata = object!(report_object.metadata)
       labels = object(metadata.labels) ?? {}
-      report = object(report_object.report) ?? {}
+      report = object!(report_object.report)
       summary = object(report.summary) ?? {}
       artifact = object(report.artifact) ?? {}
       registry = object(report.registry) ?? {}

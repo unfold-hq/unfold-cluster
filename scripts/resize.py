@@ -186,9 +186,9 @@ def etcd_pid(config):
     return None
 
 
-def check_survivors(config):
+def check_survivors(config, target=3):
     expected = {"unfold-cp-1", "unfold-cp-2", "unfold-cp-3"}
-    for index in (1, 2):
+    for index in sorted({1, 2, 3} - {target}):
         members = talos(config, index, "etcd", "members").splitlines()[1:]
         if len(members) != 3 or {row.split()[2] for row in members} != expected:
             raise ValueError("Unexpected etcd membership")
@@ -196,6 +196,72 @@ def check_survivors(config):
         if not re.search(r"\betcd\s+Running\s+OK\b", talos(config, index, "service")):
             raise ValueError("Surviving member unhealthy")
         print(index, "healthy with three members", flush=True)
+
+
+def remove_listener(body):
+    if not isinstance(body, str) or "version: v1alpha1" not in body or body.count("listen-metrics-urls:") != 1:
+        raise ValueError("Expected one metrics override in the complete machine configuration")
+    lines = body.splitlines(keepends=True)
+    parents = []
+    for pos, line in enumerate(lines):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        while parents and parents[-1][0] >= indent:
+            parents.pop()
+        if line.strip().startswith("listen-metrics-urls:"):
+            if [key for _, key in parents] != ["cluster", "etcd", "extraArgs"]:
+                raise ValueError("Unexpected listener location")
+            value = line.split(":", 1)[1].strip()
+            if value.strip(chr(34) + chr(39)) != "http://0.0.0.0:2383":
+                raise ValueError("Unexpected listener value")
+            return "".join(lines[:pos] + lines[pos + 1:])
+        parents.append((indent, line.strip().split(":")[0]))
+    raise ValueError("Missing listener")
+
+
+def machine_body(config, index):
+    return json.loads(talos(config, index, "get", "machineconfig", "v1alpha1", "-o", "json"))["spec"]
+
+
+def correct_listener(config, index):
+    check_survivors(config, index)
+    body = machine_body(config, index)
+    if isinstance(body, str) and "version: v1alpha1" in body and "listen-metrics-urls" not in body:
+        print("No override present", index, flush=True)
+        return
+    corrected = remove_listener(body)
+    ip = f"10.64.0.1{index}"
+    for phase in ("preview", "apply"):
+        if phase == "apply":
+            check_survivors(config, index)
+            if machine_body(config, index) != body:
+                raise ValueError("Machine configuration changed during preview")
+        reader, writer = os.pipe()
+        try:
+            if len(config) > 4096 or os.write(writer, config) != len(config):
+                raise ValueError("Invalid Talos identity size")
+        finally:
+            os.close(writer)
+        try:
+            args = ["talosctl", "--talosconfig", f"/dev/fd/{reader}", "-e", ip, "-n", ip,
+                    "apply-config", "--mode=no-reboot", "--file=/dev/stdin"]
+            if phase == "preview":
+                args.append("--dry-run")
+            result = subprocess.run(args, input=corrected.encode(), capture_output=True, timeout=60,
+                                    pass_fds=(reader,), env={"PATH": os.environ["PATH"], "HOME": os.environ["HOME"]})
+            if result.returncode:
+                for word in ("reboot", "invalid", "permission denied", "timeout", "unsupported", "unmarshal", "unknown", "not found"):
+                    if word in result.stderr.decode(errors="replace").lower():
+                        print("Configuration error category", word)
+                raise ValueError("Talos rejected " + phase)
+            print("Listener correction", index, phase, "accepted", flush=True)
+        finally:
+            os.close(reader)
+    if "listen-metrics-urls" in machine_body(config, index):
+        raise ValueError("Override still present")
+    print("Verified override absent", index, flush=True)
+    time.sleep(45)
 
 
 def restart_cp3(config):
@@ -315,7 +381,10 @@ def resize():
     digest = os.environ["DIGEST"]
     if not re.fullmatch("unfold-cp-[123]", node) or not re.fullmatch("([a-f0-9]{64})?", digest):
         raise ValueError("Invalid input")
+    correct = os.environ.get("REMOVE_DUPLICATE") == "true"
     restart = os.environ.get("RESTART_CP3") == "true"
+    if correct and (restart or digest or os.environ.get("DIAGNOSE") != "true"):
+        raise ValueError("Listener correction requires diagnostics only")
     if restart and (node != "unfold-cp-3" or digest or os.environ.get("DIAGNOSE") != "true"):
         raise ValueError("Restart requires cp-3 diagnostics without a digest")
     secrets = credentials()
@@ -335,6 +404,8 @@ def resize():
             "-backend-config=region=" + os.environ["STATE_REGION"], f'-backend-config=endpoints={{s3="{endpoint}"}}')
         if os.environ.get("DIAGNOSE") == "true":
             config = run("tofu", "output", "-raw", "talosconfig")
+            if correct:
+                correct_listener(config, int(node[-1]))
             if restart:
                 restart_cp3(config)
             diagnose(config)

@@ -14,6 +14,10 @@ on:
         description: Restart unhealthy etcd on cp-3 once before diagnostics
         type: boolean
         default: false
+      remove_duplicate:
+        description: Remove the duplicate etcd metrics listener without rebooting
+        type: boolean
+        default: false
       digest:
         description: Leave empty to plan, or supply the reviewed digest to apply
         type: string
@@ -38,6 +42,7 @@ jobs:
       - run: python3 scripts/resize.py
         env:
           RESTART_CP3: ${{ inputs.restart_cp3 }}
+          REMOVE_DUPLICATE: ${{ inputs.remove_duplicate }}
           DIAGNOSE: ${{ inputs.diagnose }}
           NODE: ${{ inputs.node }}
           DIGEST: ${{ inputs.digest }}

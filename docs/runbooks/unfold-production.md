@@ -1,14 +1,15 @@
 # Unfold production
 
-Production Unfold and Ploeg for `https://app.unfoldhq.dev`. **It is written and tested, and not deployed**: nothing in `kubernetes/clusters/main` names it, so Flux does not see it. This page says what it is, what only the owner can do, and the order in which it goes live. Everything is in `kubernetes/apps/unfold-production/`.
+Production Unfold and Ploeg for `https://app.unfoldhq.dev`. The first phase registers the workbench alone. The full stack and public connector are still disconnected. This page says what it is, what only the owner can do, and the order in which it goes live. Everything is in `kubernetes/apps/unfold-production/`.
 
 It exists because staging breaks a rule production must keep. On staging, model-directed code shares a node with Ploeg's database, the LiteLLM master key and Unfold's store key, behind one sandbox ([ADR 0017](../adr/0017-staging-runs-here-with-agents-under-gvisor-on-the-hub.md)). In production, agents run on servers of their own ([ADR 0019](../adr/0019-production-agents-run-on-their-own-pool.md)).
 
-## Proposed public workbench before central sign-in
+## First public login preparation
 
 The [initial workbench](../../kubernetes/apps/unfold-production/first-login/helmrelease.yaml)
-and [production connector](../../kubernetes/apps/unfold-production/first-login/edge/connector.yaml)
-are disconnected from Flux. They require separate activation review. Do not enable the
+is registered through the [initial unit](../../kubernetes/apps/unfold-production/first-login/activation/ks.yaml).
+The [production connector](../../kubernetes/apps/unfold-production/first-login/edge/connector.yaml)
+requires separate activation after the app and Access are ready. Do not enable the
 full stack at the same time. Keep the existing staging isolation and runs pool gates.
 
 This phase offers the live workbench at `https://app.unfoldhq.dev` behind a dedicated

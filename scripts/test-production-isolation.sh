@@ -208,12 +208,18 @@ wired_into_main() {
 
 going_live_problems() {
   local tree="$1"
-  wired_into_main "${tree}" || return 0
+  if ! wired_into_main "${tree}" && ! yq -e '.resources[] | select(. == "../../apps/unfold-production/first-login/activation")' "${tree}/${main_cluster}" >/dev/null; then
+    return 0
+  fi
   yq -o=json '.spec.values' "${tree}/${staging_release}" | jq -r '
     (select(.ploeg.executor.runtimeClassName != "gvisor-runs") | "staging Runs still share the hub: ploeg.executor.runtimeClassName is \(.ploeg.executor.runtimeClassName)"),
     (select(.workspacePodRuntimeClassName != "gvisor-runs") | "staging workspaces still share the hub: workspacePodRuntimeClassName is \(.workspacePodRuntimeClassName)")'
   yq -o=json '.spec.values.autoscalingGroups' "${tree}/${autoscaler_release}" \
     | jq -r 'select(any(.[]; .name == "runs") | not) | "the cluster-autoscaler has no runs group, so no agent would get a node"'
+  wired_into_main "${tree}" || return 0
+  if yq -e '.resources[] | select(. == "../../apps/unfold-production/first-login/activation")' "${tree}/${main_cluster}" >/dev/null; then
+    echo "full production and first login must not share the release"
+  fi
   yq -o=json -I=0 '.spec.postBuild.substitute // {}' "${tree}/${production}/ks.yaml" \
     | jq -r 'to_entries[] | select(.value | IN("\"0\"", "nobody")) | "\(.key) still holds its placeholder"'
 }
@@ -274,6 +280,8 @@ expect_problem() {
 
 run_mutations() {
   local release="${production}/unfold/helmrelease.yaml"
+  expect_problem "first login while staging shares the hub" "staging Runs still share the hub" \
+    "${staging_release}" '.spec.values.ploeg.executor.runtimeClassName = "gvisor"'
   local wire='.resources += ["../../apps/unfold-production"]'
   expect_problem "Runs under the class that may land on the hub" "agent and does not run under gvisor-runs" \
     "${release}" '.spec.values.ploeg.executor.runtimeClassName = "gvisor" | .spec.values.ploeg.security.workerAdmission.runtimeClassNames = ["gvisor"]'
@@ -301,6 +309,7 @@ run_mutations() {
 
 check_first_login() {
   local directory="${repo_root}/${production}/first-login" objects="${work_dir}/first-login.jsonl" release
+  yq -e '.spec.path == "./kubernetes/apps/unfold-production/first-login" and .spec.prune == false' "${directory}/activation/ks.yaml" >/dev/null
   kubectl kustomize "${directory}" | as_json_lines >"${objects}"
   kubectl kustomize "${directory}/edge" | as_json_lines >>"${objects}"
   release="$(jq -sc 'map(select(.kind == "HelmRelease")) | if length == 1 then .[0] else error("expected only Unfold") end' "${objects}")"

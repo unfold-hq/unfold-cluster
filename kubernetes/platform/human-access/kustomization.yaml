@@ -5,4 +5,3 @@ resources:
   - clusterrole-viewer.yaml
   - clusterrole-operator.yaml
   - clusterrolebindings.yaml
-  - owner-volume-escrow.yaml

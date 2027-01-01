@@ -307,6 +307,38 @@ run "the_hub_worker_and_the_ci_pool_run_gvisor" {
   }
 }
 
+run "fixed_ci_stays_on_cpx42_by_default" {
+  command = plan
+
+  assert {
+    condition     = hcloud_server.worker["unfold-ci-1"].server_type == "cpx42"
+    error_message = "The CI resize must be explicitly enabled."
+  }
+}
+
+run "only_the_fixed_ci_server_changes_type" {
+  command = plan
+
+  variables {
+    resize_fixed_ci = true
+  }
+
+  assert {
+    condition = alltrue([
+      var.worker_pools["unfold"].node_count == 2,
+      var.worker_pools["ci"].node_count == 1,
+      var.worker_pools["ci"].server_type == "cpx42",
+      contains(var.autoscaled_worker_pools, "ci"),
+      hcloud_server.worker["unfold-ci-1"].server_type == "cx53",
+      hcloud_server.worker["unfold-ci-1"].keep_disk == true,
+      hcloud_server.worker["unfold-ci-1"].location == "nbg1",
+      hcloud_server.worker["unfold-ci-1"].delete_protection,
+      hcloud_server.worker["unfold-ci-1"].rebuild_protection,
+    ])
+    error_message = "The fixed CI worker must retain its disk and protection on CX53 while overflow stays CPX42."
+  }
+}
+
 run "an_autoscaled_pool_must_be_a_declared_pool" {
   command = plan
 

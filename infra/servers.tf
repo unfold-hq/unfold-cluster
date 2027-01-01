@@ -64,7 +64,8 @@ resource "hcloud_server" "worker" {
   for_each = local.workers
 
   name               = each.key
-  server_type        = var.worker_pools[each.value.pool].server_type
+  server_type        = var.resize_fixed_ci && each.key == "unfold-ci-1" ? "cx53" : var.worker_pools[each.value.pool].server_type
+  keep_disk          = var.resize_fixed_ci && each.key == "unfold-ci-1" ? true : null
   image              = local.talos_image
   location           = coalesce(var.worker_pools[each.value.pool].location, var.location)
   firewall_ids       = [hcloud_firewall.nodes.id]

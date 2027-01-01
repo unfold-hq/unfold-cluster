@@ -7,6 +7,56 @@ server is deleted again. The autoscaler never touches `unfold-ci-1`. The decisio
 are [ADR 0004](../adr/0004-ci-baseline-on-the-hub-and-autoscaled-overflow.md); the runners
 themselves are [ci-runners](ci-runners.md).
 
+## Proposed fixed worker resize
+
+The default remains CPX42. The opt-in changes only the fixed CI worker to CX53,
+keeping the 320 GB disk and both protections. Overflow stays CPX42. A resize
+powers down the worker. An idle queue alone cannot guarantee continuous CI.
+
+### Budget gate
+
+Illustrative monthly EUR excluding tax, including one IPv4 per server, 2027-01-01.
+Check the [catalogue](https://www.hetzner.com/cloud/cost-optimized/),
+[regular types](https://www.hetzner.com/cloud/regular-performance/),
+[prices](https://www.hetzner.com/_resources/app/data/app/live_data_prices.json)
+and [hourly billing](https://docs.hetzner.com/cloud/billing/faq/) against the project invoice.
+
+| Scenario | Fixed compute and IPv4 |
+| --- | ---: |
+| Original ceiling, three CX23, one CX33, one CPX32 and one CPX42 | 132.94 |
+| After [cp-3 resize](https://github.com/unfold-hq/unfold-cluster/actions/runs/53136314566), add 30.00 | 162.94 |
+| Then CI CPX42 to CX53, subtract 40.00 | 122.94 |
+| Then two additional CX33 application nodes, add 17.98 | 140.92 |
+
+That last step exceeds the ceiling. Do not provision it. A separate proposal with
+three CX33 control planes, three CX33 application workers, one CPX32 system worker
+and one CX53 CI worker would total 119.92. The 13.02 difference must cover all
+incremental volumes, backups, traffic, burst use and transition costs. This is
+neither a quote nor proof of database capacity. Verify actual cumulative costs,
+including partially billed hours, prior increases and rollback, before each step.
+Do not spend projected savings.
+
+### Execution gates
+
+1. Confirm project stock in Nuremberg, [rescale eligibility](https://docs.hetzner.com/cloud/servers/faq/),
+   compatible x86 CPU features and a funded return path to CPX42. Stop on uncertainty.
+2. Require healthy control planes without pressure, tested recovery and an independent
+   runner for the change. Verify existing spare isolated CI capacity for incoming jobs
+   without new billing. Stop without it. Keep application traffic under observation.
+3. In protected CI only, prepare a reviewed plan with the persistent input
+   `resize_fixed_ci=true`. With pipefail enabled, require
+   `tofu show -json "$plan" | python3 ../scripts/check_ci_resize.py` from
+   `infra/`. Never log plan JSON. The script only checks a plan. The existing
+   control-plane workflow cannot execute this resize. Reject drift, replacement,
+   unknown changes and any other planned mutation, including app expansion.
+4. Before an approved apply of that same plan, prevent new assignments to the
+   fixed worker, let jobs finish and verify no queued jobs, forced evictions or
+   extra overflow. Stop if service probes fail or demand cannot be served.
+5. Verify the same server ID, disk, addresses, Ready status, isolation and gVisor
+   with a trial job before restoring normal scheduling. On failure keep traffic on
+   spare capacity and require a fresh reviewed recovery plan. Keep the input true
+   after success to avoid an unintended reversal.
+
 ## The pieces
 
 | Piece | Where | What it does |

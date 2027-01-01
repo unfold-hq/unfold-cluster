@@ -4,6 +4,32 @@ Production Unfold and Ploeg for `https://app.unfoldhq.dev`. **It is written and 
 
 It exists because staging breaks a rule production must keep. On staging, model-directed code shares a node with Ploeg's database, the LiteLLM master key and Unfold's store key, behind one sandbox ([ADR 0017](../adr/0017-staging-runs-here-with-agents-under-gvisor-on-the-hub.md)). In production, agents run on servers of their own ([ADR 0019](../adr/0019-production-agents-run-on-their-own-pool.md)).
 
+## Proposed public workbench before central sign-in
+
+The [initial workbench](../../kubernetes/apps/unfold-production/first-login/helmrelease.yaml)
+and [production connector](../../kubernetes/apps/unfold-production/first-login/edge/connector.yaml)
+are disconnected from Flux. They require separate activation review. Do not enable the
+full stack at the same time. Keep the existing staging isolation and runs pool gates.
+
+This phase offers the live workbench at `https://app.unfoldhq.dev` behind a dedicated
+Access application for one mailbox. Local login adds a second check. There are no
+model credentials, agents, task sources or external integrations. The workbench has
+no outbound traffic. Only the dedicated connector and chart smoke test may connect.
+One connector on the system worker means a restart interrupts access.
+
+Verify capacity, encrypted storage recovery, the signed release, the production-only
+connector credential and the Access policy before exposing the route. Supply the
+connector token as the key `token` in `unfold-production-edge/cloudflare-tunnel`.
+Never point the connector at staging. Check the app health and login methods first.
+Confirm anonymous HTTPS requests require Access on the root, API and webhook paths.
+
+The owner may temporarily read only the [initial password](../../kubernetes/apps/unfold-production/first-login/owner.yaml)
+with the local password manager. Remove that grant after sign-in. Keep both generated
+Secrets and the encrypted claim. Never regenerate the store key on an existing disk.
+If login fails, withdraw DNS first, stop the connector and preserve the data.
+Before central sign-in, link the operator account and verify access and revocation.
+Keep the public rollout blocked if the owner has not approved the temporary login.
+
 ## What runs where
 
 | Namespace | What | Placement |

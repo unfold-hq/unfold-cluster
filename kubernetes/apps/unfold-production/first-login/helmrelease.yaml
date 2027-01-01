@@ -1,0 +1,65 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: unfold
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: unfold
+  interval: 10m
+  timeout: 15m
+  install:
+    remediation:
+      retries: 0
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+      remediateLastFailure: true
+  test:
+    enable: true
+    timeout: 5m
+  postRenderers:
+  - kustomize:
+      patches:
+      - target:
+          kind: Deployment
+          name: unfold
+        patch: "- op: replace\n  path: /spec/template/spec/automountServiceAccountToken\n  value: false\n"
+  values:
+    mode: live
+    nodeSelector:
+      node.webgrip.io/pool: unfold
+    tolerations:
+    - key: node.webgrip.io/pool
+      operator: Equal
+      value: unfold
+      effect: NoSchedule
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: '1'
+        memory: 1Gi
+        ephemeral-storage: 512Mi
+    storeKey:
+      existingSecret: unfold-store-key
+      secretKey: key
+      allowFileOnDataVolume: false
+    storage:
+      className: hcloud-luks
+      size: 10Gi
+    errorReports:
+      environment: production
+    baseUrl: https://app.unfoldhq.dev
+    image:
+      digest: sha256:30e6b9f75103576718c2eaffe917fc5f66b0781fcf5ccce3b818226d5636fa25
+    auth:
+      localLogin: true
+    credentialsSecret: unfold-first-login
+    ploeg:
+      enabled: false
+    ingress:
+      enabled: false

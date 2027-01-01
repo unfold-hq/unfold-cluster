@@ -151,4 +151,4 @@ The targeted resize preserves whether UDP 41641 was already enabled in the appli
 
 Use the diagnose option on a runner with talosctl to check services, static pods and etcd. It sends the Talos identity through standard input and exits before planning. Logs are reduced to term counts.
 
-During cp-3 recovery only, restart_cp3 requires diagnostic mode, cp-3 and an empty digest. Both surviving members must report healthy with all three names present and cp-3 must report etcd failure. The action requests one service restart and never changes membership or removes data.
+During cp-3 recovery only, restart_cp3 requires diagnostic mode, cp-3 and an empty digest. Both surviving members must report healthy with all three names present and cp-3 must report etcd failure. The action uses talosctl restart in the system namespace to send SIGTERM to the running etcd process once. Talos supervises the process. The workflow does not request membership changes or data removal.

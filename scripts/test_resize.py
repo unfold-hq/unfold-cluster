@@ -78,7 +78,7 @@ class Recovery(unittest.TestCase):
                 return "header" + "".join(f"\nnode id unfold-cp-{i}" for i in (1, 2, 3))
             if args == ("service",):
                 return survivor if index != 3 else target
-            if args[-1] == "restart":
+            if "restart" in args:
                 self.requests.append((index, args))
 
         self.requests = []
@@ -86,8 +86,8 @@ class Recovery(unittest.TestCase):
             resize.restart_cp3(None)
 
     def test_only_cp3_once(self):
-        self.invoke("etcd Running OK", "etcd Waiting Fail")
-        self.assertEqual(self.requests, [(3, ("service", "etcd", "restart"))])
+        self.invoke("etcd Running OK", "etcd Running Fail")
+        self.assertEqual(self.requests, [(3, ("restart", "--namespace", "system", "etcd"))])
 
     def test_refuse_unhealthy_survivor(self):
         self.assertRaises(ValueError, self.invoke, "etcd Running Fail", "etcd Running Fail")
@@ -95,4 +95,8 @@ class Recovery(unittest.TestCase):
 
     def test_refuse_healthy_target(self):
         self.assertRaises(ValueError, self.invoke, "etcd Running OK", "etcd Running OK")
+        self.assertFalse(self.requests)
+
+    def test_waiting_process_is_not_restarted(self):
+        self.assertRaises(ValueError, self.invoke, "etcd Running OK", "etcd Waiting Fail")
         self.assertFalse(self.requests)

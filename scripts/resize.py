@@ -168,10 +168,17 @@ def restart_cp3(config):
         if not re.search(r"\betcd\s+Running\s+OK\b", talos(config, index, "service")):
             raise ValueError("Surviving member unhealthy")
         print(index, "healthy with three members", flush=True)
-    if not re.search(r"\betcd\s+(Running|Waiting|Failed)\s+Fail\b", talos(config, 3, "service")):
-        raise ValueError("No confirmed cp-3 etcd failure")
+    for _ in range(10):
+        services = talos(config, 3, "service")
+        if re.search(r"\betcd\s+Running\s+Fail\b", services):
+            break
+        if not re.search(r"\betcd\s+(Waiting|Failed)\s+Fail\b", services):
+            raise ValueError("No confirmed cp-3 etcd failure")
+        time.sleep(2)
+    else:
+        raise ValueError("No running etcd process on cp-3")
     print("Requesting one cp-3 etcd restart", flush=True)
-    talos(config, 3, "service", "etcd", "restart")
+    talos(config, 3, "restart", "--namespace", "system", "etcd")
     print("Restart request completed", flush=True)
     for _ in range(12):
         time.sleep(10)

@@ -112,6 +112,7 @@ monthly change the target adds.
 | E46 | Grafana plugin source (`grafana.com`, redirecting to `storage.googleapis.com`) | U→X | Grafana downloads its one plugin, the VictoriaLogs data source, when its pod starts | A new Grafana pod starts without the logs data source; metrics and alerting are untouched | **No:** it can only serve a plugin to Grafana, which reads but cannot change the cluster | Egress allowed by name for Grafana only | c | Bake the plugin into a mirrored image or serve it from Zot | S | 0,00 |
 | E48 | ClickUp (staging's tracker, the *Staging fixture* List) | U→X, X→U | Staging's ploegd and Unfold read the List, assign, comment and move statuses with the Ploeg bot's token, a copy of the homelab's; ClickUp's webhook posts to `/webhooks/tracker/clickup` | Staging takes no new work; Runs in flight finish | **No:** it steers staging Runs, which treat tracker text as untrusted; no infrastructure write | HMAC on webhooks, ploegd re-reads the API; only the bot's assignment dispatches, and only on this List; the token also reaches the homelab's Lists | c | Stays for staging | – | 0,00 |
 | E52 | The social networks the planner posts to (LinkedIn, Bluesky with `plc.directory`, `mastodon.social`) and Google's sign-in (`oauth2.googleapis.com`, `www.googleapis.com`) | U→X, X→U | TryPost ([social-planner](../runbooks/social-planner.md)): placing planned posts, connecting an account, signing people in; the networks fetch a post's pictures from its public name | That network's posts wait or fail and say so; with Google down nobody new signs in | No: it can only refuse or alter our own posts; the tokens open the connected accounts and nothing here | Egress by name for the planner only; tokens encrypted in its database | a | Stays | – | 0,00 |
+| E53 | GitHub installation tokens and public package registries | U→X | [Self-hosted Renovate](../runbooks/renovate.md), initially suspended | New proposals wait | A compromised account can propose changes within one repository | Read-only first scans, isolated jobs, short-lived tokens and branch protection | c | Retire the prior schedulers after verification | S | Existing CI capacity |
 
 ## Classification
 
@@ -188,6 +189,8 @@ at its row.
 | `tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev` | E48, E49 |
 | `repo.packagist.org`, `packagist.org`, `codeload.github.com`, `index.crates.io`, `static.crates.io`, `static.rust-lang.org` | E50 |
 | `*.actions.githubusercontent.com`, `*.blob.core.windows.net`, `mcr.microsoft.com`, `raw.githubusercontent.com`, `releases.astral.sh`, `uploads.github.com`, `services.gradle.org`, `plugins.gradle.org`, `plugins-artifacts.gradle.org`, `repo.maven.apache.org`, `*.webgrip.dev` | E51 |
+| `api.github.com` | E53 |
+| `docs.renovatebot.com` | none: JSON schema identifier in runner configuration |
 | `slsa.dev`, `spdx.dev` | none: predicate type identifiers in attestations, never contacted |
 | `token.actions.githubusercontent.com` | none: the OIDC issuer a keyless unfold-hq or ploeg-hq signature's certificate must name, never contacted |
 | `ops.unfoldhq.dev`, `hubble.ops.unfoldhq.dev`, `headlamp.ops.unfoldhq.dev`, `policy-reporter.ops.unfoldhq.dev` | E13, E27, E33: the cluster's own consoles behind its Gateway on the tailnet; login goes through Authentik, the certificate through Cloudflare DNS-01 and Let's Encrypt |

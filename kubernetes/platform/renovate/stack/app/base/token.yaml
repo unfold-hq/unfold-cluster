@@ -1,0 +1,36 @@
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: GithubAccessToken
+metadata:
+  name: installation
+spec:
+  appID: "0"
+  installID: "0"
+  auth:
+    privateKey:
+      secretRef:
+        name: renovate-app
+        key: private_key
+  permissions:
+    contents: read
+    issues: read
+    pull_requests: read
+    checks: read
+    statuses: read
+    vulnerability_alerts: read
+  repositories: [unconfigured]
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: token
+  annotations:
+    wellhead.dev/origin: "minted"
+spec:
+  refreshInterval: 10m
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: GithubAccessToken
+          name: installation

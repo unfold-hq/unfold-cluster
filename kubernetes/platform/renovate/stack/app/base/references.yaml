@@ -1,0 +1,6 @@
+---
+nameReference:
+  - kind: GithubAccessToken
+    fieldSpecs:
+      - kind: ExternalSecret
+        path: spec/dataFrom/sourceRef/generatorRef/name

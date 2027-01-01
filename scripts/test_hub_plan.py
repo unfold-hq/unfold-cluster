@@ -1,5 +1,5 @@
 import unittest
-from hub_plan import check, prices, SERVER, TARGET, KEY, INSTALL
+from hub_plan import check, prices, available, SERVER
 
 
 class Guard(unittest.TestCase):
@@ -11,7 +11,7 @@ class Guard(unittest.TestCase):
                     delete_protection=True, rebuild_protection=True)
         self.node = node
         self.changes = [dict(mode="managed", address=a, change=dict(actions=["create"], before=None, after={}))
-                        for a in [SERVER, TARGET, KEY, INSTALL]]
+                        for a in [SERVER]]
         self.changes[0]["change"]["after"] = node
         self.plan = dict(resource_changes=self.changes)
 
@@ -20,9 +20,22 @@ class Guard(unittest.TestCase):
 
     def test_reject_other_changes(self):
         for addr in ['hcloud_server.worker["unfold-app-1"]', "hcloud_firewall.nodes", "hcloud_network.cluster"]:
-            self.changes[1]["address"] = addr
+            self.changes[0]["address"] = addr
             with self.assertRaises(ValueError):
                 check(self.plan, 7, 8)
+
+    def test_reject_bootstrap_and_firewall(self):
+        for addr, action in [('talos_machine_configuration_apply.worker["unfold-app-2"]', "create"),
+                             ("hcloud_firewall.disk_kms", "update")]:
+            extra = dict(mode="managed", address=addr, change=dict(actions=[action], before=None))
+            with self.assertRaises(ValueError):
+                check(dict(resource_changes=self.changes + [extra]), 7, 8)
+
+    def test_available_only_in_requested_location(self):
+        location = dict(name="fsn1", available=True, deprecation=None)
+        for changes, expected in [({}, True), (dict(available=False), False), (dict(name="nbg1"), False),
+                                  (dict(deprecation={"announced": "today"}), False)]:
+            self.assertEqual(available([dict(name="cx33", locations=[dict(location, **changes)])]), expected)
 
     def test_reject_replacement(self):
         self.changes[0]["change"]["actions"] = ["delete", "create"]

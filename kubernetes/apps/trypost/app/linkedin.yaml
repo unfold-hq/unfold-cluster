@@ -1,0 +1,30 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: trypost-linkedin
+  annotations:
+    wellhead.dev/origin: "provided"
+    wellhead.dev/how: "A LinkedIn app with the products Share on LinkedIn and Sign In with LinkedIn using OpenID Connect, from linkedin.com/developers/apps, Auth tab: client-id is the Client ID, client-secret the Primary Client Secret."
+    wellhead.dev/docs: "https://forgejo.webgrip.dev/webgrip/unfold-cluster/src/branch/main/docs/runbooks/social-planner.md#linkedin"
+    wellhead.dev/verify: "format"
+    wellhead.dev/verify.format.client-id: "[A-Za-z0-9]{10,}"
+    wellhead.dev/verify.format.client-secret: "\\S{12,}"
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao-homelab
+  target:
+    name: trypost-linkedin
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: LINKEDIN_CLIENT_ID
+      remoteRef:
+        key: unfold-main/trypost/linkedin
+        property: client-id
+    - secretKey: LINKEDIN_CLIENT_SECRET
+      remoteRef:
+        key: unfold-main/trypost/linkedin
+        property: client-secret

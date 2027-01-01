@@ -349,6 +349,12 @@ spec:
         },
         {
           "type": "link",
+          "url": "/d/unfold-usage",
+          "title": "Variable costs",
+          "keepTime": false
+        },
+        {
+          "type": "link",
           "url": "/d/ploeg-spend",
           "title": "Agent spend · USD",
           "keepTime": true

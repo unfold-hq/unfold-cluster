@@ -40,7 +40,7 @@ total = f'({compute} + {storage} + {headscale} + {snapshot:.8f})'
 other = f'max by (node) ({cpu},node!~"{fixed}"}})'
 active = f'kube_pod_status_phase{{{scope},phase=~"Running|Pending"}} == 1'
 basis = "EUR excluding VAT per full month at current capacity. List prices reviewed 2027-01-01. No invoice or usage to date."
-links = [("unfold-cost", "Monthly estimate"), ("unfold-allocation", "Allocation"), ("ploeg-spend", "Agent spend · USD")]
+links = [("unfold-cost", "Monthly estimate"), ("unfold-allocation", "Allocation"), ("unfold-usage", "Variable costs"), ("ploeg-spend", "Agent spend · USD")]
 panels = []
 
 
@@ -72,9 +72,9 @@ def note(y, title, content):
 
 def save(filename, uid, title):
     dashboard = dict(uid=uid, title="Unfold / FinOps / " + title, schemaVersion=41, timezone="utc",
-                     tags=["unfold", "ops-consoles", "finops"], time={"from": "now-7d", "to": "now"},
+                     tags=["unfold", "ops-consoles", "finops"], time={"from": "now/M" if uid == "unfold-usage" else "now-7d", "to": "now"},
                      refresh="5m", panels=panels,
-                     links=[dict(type="link", url="/d/"+key, title=name, keepTime=True)
+                     links=[dict(type="link", url="/d/"+key, title=name, keepTime=key != "unfold-usage")
                             for key, name in links if key != uid])
     manifest = f"""---
 apiVersion: grafana.integreatly.org/v1beta1
@@ -121,3 +121,88 @@ panel("CPU used by node", (0, 19, 12, 8), '1 - avg by (node) (rate(node_cpu_seco
 panel("Other nodes · vCPU outside estimate", (12, 19, 12, 8), other, "Includes overflow and unknown names. Empty when none observed or metrics missing.", "short", "{{node}}", "timeseries")
 note(27, "Allocation boundaries", "Shared nodes are priced once. Namespace requests indicate demand and do not add to the bill. Unattached provider disks are invisible to Kubernetes. Check overflow separately. CPX42 with IPv4 costs €0.1122 per started hour, capped at €69.99 per server each UTC month. [Billing rules](https://docs.hetzner.com/cloud/billing/faq/)")
 save("allocation.yaml", "unfold-allocation", "Allocation")
+
+sql_source = dict(type="grafana-postgresql-datasource", uid="ploeg-staging")
+
+
+def agent_panel(title, position, query, description, unit="short", decimals=0, kind="stat"):
+    panel(title, position, "", description, unit, kind=kind)
+    item = panels[-1]
+    item["datasource"] = sql_source
+    item["fieldConfig"]["defaults"]["decimals"] = decimals
+    item["targets"] = [dict(refId="A", datasource=sql_source, editorMode="code",
+                            rawQuery=True, rawSql=query, format="table" if kind == "stat" else "time_series")]
+
+
+def run_stat(title, position, aggregate, description, unit="short", decimals=0):
+    query = f'SELECT {aggregate} AS "Value" FROM run_facts WHERE $__timeFilter(started_at)'
+    agent_panel(title, position, query, description, unit, decimals)
+
+
+window = "[$__range]"
+seconds = "$__range_s"
+fixed_ci = f'kube_node_labels{{{scope},node="unfold-ci-1",label_node_webgrip_io_pool="ci"}}'
+coverage = f'clamp_max(max(count_over_time({fixed_ci}{window})) * 30 / {seconds}, 1)'
+month = f'month(vector(time() - {seconds})) == month()'
+eligible = f'(({coverage} >= 0.98) and on() ({month}) and on() (vector({seconds}) <= 2592000) and on() {health})'
+pool = "label_node_webgrip_io_pool"
+temporary = f'kube_node_labels{{{scope},{pool}=~"ci|runs",node!~"{fixed}"}}'
+samples = f'max by (node,{pool}) (count_over_time({temporary}{window}))'
+hours = f'ceil({samples} / 120)'
+price = f'(clamp_max({hours} * 0.1114, 69.49) + clamp_max({hours} * 0.0008, 0.50))'
+estimate = f'((sum({price}) or vector(0)) and on() {eligible})'
+traffic = 'node_network_transmit_bytes_total{cluster="unfold",job="node-exporter",device=~"eth[0-9]+|en[a-z0-9]+"}'
+outbound = f'sum by (node) (max by (node, device) (increase({traffic}{window})))'
+run_stat("Recorded agent spend · USD", (0, 0, 6, 5), "sum(cost_usd)::float8",
+         "Staging runs started in the selected window. Excludes holds. May omit provider charges.", "currencyUSD", 2)
+run_stat("Runs with recorded cost", (6, 0, 5, 5), "count(cost_usd)",
+         "Counts non-null cost records, including recorded zeroes.")
+run_stat("Runs missing cost", (11, 0, 5, 5), "count(*) FILTER (WHERE cost_usd IS NULL)",
+         "Unpriced runs are absent from spend and average.")
+run_stat("USD per priced Run", (16, 0, 8, 5), "avg(cost_usd)::float8",
+         "Recorded staging USD divided by priced runs. No data when none are priced.", "currencyUSD", 4)
+note(5, "Selected period · UTC", "Agent costs come from Ploeg staging. Do not add a provider bill for the same calls. "
+     "See **Agent spend** for teams and models. The default period starts on the first of this month.\n\n"
+     "Temporary capacity is a separate net EUR estimate. Use a single calendar month, up to 30 days. "
+     "A missing estimate can indicate incomplete monitoring. No exchange rate is assumed.")
+panel("Temporary nodes · estimated EUR", (0, 10, 7, 5), estimate,
+      "Observed CPX42 and IPv4. Round started hours per node within the selected period, then cap separately.")
+panel("Estimated EUR by pool", (7, 10, 10, 5), f'sum by ({pool}) ({price}) and on() {eligible}',
+      "Net EUR. Empty when no temporary nodes were observed or coverage is insufficient.",
+      eur, "{{label_node_webgrip_io_pool}}", "bargauge")
+panel("Inventory coverage", (17, 10, 7, 5), coverage,
+      "Fixed CI pool label samples versus expected 30-second scrapes. At least 98% required.", "percentunit")
+panel("Estimated started hours by temporary node", (0, 15, 12, 9), f'sort_desc({hours} and on() {eligible})',
+      "CPX42 servers inferred from CI and Runs pool labels. Names must be unique. Boot and teardown can be missed.",
+      "short", "{{node}}", "bargauge")
+panel("Transmitted bytes by node", (12, 15, 12, 9), f'sort_desc({outbound})',
+      "Includes private traffic on Ethernet interfaces. Kubernetes nodes only. Not a billable traffic counter.",
+      "decbytes", "{{node}}", "bargauge")
+note(24, "Check against the provider", "CPX42 plus IPv4 costs €0.1122 per started hour, up to €69.99 per server each UTC month. "
+     "Unregistered servers and gaps in sampling can change the invoice. Do not sum overlapping windows.\n\n"
+     "Only eligible outbound traffic above the provider allowance costs extra. Check the invoice for transfer, backups, "
+     "detached volumes, discounts and credits. [Billing rules](https://docs.hetzner.com/cloud/billing/faq/)")
+daily = """SELECT date_trunc('day', started_at, 'UTC') AS time, sum(cost_usd)::float8 AS "Recorded USD"
+FROM run_facts WHERE $__timeFilter(started_at) GROUP BY 1 ORDER BY 1"""
+agent_panel("Daily recorded agent costs", (0, 29, 14, 8), daily,
+            "Staging USD by UTC start date. First and last days can be partial.", "currencyUSD", 2, "timeseries")
+forecast = """WITH period AS (
+    SELECT date_trunc('month', now() AT TIME ZONE 'UTC') AS first_day,
+           date_trunc('day', now() AT TIME ZONE 'UTC') AS today
+)
+SELECT CASE WHEN today - first_day >= interval '3 days' AND count(*) = count(cost_usd)
+    THEN sum(cost_usd)::float8 * extract(day FROM first_day + interval '1 month' - first_day)
+         / nullif(extract(day FROM today - first_day), 0) END AS "Projected USD"
+FROM period JOIN run_facts ON started_at >= first_day AT TIME ZONE 'UTC'
+    AND started_at < today AT TIME ZONE 'UTC'
+GROUP BY first_day, today"""
+agent_panel("Current month forecast · agent USD", (14, 29, 10, 8), forecast,
+            "Independent of picker. Average per elapsed UTC day times days this month. Requires three full days and no unpriced records. Compares with the last full UTC month. Assumes steady demand and complete history.",
+            "currencyUSD", 2)
+previous = """WITH period AS (SELECT date_trunc('month', now() AT TIME ZONE 'UTC') AS first_day)
+SELECT CASE WHEN count(*) = count(cost_usd) THEN sum(cost_usd)::float8 END AS "Previous USD"
+FROM period JOIN run_facts ON started_at >= (first_day - interval '1 month') AT TIME ZONE 'UTC'
+    AND started_at < first_day AT TIME ZONE 'UTC'"""
+panels[-1]["targets"].append(dict(panels[-1]["targets"][0], refId="B", rawSql=previous))
+panels[-1]["options"]["textMode"] = "value_and_name"
+save("usage.yaml", "unfold-usage", "Variable costs")

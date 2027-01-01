@@ -141,3 +141,25 @@ For a closed month, compare project lines only. Apply [started hours and monthly
 per server and address before summing. Check deleted and temporary nodes, storage duration, detached disks,
 traffic, backup fees, credits and rounding separately. Current inventory cannot reconstruct those charges.
 No invoice is imported or reconciled automatically. Do not treat this estimate as accrued spend or a forecast.
+
+### Variable costs
+
+[Variable costs](https://grafana.ops.unfoldhq.dev/d/unfold-usage) opens at UTC month start.
+Staging USD comes from the read-only Ploeg data source by Run start time. Null costs count as
+missing. Recorded zeroes count as priced. Only compare with provider invoices covering the same
+calls. The projection uses elapsed complete UTC days including idle days, ignores the picker and
+requires three complete days and no null costs among recorded Runs. Late settlements, unrecorded
+calls and changing demand can move the result. The previous calendar month is the comparison.
+
+For temporary nodes the dashboard counts 30-second samples of the CI and Runs pool labels,
+excludes fixed names, rounds up hours for each distinct node and applies separate monthly caps
+to CPX42 and IPv4. Use a single UTC month within the 30-day metrics retention window.
+A working scrape and 98% coverage of the fixed CI label are required even to display zero.
+A missing fixed reference, a longer period or a cross-month selection hides the estimate.
+The first and last samples can miss startup or shutdown. Unregistered nodes, reused names,
+scrape gaps and a change of SKU can all distort the result. Compare actual provider hours
+before closing a month. Never add a provider total to its estimated components.
+
+Ethernet transmit counters include private bytes and exclude machines outside the cluster.
+They are an investigation aid. Use the provider's eligible traffic, allowance and invoiced
+overage for billing. The dashboard has no billing credentials or invoice import.

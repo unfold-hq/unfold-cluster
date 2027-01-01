@@ -5,4 +5,7 @@ metadata:
   name: renovate
   labels:
     pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    external-secrets.webgrip.io/openbao-homelab: allowed
     ploeg.webgrip.dev/isolation-class: hardened

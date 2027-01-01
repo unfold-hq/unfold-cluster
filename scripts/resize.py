@@ -340,7 +340,30 @@ def listeners(config):
                 print("listener", index, match[2], address_type(match[1]), owner[1] if owner else "unknown", flush=True)
 
 
+def system_health(config):
+    ip = "10.64.0.51"
+    for query in ("service", "logs kubelet --tail 200", "logs controller-runtime --tail 100", "dmesg"):
+        try:
+            result = subprocess.run(["talosctl", "--talosconfig", "/dev/stdin", "-e", ip, "-n", ip, *query.split()],
+                                    input=config, capture_output=True, timeout=15)
+        except subprocess.TimeoutExpired:
+            print("system-1 timeout", query)
+            continue
+        print("system-1", query, result.returncode)
+        lines = result.stdout.decode(errors="replace").lower().splitlines()[-200:]
+        if query == "service":
+            for line in lines:
+                match = re.search(r"\b(kubelet|apid|containerd|machined|trustd)\s+(running|waiting|failed|stopped)\s+(ok|fail|unknown|\?)", line)
+                if match:
+                    print("system-1", *match.groups())
+        for term in ("timeout", "deadline exceeded", "lease", "refused", "no route", "unreachable", "certificate", "unauthorized", "out of memory", "blocked for more", "i/o error", "no space", "10.64.0.10:", "10.64.0.11:", "10.64.0.12:", "10.64.0.13:"):
+            count = sum(term in line for line in lines)
+            if count:
+                print("system-1", term, count)
+
+
 def diagnose(config):
+    system_health(config)
     listeners(config)
     for namespace in ("system", "cri"):
         rows = talos(config, 3, "containers", "--namespace", namespace).splitlines()[1:]

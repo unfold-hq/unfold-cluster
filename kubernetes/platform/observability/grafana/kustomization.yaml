@@ -12,6 +12,7 @@ resources:
 configMapGenerator:
   - name: grafana-dashboards
     files:
+      - dashboards/ploeg-agents-run.json
       - dashboards/unfold-desktop-mine.json
       - dashboards/unfold-desktop-shared.json
       - dashboards/unfold-staging-desktop-mine.json

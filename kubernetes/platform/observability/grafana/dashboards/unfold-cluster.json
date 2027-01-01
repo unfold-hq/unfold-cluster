@@ -221,7 +221,7 @@
       "id": 6,
       "type": "stat",
       "title": "etcd has a leader",
-      "description": "Needs the Talos patch that serves etcd metrics on port 2381.",
+      "description": "No metrics means the query has no samples. Check Scrape up in Members and the Alloy path to TCP 2383 on each control plane.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -239,7 +239,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "min(etcd_server_has_leader{cluster=\"unfold\"})",
+          "expr": "min(etcd_server_has_leader{cluster=\"unfold\"}) or vector(-1)",
           "instant": true,
           "range": false
         }
@@ -274,6 +274,10 @@
                 "1": {
                   "text": "Yes",
                   "color": "green"
+                },
+                "-1": {
+                  "text": "No metrics",
+                  "color": "orange"
                 }
               }
             }
@@ -1917,7 +1921,7 @@
       "id": 36,
       "type": "stat",
       "title": "Members with a leader",
-      "description": "",
+      "description": "No metrics means the query has no samples. Check Scrape up in Members and the Alloy path to TCP 2383 on each control plane.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -1935,7 +1939,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "sum(etcd_server_has_leader{cluster=\"unfold\"}) or vector(0)",
+          "expr": "sum(etcd_server_has_leader{cluster=\"unfold\"}) or vector(-1)",
           "instant": true,
           "range": false
         }
@@ -1958,7 +1962,18 @@
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No metrics",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -1980,7 +1995,7 @@
       "id": 37,
       "type": "stat",
       "title": "Leader changes, 24h",
-      "description": "",
+      "description": "No metrics means the query has no samples. Check Scrape up in Members and the Alloy path to TCP 2383 on each control plane.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -1998,7 +2013,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "max(increase(etcd_server_leader_changes_seen_total{cluster=\"unfold\"}[24h])) or vector(0)",
+          "expr": "max(increase(etcd_server_leader_changes_seen_total{cluster=\"unfold\"}[24h])) or vector(-1)",
           "instant": true,
           "range": false
         }
@@ -2022,7 +2037,18 @@
           "color": {
             "mode": "thresholds"
           },
-          "decimals": 0
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No metrics",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -2044,7 +2070,7 @@
       "id": 38,
       "type": "stat",
       "title": "Largest database",
-      "description": "",
+      "description": "No metrics means the query has no samples. Check Scrape up in Members and the Alloy path to TCP 2383 on each control plane.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -2062,7 +2088,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "max(etcd_mvcc_db_total_size_in_bytes{cluster=\"unfold\"})",
+          "expr": "max(etcd_mvcc_db_total_size_in_bytes{cluster=\"unfold\"}) or vector(-1)",
           "instant": true,
           "range": false
         }
@@ -2081,7 +2107,18 @@
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No metrics",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -2103,7 +2140,7 @@
       "id": 39,
       "type": "stat",
       "title": "Of quota",
-      "description": "",
+      "description": "No metrics means the query has no samples. Check Scrape up in Members and the Alloy path to TCP 2383 on each control plane.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -2121,7 +2158,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "max(etcd_mvcc_db_total_size_in_bytes{cluster=\"unfold\"} / etcd_server_quota_backend_bytes{cluster=\"unfold\"})",
+          "expr": "max(etcd_mvcc_db_total_size_in_bytes{cluster=\"unfold\"} / etcd_server_quota_backend_bytes{cluster=\"unfold\"}) or vector(-1)",
           "instant": true,
           "range": false
         }
@@ -2149,7 +2186,18 @@
           "color": {
             "mode": "thresholds"
           },
-          "decimals": 1
+          "decimals": 1,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No metrics",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -2171,7 +2219,7 @@
       "id": 40,
       "type": "stat",
       "title": "WAL fsync p99",
-      "description": "",
+      "description": "No metrics means the query has no samples. Check Scrape up in Members and the Alloy path to TCP 2383 on each control plane.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -2189,7 +2237,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "max(histogram_quantile(0.99, sum by (node, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{cluster=\"unfold\"}[5m]))))",
+          "expr": "max(histogram_quantile(0.99, sum by (node, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{cluster=\"unfold\"}[5m])))) or vector(-1)",
           "instant": true,
           "range": false
         }
@@ -2217,7 +2265,18 @@
           "color": {
             "mode": "thresholds"
           },
-          "decimals": 3
+          "decimals": 3,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No metrics",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -2239,7 +2298,7 @@
       "id": 41,
       "type": "stat",
       "title": "Failed proposals, 1h",
-      "description": "",
+      "description": "No metrics means the query has no samples. Check Scrape up in Members and the Alloy path to TCP 2383 on each control plane.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -2257,7 +2316,7 @@
             "type": "prometheus",
             "uid": "unfold-prometheus"
           },
-          "expr": "sum(increase(etcd_server_proposals_failed_total{cluster=\"unfold\"}[1h])) or vector(0)",
+          "expr": "sum(increase(etcd_server_proposals_failed_total{cluster=\"unfold\"}[1h])) or vector(-1)",
           "instant": true,
           "range": false
         }
@@ -2281,7 +2340,18 @@
           "color": {
             "mode": "thresholds"
           },
-          "decimals": 0
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No metrics",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -2303,7 +2373,7 @@
       "id": 42,
       "type": "table",
       "title": "Members",
-      "description": "",
+      "description": "Scrape up is 1 on success and 0 on failure. Missing cells indicate unavailable samples.",
       "datasource": {
         "type": "prometheus",
         "uid": "unfold-prometheus"
@@ -2369,6 +2439,17 @@
           "instant": true,
           "range": false,
           "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "expr": "max by (node) (up{cluster=\"unfold\",job=\"etcd\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
       "transformations": [
@@ -2387,7 +2468,8 @@
               "Value #B": "Database",
               "Value #C": "In use",
               "Value #D": "WAL fsync p99",
-              "Value #E": "Commit p99"
+              "Value #E": "Commit p99",
+              "Value #F": "Scrape up"
             },
             "indexByName": {
               "node": 0,
@@ -2395,7 +2477,8 @@
               "Database": 2,
               "In use": 3,
               "WAL fsync p99": 4,
-              "Commit p99": 5
+              "Commit p99": 5,
+              "Scrape up": 6
             }
           }
         }

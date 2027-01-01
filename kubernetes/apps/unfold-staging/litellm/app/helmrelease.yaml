@@ -31,6 +31,18 @@ spec:
           priorityClassName: hub-critical
           nodeSelector:
             node.webgrip.io/pool: unfold
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    namespaces:
+                      - unfold-staging
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: unfold
+                        app.kubernetes.io/instance: unfold
           tolerations:
             - key: node.webgrip.io/pool
               operator: Equal

@@ -139,7 +139,7 @@ The apply run installs `talosctl` and `kubectl` and writes the cluster's talosco
 
 Start with unfold-cp-3. Confirm a fresh successful snapshot restore, three healthy etcd members and a responsive API on both surviving nodes. Stop if any check fails. Review the plan for one in-place CPX32 resize with the disk preserved. Reject replacement, other server changes or unrelated drift. Expect a power cycle.
 
-After the digest-approved apply, verify the original node identity, Ready status, etcd quorum and API readiness. Observe memory pressure, lease renewals and garbage collection for at least 30 minutes. Stop on any regression. Repeat in separate reviewed changes for cp-2 and then cp-1. Remove the exception when the default becomes CPX32.
+After the digest-approved apply, verify the original node identity, Ready status, etcd quorum and API readiness. Observe memory pressure, lease renewals and garbage collection for at least 30 minutes. Stop on any regression. Repeat in separate reviewed changes for cp-1 and then cp-2 because cp-1 is CPU saturated. Remove the exception when the default becomes CPX32.
 
 ## Temporary GitHub resize
 

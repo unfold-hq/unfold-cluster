@@ -134,3 +134,9 @@ The apply run installs `talosctl` and `kubectl` and writes the cluster's talosco
 - **at the guard**: a node is not Ready, etcd lacks a member, or the KMS does not answer. Nothing was touched. Run `diagnose`, fix the cause, dispatch again.
 - **at the drain**: the node is uncordoned and untouched; a PodDisruptionBudget or a stuck pod held it. Fix that and dispatch again.
 - **after the reset**: the node is wiped. Dispatch the apply again with the new digest; `terraform_data.disk_encryption_reinstall` was tainted, finds the node in maintenance mode, and the config apply and rejoin carry on. Do not start another node before `diagnose` shows this one `luks2` and Ready, and etcd with three members.
+
+## Resize the control planes in stages
+
+Start with unfold-cp-3. Confirm a fresh successful snapshot restore, three healthy etcd members and a responsive API on both surviving nodes. Stop if any check fails. Review the plan for one in-place CPX32 resize with the disk preserved. Reject replacement, other server changes or unrelated drift. Expect a power cycle.
+
+After the digest-approved apply, verify the original node identity, Ready status, etcd quorum and API readiness. Observe memory pressure, lease renewals and garbage collection for at least 30 minutes. Stop on any regression. Repeat in separate reviewed changes for cp-2 and then cp-1. Remove the exception when the default becomes CPX32.

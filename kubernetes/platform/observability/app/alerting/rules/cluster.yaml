@@ -30,7 +30,7 @@ groups:
           team: platform
         annotations:
           summary: "Unfold collects metrics but none from etcd"
-          description: "etcd serves metrics on port 2383 of each control plane (listen-metrics-urls in infra/talos.tf), and Talos 1.14 only starts it with a changed setting at the next reboot of the node. Without them the etcd alerts below cannot fire."
+          description: "Check etcd health and the scrape path to TCP 2383. Talos supplies the HTTP listener. A duplicate metrics listener prevents etcd startup."
       - alert: UnfoldScrapeTargetDown
         expr: count by (job) (up{cluster="unfold",job!~"apiserver|etcd"} == 0) > 0
         for: 1h

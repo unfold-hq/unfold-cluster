@@ -24,9 +24,24 @@ def render(path):
 
 
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
-assert set(units) == {"openbao-bootstrap", "openbao"}
+assert set(units) == {"openbao-bootstrap", "openbao", "openbao-seal-window"}
 assert {name: spec["suspend"] for name, spec in units.items()} == {
-    "openbao-bootstrap": False, "openbao": True,
+    "openbao-seal-window": False, "openbao-bootstrap": False, "openbao": True,
+}
+check = units["openbao-seal-window"]
+assert check["prune"] and check["deletionPolicy"] == "Delete"
+access = render(root / check["path"])
+assert sorted(item["kind"] for item in access) == ["Role", "RoleBinding"]
+owner = {"name": "openbao-seal-window", "namespace": "openbao"}
+rbac = "rbac.authorization.k8s.io"
+assert next(item for item in access if item["kind"] == "Role") == {
+    "apiVersion": f"{rbac}/v1", "kind": "Role", "metadata": owner,
+    "rules": [{"apiGroups": [""], "resources": ["secrets"], "verbs": ["create"]}],
+}
+assert next(item for item in access if item["kind"] == "RoleBinding") == {
+    "apiVersion": f"{rbac}/v1", "kind": "RoleBinding", "metadata": owner,
+    "roleRef": {"apiGroup": rbac, "kind": "Role", "name": owner["name"]},
+    "subjects": [{"apiGroup": rbac, "kind": "User", "name": "oidc:ryangr0"}],
 }
 bootstrap = units["openbao-bootstrap"]
 assert not bootstrap["prune"] and not bootstrap["wait"]

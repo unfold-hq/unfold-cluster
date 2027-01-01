@@ -41,6 +41,7 @@ ok["promql_expr_test"].append(dict(expr=queries["Volume allocation · EUR/month"
                                   exp_samples=[dict(labels='{namespace="'+ns+'"}', value=0.572)
                                                for ns in ("demo", "Unallocated")]))
 for expr in queries.values():
+    expr = expr.replace("$__from", "0").replace("$__to", "3600000")
     expr = expr.replace("$__range_s", "3600").replace("$__range", "1h")
     ok["promql_expr_test"].append(dict(expr=f"({expr}) unless on() vector(1)", eval_time="0m", exp_samples=[]))
 partial = test(fleet)
@@ -50,7 +51,7 @@ cases = [ok, partial, test(fleet, up=0), test(fleet, volumes=False), test(dict(f
          test(dict(fleet, **{"cp-3": 2}), totals={"Above / below baseline": 0})]
 
 
-def usage(minutes, observed, reference=None, expected=None):
+def usage(minutes, observed, reference=None, expected=None, skew=0, start=0):
     interval = f"{minutes}m"
     duration = minutes * 60
     selector = ',node="unfold-ci-1",label_node_webgrip_io_pool="ci"'
@@ -61,7 +62,8 @@ def usage(minutes, observed, reference=None, expected=None):
     for name, pool, count in observed:
         data.append(sample("kube_node_labels", f"1x{count - 1}",
                            f',node="{name}",label_node_webgrip_io_pool="{pool}"'))
-    expr = queries["Temporary nodes · estimated EUR"].replace("$__range_s", str(duration)).replace("$__range", interval)
+    expr = queries["Temporary nodes · estimated EUR"].replace("$__range_s", str(duration + skew)).replace("$__range", interval)
+    expr = expr.replace("$__from", str(start * 1000)).replace("$__to", str((start + duration + skew) * 1000))
     if step == 3600:
         expr = expr.replace(" / 120)", " / 1)").replace(" * 30 / ", " * 3600 / ")
     result = [] if expected is None else [dict(labels="{}", value=expected)]
@@ -71,6 +73,7 @@ def usage(minutes, observed, reference=None, expected=None):
 
 burst = [("worker-a", "ci", 122), ("worker-b", "runs", 3), ("ignore", "system", 3)]
 cases.extend([usage(90, burst, expected=0.3366), usage(90, [], expected=0),
+              usage(90, burst, expected=0.3366, skew=1), usage(90, burst, start=31 * 86400 - 1800),
               usage(90, burst, reference="1x10"), usage(90, [], reference="1x10"),
               usage(28 * 1440, [("long", "ci", 673)], expected=69.99),
               usage(31 * 1440, burst)])

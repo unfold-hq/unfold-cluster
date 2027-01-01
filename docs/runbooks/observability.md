@@ -159,6 +159,7 @@ calls and changing demand can move the result. The previous calendar month is th
 For temporary nodes the dashboard counts 30-second samples of the CI and Runs pool labels,
 excludes fixed names, rounds up hours for each distinct node and applies separate monthly caps
 to CPX42 and IPv4. Use a single UTC month within the 30-day metrics retention window.
+The calendar check uses the picker endpoints in UTC because the query evaluation time can be rounded.
 A working scrape and 98% coverage of the fixed CI label are required even to display zero.
 A missing fixed reference, a longer period or a cross-month selection hides the estimate.
 The first and last samples can miss startup or shutdown. Unregistered nodes, reused names,

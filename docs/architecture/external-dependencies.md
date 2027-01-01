@@ -192,7 +192,7 @@ at its row.
 | `token.actions.githubusercontent.com` | none: the OIDC issuer a keyless unfold-hq or ploeg-hq signature's certificate must name, never contacted |
 | `ops.unfoldhq.dev`, `hubble.ops.unfoldhq.dev`, `headlamp.ops.unfoldhq.dev`, `policy-reporter.ops.unfoldhq.dev` | E13, E27, E33: the cluster's own consoles behind its Gateway on the tailnet; login goes through Authentik, the certificate through Cloudflare DNS-01 and Let's Encrypt |
 | `staging-app.unfoldhq.dev` | E27: Unfold staging's own public name, served from this cluster through the Cloudflare Tunnel and Access ([unfold-staging-edge](../runbooks/unfold-staging-edge.md)); the apply manages it through `api.cloudflare.com` |
-| `grafana.webgrip.dev` | none: a dashboard link a viewer follows to the homelab FinOps dashboard, never contacted by the cluster |
+| `docs.hetzner.com` | none: a viewer follows the billing rules link from the FinOps allocation dashboard, never contacted by the cluster |
 | `kubernetes.io`, `git.k8s.io`, `datatracker.ietf.org`, `tools.ietf.org`, `www.rfc-editor.org`, `fetch.spec.whatwg.org` | none: specification links in the Gateway API CRD descriptions, never contacted |
 | `ploeg.webgrip.dev` | none: a label and annotation prefix, never contacted |
 | `hooks.slack.com`, `ping.ohdear.app` | E15 replacement, dormant. Independent Slack webhooks and external heartbeat for [alert routing](../runbooks/independent-alerting.md). |

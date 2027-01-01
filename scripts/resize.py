@@ -141,6 +141,23 @@ def summarize_etcd(data):
         if not isinstance(event, dict):
             continue
         message = event.get("msg", "")
+        if event.get("level") in ("error", "fatal", "panic") or message in ("discovery failed", "failed to process raft message", "rejected connection on peer endpoint", "setting up serving from embedded etcd failed."):
+            allowed = set(("etcd etcdserver raft rafthttp error failed to start server member cluster remote local peer "
+                           "has been permanently removed from the not found id mismatch different already exists "
+                           "initial corruption check data inconsistency detected corrupt alarm hash kv hashkv compacted "
+                           "database snapshot backend wal log index revision is higher than lower out of range "
+                           "request timed timeout context deadline exceeded canceled stopped closed connection reset by "
+                           "broken pipe tls certificate expired invalid name ip address does match no route host "
+                           "bind cannot assign requested listen tcp transport use network unavailable stream "
+                           "reader writer sending receiving too large too many open files permission denied "
+                           "leader lost election term unable publish through discovery bootstrap configuration "
+                           "eof unexpected size limit exceeded quota space left on device checksum crc conflict "
+                           "unhealthy response client endpoint http bad status code forbidden rejected unauthenticated "
+                           "could get read write directory missing old new version downgrade unsupported "
+                           "recovered restore file path unable refused learner operation canceled behind").split())
+            terms = re.findall(r"[a-z]+", str(event.get("error", event.get("err", ""))))
+            print("failure detail", event.get("level") if event.get("level") in ("fatal", "panic") else "error",
+                  " ".join(w for w in terms if w in allowed)[:160], flush=True)
         if not re.fullmatch(r"[a-z .,-]{1,140}", message) or re.search(r"[a-z]{20}", message):
             message = "other"
         peers = [str(i) for i in (1, 2, 3) if f"10.64.0.1{i}:" in line]
@@ -166,7 +183,7 @@ def etcd_pid(config):
     return None
 
 
-def restart_cp3(config):
+def check_survivors(config):
     expected = {"unfold-cp-1", "unfold-cp-2", "unfold-cp-3"}
     for index in (1, 2):
         members = talos(config, index, "etcd", "members").splitlines()[1:]
@@ -176,6 +193,10 @@ def restart_cp3(config):
         if not re.search(r"\betcd\s+Running\s+OK\b", talos(config, index, "service")):
             raise ValueError("Surviving member unhealthy")
         print(index, "healthy with three members", flush=True)
+
+
+def restart_cp3(config):
+    check_survivors(config)
     for _ in range(10):
         services = talos(config, 3, "service")
         if re.search(r"\betcd\s+Running\s+Fail\b", services):
@@ -185,14 +206,15 @@ def restart_cp3(config):
         time.sleep(2)
     else:
         raise ValueError("No running etcd process on cp-3")
-    for _ in range(10):
+    for _ in range(60):
         pid = etcd_pid(config)
         if pid:
             break
         time.sleep(2)
     if not pid:
         raise ValueError("No matching live system container")
-    if not re.search(r"\betcd\s+Running\s+Fail\b", talos(config, 3, "service")):
+    check_survivors(config)
+    if pid != etcd_pid(config) or not re.search(r"\betcd\s+Running\s+Fail\b", talos(config, 3, "service")):
         raise ValueError("Target state changed")
     print("Requesting one cp-3 etcd restart", flush=True)
     try:

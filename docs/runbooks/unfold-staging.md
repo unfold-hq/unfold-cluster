@@ -84,6 +84,36 @@ The tunnel token is written by the `infra` apply that declares the tunnel, not b
 
 Generated in the cluster, never in OpenBao (External Secrets `Password` generators, `refreshInterval: "0"`): `litellm-generated` in `litellm-staging` (`LITELLM_MASTER_KEY`, `LITELLM_SALT_KEY`; the executor reads the master key from there through the `litellm-staging` SecretStore, whose service account may get that one Secret and nothing else, and for which External Secrets may mint a token through `external-secrets-litellm-master-reader-token`), and `unfold-credentials` (`PLOEG_OPERATOR_UNFOLD_TOKEN`, the token Unfold presents to ploegd, and `UNFOLD_ADMIN_PASSWORD`, the first administrator's password, unused while local sign-in is off). Reading it takes the break-glass kubeconfig, because `unfold-admins` may not read Secrets ([kubernetes-login](kubernetes-login.md#who-may-do-what)): `kubectl -n unfold-staging get secret unfold-credentials -o jsonpath='{.data.UNFOLD_ADMIN_PASSWORD}' | base64 -d`. People sign in through Authentik instead ([Sign-in](#sign-in)). The store key that encrypts Unfold's stored links and credentials is the file the workbench writes next to its database on the encrypted `unfold-data` volume.
 
+### Fireworks attribution for Unfold
+
+Before merging the billing release, confirm the staging key has been used exclusively for
+Unfold since a known date. In the existing secret store, set these three metadata fields
+at `unfold-main/staging/fireworks-attribution`. They are identifiers, never bearer tokens.
+
+| Property | Value |
+| --- | --- |
+| `account-id` | Account slug from the provider settings |
+| `api-key-id` | Stable `key_` ID from the usage export for the dedicated key |
+| `attribution-from` | First full UTC date of exclusive use, YYYY-MM-DD |
+
+The collector reuses the inference credential from `litellm-secret`. It must have permission to
+read its own usage costs. Do not grant account administrator access. The hourly CronJob at minute
+17 queries serverless usage for that ID only. A shared key cannot establish attribution. After a
+rotation update the ID and start date together. Days before that date retain the previous imports.
+Ownership corrections to previously imported dates require a separate reviewed reconciliation.
+
+Check that the ExternalSecret is Ready and the first Job completes. In Grafana open Variable costs.
+Compare a closed UTC day against the provider export grouped by API key before using the figures.
+The job rechecks 62 UTC dates including today and replaces daily values atomically, preserving
+older days. Failed fetches leave the previous totals in place. The month figure expires after
+three hours. Coverage counts fully attributed days only. Missing user attribution can make the
+self-scoped results incomplete. Do not treat gaps as zero or add the overlapping gateway estimate.
+Reported USD precede invoice adjustments, taxes, minimums and credits. Training, dedicated capacity
+and other keys are outside this view. The staging database stores daily totals and coverage only.
+
+Run `python3 -B scripts/test-fireworks.py` for the provider fixtures and use the disposable
+PostgreSQL test in the observability runbook for import replay and panel SQL.
+
 ## Sign-in
 
 Until the identity broker of Unfold's ADR-0058 runs, people sign in to staging with the homelab Authentik, as on production Unfold. The client is `unfold-staging`, public with PKCE, made by the homelab access plane (homelab-cluster `kubernetes/apps/security/access-plane/tofu/broker/applications.tf`) and open to the `unfold-admin` capability. Unfold's `config.auth.oidc` in `kubernetes/apps/unfold-staging/unfold/helmrelease.yaml` makes `unfold-app-admins` an admin. There is no client secret.

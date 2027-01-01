@@ -9,7 +9,15 @@ resources:
   - networkpolicy.yaml
   - litellm-master-reader.rbac.yaml
   - finops.yaml
+  - fireworks.yaml
 configMapGenerator:
+  - name: fireworks-cost
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - fireworks_cost.py
+      - fireworks.sql
   - name: litellm-config
     files:
       - config.yaml=litellm-config.yaml

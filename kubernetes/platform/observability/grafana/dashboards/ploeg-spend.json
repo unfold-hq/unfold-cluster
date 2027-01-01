@@ -1,0 +1,1632 @@
+{
+  "uid": "ploeg-spend",
+  "title": "Unfold 3: spend",
+  "description": "What the agents cost, on which model, for which team and task, and what that money delivered. Amounts are what the model gateway counted, in dollars, on the day a Run started.",
+  "tags": [
+    "unfold",
+    "unfold-product",
+    "ploeg"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "weekStart": "monday",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "refresh": "5m",
+  "fiscalYearStartMonth": 0,
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "datasource",
+        "name": "ploeg",
+        "label": "Environment",
+        "query": "grafana-postgresql-datasource",
+        "regex": "/^ploeg-/",
+        "multi": false,
+        "includeAll": false,
+        "refresh": 1,
+        "current": {
+          "selected": true,
+          "text": "ploeg-staging",
+          "value": "ploeg-staging"
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "type": "query",
+        "name": "team",
+        "label": "Team",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ploeg}"
+        },
+        "query": "SELECT DISTINCT team FROM work_items WHERE team <> '' ORDER BY 1",
+        "definition": "",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "team",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "type": "query",
+        "name": "model",
+        "label": "Model",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ploeg}"
+        },
+        "query": "SELECT DISTINCT model FROM run_facts WHERE $__timeFilter(started_at) ORDER BY 1",
+        "definition": "",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "model",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "type": "custom",
+        "name": "per",
+        "label": "Per",
+        "query": "hour,day,week,month",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "selected": true,
+          "text": "day",
+          "value": "day"
+        },
+        "options": [
+          {
+            "selected": false,
+            "text": "hour",
+            "value": "hour"
+          },
+          {
+            "selected": true,
+            "text": "day",
+            "value": "day"
+          },
+          {
+            "selected": false,
+            "text": "week",
+            "value": "week"
+          },
+          {
+            "selected": false,
+            "text": "month",
+            "value": "month"
+          }
+        ],
+        "hide": 0
+      }
+    ]
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "unfold-product"
+      ],
+      "title": "Unfold",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "ploeg-agents"
+      ],
+      "title": "Agents",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "desktop"
+      ],
+      "title": "Desktop",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "In this period",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Spent",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT COALESCE(sum(cost_usd), 0)::float8 FROM runs",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Per day",
+      "description": "Counted from the first Run in the period.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT sum(cost_usd)::float8 / GREATEST(EXTRACT(EPOCH FROM LEAST(now(), $__timeTo()::timestamptz) - GREATEST($__timeFrom()::timestamptz, min(started_at)))::float8 / 86400, 1) FROM runs",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "noValue": "no Runs",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Per merged pull request",
+      "description": "Everything spent, failed attempts included, divided by what was merged. With a model chosen above, only that model's cost counts.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT sum(cost_usd)::float8 / NULLIF((SELECT count(*) FROM pull_requests p JOIN work_items w ON w.id = p.work_item_id WHERE $__timeFilter(p.merged_at) AND w.team IN (${team:sqlstring})), 0) FROM runs",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "noValue": "none merged",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Spent on Runs that failed",
+      "description": "Agent errors and machine errors together.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT (sum(cost_usd) FILTER (WHERE result IN ('agent_failed', 'platform_failed')))::float8 / NULLIF(sum(cost_usd), 0)::float8 FROM runs",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "0%",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 0.2
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 0.4
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Held by Runs now",
+      "description": "Set aside for Runs that are busy. They seldom use all of it.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(sum(h.reserved), 0)::float8 FROM run_budget_holds h JOIN shifts s ON s.id = h.shift_id WHERE s.team IN (${team:sqlstring}) AND s.closed_at IS NULL",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "noValue": "no data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Runs without a cost",
+      "description": "The gateway never reported what these cost, so every amount here is too low by their share. A model with a price of 0 does have a cost: 0.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT (count(*) FILTER (WHERE cost_usd IS NULL AND result <> 'running'))::float8 / NULLIF(count(*) FILTER (WHERE result <> 'running'), 0) FROM runs",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "no Runs",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 0.05
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 0.25
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Spent, per model",
+      "description": "The six models that cost most; the others together.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT date_trunc('${per:raw}', started_at) AS time, CASE WHEN place <= 6 THEN model ELSE 'other' END AS metric, sum(cost_usd)::float8 AS value FROM runs JOIN (SELECT model AS name, rank() OVER (ORDER BY sum(cost_usd) DESC NULLS LAST, model) AS place FROM runs GROUP BY 1) t ON t.name = runs.model WHERE cost_usd > 0 GROUP BY 1, 2 ORDER BY 1, 2",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "noValue": "Nothing was spent",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "showPoints": "never",
+            "pointSize": 6,
+            "drawStyle": "bars",
+            "lineInterpolation": "linear",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Spent, per Role",
+      "description": "Building against testing and reviewing.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT date_trunc('${per:raw}', started_at) AS time, CASE WHEN place <= 6 THEN role ELSE 'other' END AS metric, sum(cost_usd)::float8 AS value FROM runs JOIN (SELECT role AS name, rank() OVER (ORDER BY sum(cost_usd) DESC NULLS LAST, role) AS place FROM runs GROUP BY 1) t ON t.name = runs.role WHERE cost_usd > 0 GROUP BY 1, 2 ORDER BY 1, 2",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "noValue": "Nothing was spent",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "showPoints": "never",
+            "pointSize": 6,
+            "drawStyle": "bars",
+            "lineInterpolation": "linear",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Where the money goes",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Per model",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT model AS \"Model\", count(*) AS \"Runs\", sum(cost_usd)::float8 AS \"Spent\", percentile_cont(0.5) WITHIN GROUP (ORDER BY cost_usd)::float8 AS \"Typical Run\", sum(cost_usd)::float8 / NULLIF(count(*) FILTER (WHERE result = 'finished'), 0) AS \"Per finished Run\", sum(read_tokens)::float8 AS \"Tokens read\", sum(cached_tokens)::float8 / NULLIF(sum(read_tokens) FILTER (WHERE cached_tokens IS NOT NULL), 0)::float8 AS \"From cache\" FROM runs GROUP BY 1 ORDER BY 3 DESC NULLS LAST",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "minWidth": 60
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "No Runs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Runs"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Spent"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "fieldMinMax",
+                "value": true
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Typical Run"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Per finished Run"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.width",
+                "value": 135
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tokens read"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From cache"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Per team",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT r.team AS \"Team\", count(*) AS \"Runs\", sum(r.cost_usd)::float8 AS \"Spent\", max(m.merged) AS \"Merged\", sum(r.cost_usd)::float8 / NULLIF(max(m.merged), 0) AS \"Per merged pull request\" FROM runs r LEFT JOIN (SELECT w.team, count(*) AS merged FROM pull_requests p JOIN work_items w ON w.id = p.work_item_id WHERE $__timeFilter(p.merged_at) GROUP BY 1) m ON m.team = r.team GROUP BY 1 ORDER BY 3 DESC NULLS LAST",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "minWidth": 60
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "No Runs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Runs"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Spent"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "fieldMinMax",
+                "value": true
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Merged"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Per merged pull request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Most expensive Work Items",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT w.title AS \"Work Item\", w.team AS \"Team\", count(*) AS \"Runs\", max(r.round) + 1 AS \"Rounds\", sum(r.cost_usd)::float8 AS \"Spent\", COALESCE(max(p.state), 'none') AS \"Pull request\", w.url AS link FROM runs r JOIN work_items w ON w.id = r.work_item_id LEFT JOIN LATERAL (SELECT state FROM pull_requests WHERE work_item_id = w.id ORDER BY (state = 'merged') DESC, id DESC LIMIT 1) p ON true GROUP BY w.id, w.title, w.team, w.url HAVING sum(r.cost_usd) > 0 ORDER BY 5 DESC LIMIT 25",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "minWidth": 60
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Nothing was spent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Work Item"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the ticket",
+                    "url": "${__data.fields.link:raw}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Team"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Runs"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rounds"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Spent"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pull request"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "merged": {
+                        "text": "merged",
+                        "color": "#0aac23",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "open": {
+                        "text": "open",
+                        "color": "#338ced",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "closed": {
+                        "text": "not merged",
+                        "color": "#dc3c3d",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "none": {
+                        "text": "none",
+                        "color": "#898781",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "link"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 14,
+        "h": 11
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Most expensive Runs",
+      "description": "A click on the number opens every step of that Run.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT * FROM run_facts WHERE $__timeFilter(started_at) AND team IN (${team:sqlstring}) AND model IN (${model:sqlstring})) SELECT run_id AS \"Run\", agent AS \"Agent\", model AS \"Model\", role AS \"Role\", cost_usd AS \"Spent\", EXTRACT(EPOCH FROM started_at)::bigint * 1000 AS \"from\", EXTRACT(EPOCH FROM COALESCE(finished_at, now()))::bigint * 1000 AS \"to\" FROM runs WHERE cost_usd > 0 ORDER BY 5 DESC LIMIT 25",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "minWidth": 60
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Nothing was spent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Run"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 75
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this Run",
+                    "url": "/d/ploeg-agents-run?var-run=${__value.raw}&from=${__data.fields.from}&to=${__data.fields.to}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Spent"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "from"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "to"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 24,
+        "w": 10,
+        "h": 11
+      }
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "Budgets",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Used all of their budget",
+      "description": "Shifts that spent 95 percent or more. Many of these means the budget stops work that could have finished.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT (count(*) FILTER (WHERE spent >= budget * 0.95))::float8 / NULLIF(count(*), 0) FROM shifts WHERE budget > 0 AND $__timeFilter(opened_at) AND team IN (${team:sqlstring})",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "no budgets",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 0.1
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 0.25
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      }
+    },
+    {
+      "id": 17,
+      "type": "barchart",
+      "title": "How much of its budget a Shift used",
+      "description": "Most on the left: budgets are generous. A peak on the right: they are too tight.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ploeg}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ploeg}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT b.label AS \"Used\", count(s.used) AS \"Shifts\" FROM (VALUES (0, '0-20%'), (1, '20-40%'), (2, '40-60%'), (3, '60-80%'), (4, '80-100%'), (5, 'over')) b(n, label) LEFT JOIN (SELECT LEAST(floor(spent / budget * 5), 5)::int AS used FROM shifts WHERE budget > 0 AND $__timeFilter(opened_at) AND team IN (${team:sqlstring})) s ON s.used = b.n GROUP BY b.n, b.label ORDER BY b.n",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "orientation": "vertical",
+        "xField": "Used",
+        "stacking": "none",
+        "showValue": "always",
+        "barWidth": 0.8,
+        "groupWidth": 0.75,
+        "barRadius": 0.1,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelSpacing": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "no data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 36,
+        "w": 18,
+        "h": 8
+      }
+    }
+  ]
+}

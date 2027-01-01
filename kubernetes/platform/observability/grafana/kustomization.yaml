@@ -18,5 +18,11 @@ configMapGenerator:
       - dashboards/unfold-staging-desktop-shared.json
       - dashboards/unfold-cluster.json
       - dashboards/unfold-supply-chain.json
+      - dashboards/ploeg-engine.json
+      - dashboards/ploeg-spend.json
+      - dashboards/ploeg-work.json
+      - dashboards/unfold-databases.json
+      - dashboards/unfold-services.json
+      - dashboards/unfold-start.json
     options:
       disableNameSuffixHash: true

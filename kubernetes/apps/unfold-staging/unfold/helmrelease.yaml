@@ -60,6 +60,12 @@ spec:
               - op: add
                 path: /spec/jobTargetRef/template/spec/volumes/0/emptyDir/sizeLimit
                 value: 256Mi
+          - target:
+              group: grafana.integreatly.org
+            patch: |-
+              - op: add
+                path: /metadata/namespace
+                value: observability
   values:
     mode: live
     baseUrl: https://${UNFOLD_STAGING_HOSTNAME}
@@ -205,6 +211,13 @@ spec:
     ploeg:
       enabled: true
       supportProfile: P1
+      monitoring:
+        grafanaDashboards:
+          enabled: true
+          kind: GrafanaDashboard
+          datasourceUid: ploeg-staging
+          instanceSelector:
+            grafana.webgrip.io/instance: unfold
       fullnameOverride: ploeg
       instanceOverride: ploeg
       security:

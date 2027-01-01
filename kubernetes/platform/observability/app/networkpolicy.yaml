@@ -4,7 +4,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: alloy-metrics
 spec:
-  description: alloy-metrics scrapes the API server, the kubelets, etcd and the host ports (node-exporter, alloy-logs, Cilium, Hubble, Tetragon), kube-state-metrics, CoreDNS, Flux, KEDA, the cluster-autoscaler, cert-manager, Trivy, Kyverno and the observability pods, and writes to vmsingle. Until the homelab stops receiving Unfold, it also writes a copy to the homelab gateway on the tailnet; its DNS lookups go through Cilium's DNS proxy, which is how the policy learns that address.
+  description: alloy-metrics scrapes the API server, the kubelets, etcd and the host ports (node-exporter, alloy-logs, Cilium, Hubble, Tetragon), kube-state-metrics, CoreDNS, Flux, KEDA, the cluster-autoscaler, cert-manager, Trivy, Kyverno, Ploeg, the Postgres instances and the observability pods, and writes to vmsingle. Until the homelab stops receiving Unfold, it also writes a copy to the homelab gateway on the tailnet; its DNS lookups go through Cilium's DNS proxy, which is how the policy learns that address.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: alloy-metrics
@@ -190,6 +190,32 @@ spec:
       toPorts:
         - ports:
             - port: "3000"
+              protocol: TCP
+    - toEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values:
+                - unfold-staging
+                - unfold-production
+          matchLabels:
+            app.kubernetes.io/name: ploeg
+            ploeg.webgrip.dev/component: daemon
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: cnpg.io/podRole
+              operator: In
+              values:
+                - instance
+      toPorts:
+        - ports:
+            - port: "9187"
               protocol: TCP
     - toFQDNs:
         - matchName: unfold-gateway.webgrip.dev
@@ -576,7 +602,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: grafana
 spec:
-  description: Grafana answers the ops Gateway's Envoy (the Cilium ingress identity, grafana.ops.unfoldhq.dev), alloy-metrics and its operator. It queries Unfold for desktop summaries, reads vmsingle, both log stores and Alertmanager, reaches Authentik only through ops-auth/authentik-relay (HTTPS_PROXY), and downloads its one plugin (the VictoriaLogs data source) from grafana.com, which redirects to storage.googleapis.com.
+  description: Grafana answers the ops Gateway's Envoy (the Cilium ingress identity, grafana.ops.unfoldhq.dev), alloy-metrics and its operator. It queries Unfold for desktop summaries, reads staging's Ploeg database as ploeg_grafana, reads vmsingle, both log stores and Alertmanager, reaches Authentik only through ops-auth/authentik-relay (HTTPS_PROXY), and downloads its one plugin (the VictoriaLogs data source) from grafana.com, which redirects to storage.googleapis.com.
   endpointSelector:
     matchLabels:
       app: grafana
@@ -617,6 +643,14 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: unfold-staging
+            cnpg.io/cluster: ploeg-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
             k8s-app: kube-dns
       toPorts:
@@ -629,6 +663,7 @@ spec:
             dns:
               - matchName: unfold.unfold-production.svc.cluster.local
               - matchName: unfold.unfold-staging.svc.cluster.local
+              - matchName: ploeg-db-r.unfold-staging.svc.cluster.local
               - matchName: grafana.com
               - matchName: storage.googleapis.com
               - matchPattern: '*.cluster.local'

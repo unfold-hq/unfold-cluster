@@ -89,3 +89,24 @@ The stack prefers the `system` pool and falls back to the hub. Raising `node_cou
 pool in `infra/variables.tf` (ADR 0013, declared by #106) adds the node; pods move to it the next time they are
 scheduled. The three volumes were created in fsn1 with the hub; a `system` node in nbg1 cannot
 attach them, so the stores start empty there: delete the three PVCs in the same reviewed change.
+
+## Unfold dashboards
+
+Open [Start here](https://grafana.ops.unfoldhq.dev/d/unfold-start) and choose an environment.
+If the scrape is missing, check the target before interpreting a quiet queue as idle.
+
+- [Work and delivery](https://grafana.ops.unfoldhq.dev/d/ploeg-work) shows waiting work, Shifts and reviews.
+- [Spend](https://grafana.ops.unfoldhq.dev/d/ploeg-spend) separates recorded cost from budget holds.
+- [Ploeg engine](https://grafana.ops.unfoldhq.dev/d/ploeg-engine) shows dispatch, Run outcomes and failures.
+- [Services and load](https://grafana.ops.unfoldhq.dev/d/unfold-services) shows rollout and resource pressure.
+- [Databases](https://grafana.ops.unfoldhq.dev/d/unfold-databases) shows PostgreSQL health and capacity.
+
+Work, spend and the seven agent dashboards from the Ploeg chart use staging only.
+Grafana users with query access to this data source can read the columns granted to
+`ploeg_observer` across teams. Dashboard filters do not restrict access.
+If SQL panels fail, check the `ploeg-grafana` ExternalSecret in `unfold-staging`,
+then `grafana-ploeg-staging` and the `ploeg-staging` GrafanaDatasource in `observability`.
+Check resource conditions without printing Secret values.
+
+For metrics, inspect `up{job=~"ploegd|cloudnative-pg"}` by namespace.
+Alloy scrapes both environments. Only the staging database accepts SQL from Grafana.

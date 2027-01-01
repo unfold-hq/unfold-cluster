@@ -17,3 +17,4 @@ resources:
   - agent-pods-stay-until-done.yaml
   - trivy-scan-job-defaults.yaml
   - operator-externalsecret-sync.yaml
+  - openbao-seal-create.yaml

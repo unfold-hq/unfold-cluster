@@ -81,6 +81,39 @@ spec:
                         operator: In
                         values:
                           - system
+          initContainers:
+            - name: install-victorialogs
+              image: docker.io/grafana/grafana:13.2.4@sha256:dbbc38ea21103cefb50396340cd88afec779c7e070b0a7bf5a75b4ce46651d3f
+              command: ["/usr/share/grafana/bin/grafana", "cli"]
+              args:
+                - --homepath
+                - /usr/share/grafana
+                - --pluginsDir
+                - /var/lib/grafana/plugins
+                - plugins
+                - install
+                - victoriametrics-logs-datasource
+                - 0.33.1
+              securityContext:
+                runAsUser: 10001
+                runAsGroup: 10001
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+                  ephemeral-storage: 256Mi
+              volumeMounts:
+                - name: grafana-data
+                  mountPath: /var/lib/grafana
+                - name: grafana-tmp
+                  mountPath: /tmp
           containers:
             - name: grafana
               image: docker.io/grafana/grafana:13.2.4@sha256:dbbc38ea21103cefb50396340cd88afec779c7e070b0a7bf5a75b4ce46651d3f

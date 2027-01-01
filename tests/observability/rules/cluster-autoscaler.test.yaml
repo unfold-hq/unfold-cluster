@@ -12,6 +12,10 @@ tests:
         values: "946684800x400"
       - series: 'kube_node_labels{cluster="unfold",node="unfold-app-1",label_node_webgrip_io_pool="unfold"}'
         values: "1x400"
+      - series: 'kube_node_created{cluster="unfold",node="unfold-ci-1"}'
+        values: "946684800x400"
+      - series: 'kube_node_labels{cluster="unfold",node="unfold-ci-1",label_node_webgrip_io_pool="ci"}'
+        values: "1x400"
     alert_rule_test:
       - eval_time: 5h
         alertname: UnfoldAutoscaledNodeRunningLong

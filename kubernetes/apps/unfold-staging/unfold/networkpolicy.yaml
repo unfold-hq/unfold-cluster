@@ -27,6 +27,9 @@ spec:
             k8s:io.kubernetes.pod.namespace: unfold-staging-edge
             app.kubernetes.io/name: cloudflared
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: unfold-staging-edge
+            app.kubernetes.io/instance: android-gateway
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: unfold-staging-workspaces
         - matchLabels:
             app.kubernetes.io/name: unfold-smoke-test

@@ -1,0 +1,77 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: android-gateway
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 10m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+      remediateLastFailure: true
+  values:
+    controllers:
+      gateway:
+        pod:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          nodeSelector:
+            node.webgrip.io/pool: unfold
+          tolerations:
+            - key: node.webgrip.io/pool
+              operator: Equal
+              value: unfold
+              effect: NoSchedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          gateway:
+            image:
+              repository: docker.io/library/node
+              tag: 24.21.0-bookworm@sha256:3d27e5c11e5786e309ec3e03f93ae536eb36e6e5eb3714d5eb3300a36157add0
+            command: ["node", "/opt/android/android-gateway.mjs", "--staging"]
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 20m
+                memory: 64Mi
+              limits:
+                cpu: 500m
+                memory: 192Mi
+                ephemeral-storage: 64Mi
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8787
+                  periodSeconds: 5
+    service:
+      gateway:
+        controller: gateway
+        ports:
+          http:
+            port: 8787
+    persistence:
+      script:
+        type: configMap
+        name: android-gateway
+        globalMounts:
+          - path: /opt/android
+            readOnly: true

@@ -4,3 +4,6 @@ kind: Kustomization
 resources:
   - namespaces.yaml
   - limitranges.yaml
+  - openbao-egress.yaml
+  - unfold-production.yaml
+  - litellm-production.yaml

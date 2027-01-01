@@ -62,3 +62,16 @@ for script in set-etcd-backup-lifecycle fetch-newest-etcd-snapshot; do
   [[ "$actual" == "$expected" ]] || { echo "$workflow did not use the published target" >&2; exit 1; }
 done
 echo "etcd writer, egress, restore and lifecycle use the same target"
+
+restore_step="$(yq -r '.jobs[].steps[] | select(.run and (.run | contains("verify-etcd-snapshot.sh"))) | .run' .forgejo/workflows/etcd-backup-check.yml)"
+cat >"$work/scripts/verify-etcd-snapshot.sh" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ "$AGE_IDENTITY_FILE" == "-" && -z "${AGE_IDENTITY-}" ]]
+IFS= read -r input
+[[ "$input" == fixture ]]
+STUB
+chmod +x "$work/scripts/verify-etcd-snapshot.sh"
+(cd "$work" && env -i PATH="$PATH" RUNNER_TEMP="$work" AGE_IDENTITY=fixture bash -eu -c "$restore_step")
+[[ ! -e "$work/age-identity.txt" ]]
+echo "the restore receives its identity on stdin"

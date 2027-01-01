@@ -1,0 +1,46 @@
+# A second hub for identity workloads
+
+Proposed capacity only. The [worker pool](../../infra/variables.tf) requests one
+additional fixed CX33 with a public IPv4 address. A merge changes the desired node
+count for future applies. Provisioning it adds recurring charges and requires
+separate owner approval of a fresh plan. Check current availability, cost, quota
+and the budget before merging. The historical price table is not a quote.
+
+The [database template](../../kubernetes/platform/cloudnative-pg/cluster-template/cluster.yaml)
+requires different hostnames for the two lab instances and restricts them to the
+Unfold pool. Its existing label, taint, network role and placement stay unchanged.
+Both workers must be in Falkenstein for existing volumes. This provides distinct
+Kubernetes hosts in the same location. It does not ensure physical host or zone
+redundancy. The API and login prefer spreading and can still share a host.
+
+## Alternatives and limits
+
+A database pod could fit on the system worker by requested resources alone. That
+would require a separate placement decision, tolerance for the platform taint
+and a capacity check with monitoring, operators and the vault under peak load.
+It would also leave the API and login on a single eligible hub worker.
+Do not weaken database anti-affinity or move workloads onto CI or Run hosts.
+
+## Before provisioning
+
+1. Confirm a fresh readable etcd snapshot, an isolated restore and independent
+   recovery of the original storage keys. Confirm the state backend can read
+   and write reliably. Stop if storage is degraded.
+2. Use the reviewed deployment workflow for the exact approved Git revision.
+   The GitHub verification workflow uses mocked providers and cannot apply
+   infrastructure. Do not dispatch a deployment against stale source.
+3. Review the [plan and digest](infra-workflow.md#the-three-modes). Expect
+   exactly one additional hub server and matching bootstrap resources. Check
+   the private address is free, the existing node identities and roles are
+   preserved, and no existing node will be reinstalled, replaced or destroyed.
+   Reject any unrelated change or unexpected disk-encryption transition.
+4. After the approved apply, verify two Ready, schedulable workers with the hub
+   label and taint in the intended storage location. Confirm matching Talos
+   versions, Cilium health, volume attachment, DNS, access policy and available
+   capacity. The [lab procedure](zitadel-lab.md) has its own approval and
+   recovery gates. A new node enables no identity service on its own.
+
+Before provisioning, withdrawing the proposal leaves the current node count
+intact. Afterwards, reducing the count is a separate decommissioning decision.
+Keep delete protection enabled. Check workload disruption budgets, storage
+attachments, database health and recovery before any drain or removal.

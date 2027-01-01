@@ -95,6 +95,8 @@ run "the_edge_is_off_unless_asked_for_so_the_rebuild_drill_never_takes_the_hostn
       length(cloudflare_zero_trust_tunnel_cloudflared.unfold_staging) == 0,
       length(cloudflare_dns_record.unfold_staging) == 0,
       length(cloudflare_zero_trust_access_application.unfold_staging) == 0,
+      length(cloudflare_zero_trust_access_application.unfold_staging_android) == 0,
+      length(cloudflare_zero_trust_access_policy.unfold_staging_android) == 0,
       length(terraform_data.unfold_staging_tunnel_token) == 0,
       length(cloudflare_zero_trust_access_service_token.unfold_staging_editors) == 0,
       length(cloudflare_zero_trust_access_policy.unfold_staging_editors) == 0,
@@ -105,17 +107,18 @@ run "the_edge_is_off_unless_asked_for_so_the_rebuild_drill_never_takes_the_hostn
   }
 }
 
-run "the_tunnel_sends_webhooks_to_ploegd_the_rest_of_staging_to_unfold_the_planner_to_trypost_and_nothing_else_anywhere" {
+run "the_tunnel_separates_webhooks_android_browser_and_planner_routes" {
   command = plan
 
   assert {
     condition = jsonencode([for rule in cloudflare_zero_trust_tunnel_cloudflared_config.unfold_staging["unfold-staging"].config.ingress : [rule.hostname, rule.path, rule.service]]) == jsonencode([
       ["staging-app.unfoldhq.dev", "^/webhooks/", "http://ploeg.unfold-staging.svc.cluster.local:8080"],
+      ["staging-app.unfoldhq.dev", "^/android/", "http://android-gateway.unfold-staging-edge.svc.cluster.local:8787"],
       ["staging-app.unfoldhq.dev", null, "http://unfold.unfold-staging.svc.cluster.local:4080"],
       ["social.unfoldhq.dev", null, "http://trypost.trypost.svc.cluster.local:8000"],
       [null, null, "http_status:404"],
     ])
-    error_message = "the ingress is exactly: /webhooks/ on the staging host to ploegd, the rest of the staging host to Unfold, the planner's host to TryPost, and a 404 for any other request; the order matters, because cloudflared takes the first rule that matches"
+    error_message = "the ingress is exactly: /webhooks/ on the staging host to ploegd, /android/ to the Android gateway, the rest of the staging host to Unfold, the planner's host to TryPost, and a 404 for any other request; the order matters, because cloudflared takes the first rule that matches"
   }
 
   assert {
@@ -155,7 +158,7 @@ run "the_record_is_proxied_so_traffic_meets_cloudflare_before_the_tunnel" {
   }
 }
 
-run "access_guards_the_host_and_lets_only_webhooks_past" {
+run "access_guards_browser_routes_while_android_and_webhooks_use_origin_auth" {
   command = plan
 
   assert {
@@ -167,7 +170,7 @@ run "access_guards_the_host_and_lets_only_webhooks_past" {
       alltrue([for rule in cloudflare_zero_trust_access_policy.unfold_staging_people["unfold-staging"].include : rule.everyone == null]),
       cloudflare_zero_trust_access_application.unfold_staging["unfold-staging"].session_duration == "8h",
     ])
-    error_message = "the whole staging host is behind an Access allow policy for the webgrip.nl domain and the listed addresses only, with an 8-hour session"
+    error_message = "the default staging route is behind an Access allow policy for the webgrip.nl domain and the listed addresses only, with an 8-hour session"
   }
 
   assert {
@@ -179,8 +182,17 @@ run "access_guards_the_host_and_lets_only_webhooks_past" {
   }
 
   assert {
-    condition     = [for name, decision in { people = cloudflare_zero_trust_access_policy.unfold_staging_people["unfold-staging"].decision, editors = cloudflare_zero_trust_access_policy.unfold_staging_editors["unfold-staging"].decision, webhooks = cloudflare_zero_trust_access_policy.unfold_staging_webhooks["unfold-staging"].decision } : name if decision == "bypass"] == ["webhooks"]
-    error_message = "exactly one policy bypasses Access, the webhook path's"
+    condition = alltrue([
+      cloudflare_zero_trust_access_application.unfold_staging_android["unfold-staging"].domain == "staging-app.unfoldhq.dev/android/v1/api/",
+      [for destination in cloudflare_zero_trust_access_application.unfold_staging_android["unfold-staging"].destinations : destination.uri] == ["staging-app.unfoldhq.dev/android/v1/api/"],
+      length(cloudflare_zero_trust_access_application.unfold_staging_android["unfold-staging"].policies) == 1,
+    ])
+    error_message = "Only the native API prefix delegates authentication to the Android gateway. Approval remains on the protected browser site."
+  }
+
+  assert {
+    condition     = [for name, decision in { android = cloudflare_zero_trust_access_policy.unfold_staging_android["unfold-staging"].decision, people = cloudflare_zero_trust_access_policy.unfold_staging_people["unfold-staging"].decision, editors = cloudflare_zero_trust_access_policy.unfold_staging_editors["unfold-staging"].decision, webhooks = cloudflare_zero_trust_access_policy.unfold_staging_webhooks["unfold-staging"].decision } : name if decision == "bypass"] == ["android", "webhooks"]
+    error_message = "only the Android API and the signed webhooks use origin authentication"
   }
 }
 

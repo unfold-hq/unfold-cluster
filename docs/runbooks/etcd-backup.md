@@ -2,6 +2,11 @@
 
 The CronJob `etcd-backup/etcd-backup` takes a snapshot of etcd every six hours through the Talos API, compresses it with zstd, encrypts it with age and writes it to the bucket `unfold-cluster-etcd` on garage-fsn1. The workflow `etcd-backup-check` restores the newest snapshot every day at 07:40 UTC.
 
+The restore check in this tree pipes the storage credentials to curl and the age identity
+to the decryptor. The encrypted download and listing still use runner storage. The temporary
+restore contains cluster data. Use a disposable, isolated runner and keep shell tracing off.
+Verify the workflow revision on the executing forge before relying on these changes.
+
 ## Separate the backup destination from the state backend
 
 The [backup target](../../scripts/etcd-backup-target.sh) supplies the restore check and lifecycle

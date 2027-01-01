@@ -122,6 +122,11 @@ Unfold's External Secrets hands it to `vmauth-query`. The audit store cannot be 
 
 ## While the homelab copy still exists
 
+Keep missing optional fields null until Alloy builds structured metadata. Alloy omits nulls.
+An empty string can encode a Loki metadata pair without a value and the homelab receiver rejects
+the entire batch with HTTP 400. Check both `loki.write.logs` and `loki.write.homelab_logs`
+for dropped entries after changes. A healthy local copy alone does not establish delivery.
+
 This change also writes every sample and log line to the homelab gateway's 8427, so the homelab's
 `vmalert-unfold` and `vmalert-unfold-runtime` keep working until this stack has proven itself. An
 Unfold alert pages twice in that time. Retiring the copy is a follow-up pull request here (the

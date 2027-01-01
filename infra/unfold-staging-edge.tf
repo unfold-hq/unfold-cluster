@@ -75,10 +75,12 @@ locals {
   unfold_staging_google = var.unfold_staging_google_client_id != "" && nonsensitive(var.unfold_staging_google_client_secret != "") ? local.unfold_staging_edge : toset([])
 
   unfold_staging_origins = {
+    android  = "http://android-gateway.unfold-staging-edge.svc.cluster.local:8787"
     webhooks = "http://ploeg.unfold-staging.svc.cluster.local:8080"
     unfold   = "http://unfold.unfold-staging.svc.cluster.local:4080"
   }
 
+  unfold_staging_android_path = "/android/v1/api/"
   unfold_staging_webhook_path = "/webhooks/"
 
   unfold_staging_ingress = concat([
@@ -86,6 +88,11 @@ locals {
       hostname = var.unfold_staging_hostname
       path     = "^${local.unfold_staging_webhook_path}"
       service  = local.unfold_staging_origins.webhooks
+    },
+    {
+      hostname = var.unfold_staging_hostname
+      path     = "^/android/"
+      service  = local.unfold_staging_origins.android
     },
     {
       hostname = var.unfold_staging_hostname
@@ -341,4 +348,30 @@ resource "terraform_data" "unfold_staging_editor_token" {
 output "unfold_staging_editor_token_expires_at" {
   description = "When the Access service token of Unfold staging stops working; null without the staging edge. Raise unfold_staging_editor_token_generation before then (docs/runbooks/unfold-staging-edge.md)."
   value       = one([for token in cloudflare_zero_trust_access_service_token.unfold_staging_editors : token.expires_at])
+}
+
+resource "cloudflare_zero_trust_access_policy" "unfold_staging_android" {
+  for_each = local.unfold_staging_edge
+
+  account_id = var.cloudflare_account_id
+  name       = "unfold-staging Android project API"
+  decision   = "bypass"
+  include    = [{ everyone = {} }]
+}
+
+resource "cloudflare_zero_trust_access_application" "unfold_staging_android" {
+  for_each = local.unfold_staging_edge
+
+  depends_on = [cloudflare_zero_trust_tunnel_cloudflared_config.unfold_staging]
+
+  account_id           = var.cloudflare_account_id
+  name                 = "Unfold staging Android project API"
+  type                 = "self_hosted"
+  domain               = "${var.unfold_staging_hostname}${local.unfold_staging_android_path}"
+  destinations         = [{ type = "public", uri = "${var.unfold_staging_hostname}${local.unfold_staging_android_path}" }]
+  session_duration     = local.unfold_staging_access_session
+  app_launcher_visible = false
+  policies = [
+    { id = cloudflare_zero_trust_access_policy.unfold_staging_android[each.key].id, precedence = 1 },
+  ]
 }

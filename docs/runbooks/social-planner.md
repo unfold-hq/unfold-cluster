@@ -88,11 +88,12 @@ A planner that runs here needs an app of our own at each network. LinkedIn's is 
    mise run wellhead -- seed trypost/trypost-linkedin
    ```
 
-5. In the planner, connect the account under the workspace's channels.
+5. Add `- linkedin.yaml` under `resources` in the [TryPost Kustomization](../../kubernetes/apps/trypost/app/kustomization.yaml) through a pull request.
+   After Flux applies it, check `kubectl -n trypost get externalsecret trypost-linkedin` for `Ready=True`.
+6. In the planner, connect the account under the workspace's channels.
 
-Until step 4 the planner runs without LinkedIn, and the ExternalSecret `trypost-linkedin` reports
-that its value is missing. Nothing has to be restarted afterwards: the Secret is optional and mounted,
-each container compares it with the one it started with, and restarts itself within a few minutes
+LinkedIn is off by default. The [ExternalSecret](../../kubernetes/apps/trypost/app/linkedin.yaml) stays outside the deployed resources until step 5.
+Each container that uses the optional Secret checks for changes and restarts itself within a few minutes
 (`config/settings-digest.sh`, `config/settings-unchanged.sh`).
 
 LinkedIn's access ends after 60 days, and the planner asks to connect again.

@@ -85,7 +85,7 @@ spec:
                 spec:
                   httpGet:
                     scheme: HTTPS
-                    path: /v1/sys/health?standbyok=true
+                    path: /v1/sys/health
                     port: 8200
                   periodSeconds: 10
     service:

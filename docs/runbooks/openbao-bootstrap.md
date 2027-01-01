@@ -73,7 +73,7 @@ Add each required flow with the auth/bootstrap/snapshot change that needs it. Th
 Enable the server unit and HelmRelease only after the mount gates have passed. Confirm the claim
 binds on the system pool, record the PV and provider volume IDs and check the running image
 digest. Confirm storage encryption on that node. The server readiness probe requires initialisation
-and unseal. Arrange the operator session before starting the release and initialise during the
+and unseal plus an active Raft leader. A standby can still answer the liveness probe. Arrange the operator session before starting the release and initialise during the
 installation window. A readiness timeout is a reason to inspect state before retrying.
 
 The owner initialises through an authenticated operator path and encrypts recovery shares and
@@ -129,6 +129,16 @@ Practise restoring a recent Raft snapshot in a separate, isolated instance with 
 volume. Check the original seal unlocks the data, verify a pre-recorded test entry and denied
 access outside the test policy, restart and verify the entry again. Retain the snapshot time,
 observed recovery time and result. Keep the original retained disk untouched throughout the drill.
+
+## Rehearse the reader roles and snapshot restore
+
+Run the [disposable rehearsal](../../scripts/test_openbao_lab_restore.py) from the repository root with the OpenBao release used by the workload.
+
+```sh
+mise exec github:openbao/openbao@2.7.4 -- uv run --with pyjwt --with cryptography --with pyyaml python scripts/test_openbao_lab_restore.py
+```
+
+The check uses loopback HTTP, two temporary Raft directories, synthetic identities and a test-only static seal. It reads the lab and volume policies and roles from the repository. It requires the active leader before configuring the vault. Each identity can read only its test paths. The check rejects an incorrect audience or subject, writes, reads outside the policy and revoked tokens. It repeats these checks after restoring to fresh storage and after a restart. No live cluster, real backup, TLS chain, owner credentials or external audit delivery is exercised. Keep the independent restore and operator handover gates.
 
 ## Verification still required
 

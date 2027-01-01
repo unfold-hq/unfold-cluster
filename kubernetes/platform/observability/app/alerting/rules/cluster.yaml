@@ -104,6 +104,16 @@ groups:
         annotations:
           summary: "Unfold node {{ $labels.node }} is not Ready"
           description: "The kubelet on {{ $labels.node }} has not reported Ready for 10 minutes."
+      - alert: UnfoldNodeMemoryPressure
+        expr: max by (node) (kube_node_status_condition{cluster="unfold",condition="MemoryPressure",status="true"}) == 1
+        for: 5m
+        labels:
+          severity: critical
+          cluster: unfold
+          team: platform
+        annotations:
+          summary: "Memory pressure on {{ $labels.node }} for five minutes"
+          description: "The kubelet may evict pods even while the node is Ready. Check node conditions, pod working sets and recent evictions before resuming rollouts. See docs/runbooks/unfold-staging.md."
       - alert: UnfoldNodeCPUSaturated
         expr: |
           sum by (node) (rate(container_cpu_usage_seconds_total{cluster="unfold",job="cadvisor",id="/",node!~"(unfold-)?ci-.+"}[10m]))

@@ -4,6 +4,8 @@ How to tell whether an Unfold release candidate reached `unfold-staging` and wor
 
 ## Did the rollout go well?
 
+Check `kubectl --context unfold-oidc -n unfold-staging get helmrelease unfold -o jsonpath='{.spec.suspend}'` first. During the [temporary hold](unfold-staging.md#how-a-release-reaches-staging), a new verified artifact can trigger UnfoldStagingRolloutLagging without an attempted upgrade. Compare release history and running pods before diagnosing a failed rollout. The normal sequence below applies when reconciliation is enabled.
+
 Every rollout ends in exactly one of these, each pushed to the `alerts-warning` ntfy topic:
 
 | You get | It means |

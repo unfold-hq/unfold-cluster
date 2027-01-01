@@ -1,12 +1,13 @@
 # Independent OpenBao bootstrap
 
-The desired phase enables [bootstrap](../../kubernetes/platform/openbao/bootstrap-ks.yaml)
-and the [one-time volume key](../../kubernetes/platform/openbao/volume-key-ks.yaml).
-Merging this phase allows Flux to generate an immutable passphrase. Before merging,
-verify a fresh backup and isolated restore, confirm there is no retained vault disk
-in the cloud account and check the unbound claim from step 2. Stop on any uncertainty.
-The server unit and HelmRelease remain suspended. No existing consumer changes.
-After reconciliation complete steps 3–5 before any mount.
+The desired phase keeps [bootstrap](../../kubernetes/platform/openbao/bootstrap-ks.yaml)
+active and removes the [one-time key generator](../../kubernetes/platform/openbao/volume-key-ks.yaml)
+from reconciliation. The server unit and HelmRelease remain suspended. No volume is mounted.
+Before merging, confirm the owner has verified the recovery copy and revoked temporary access.
+After reconciliation, complete step 5 below and verify the original immutable Secret UID
+against the private record. Do not re-enable generation if the Secret is missing.
+A fresh installation requires separate review of steps 1–4, including a fresh backup,
+isolated restore and confirmation that no previous vault disk exists.
 
 Before enabling the workload, verify admission and inspect the complete StatefulSet rendered with the pinned chart as required by [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md).
 The official image tag and digest were resolved from docker.io/openbao/openbao:2.7.4.

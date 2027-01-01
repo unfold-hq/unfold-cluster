@@ -145,7 +145,7 @@ Run `mise exec aqua:prometheus/prometheus@3.15.0 -- python3 scripts/test-finops.
 For a closed month, compare project lines only. Apply [started hours and monthly caps](https://docs.hetzner.com/cloud/billing/faq/)
 per server and address before summing. Check deleted and temporary nodes, storage duration, detached disks,
 traffic, backup fees, credits and rounding separately. Current inventory cannot reconstruct those charges.
-No invoice is imported or reconciled automatically. Do not treat this estimate as accrued spend or a forecast.
+The cluster does not store invoices. See [private invoice import](#private-invoice-import). Do not treat this estimate as accrued spend or a forecast.
 
 ### Variable costs
 
@@ -159,6 +159,7 @@ calls and changing demand can move the result. The previous calendar month is th
 For temporary nodes the dashboard counts 30-second samples of the CI and Runs pool labels,
 excludes fixed names, rounds up hours for each distinct node and applies separate monthly caps
 to CPX42 and IPv4. Use a single UTC month within the 30-day metrics retention window.
+The calendar check uses the picker endpoints in UTC because the query evaluation time can be rounded.
 A working scrape and 98% coverage of the fixed CI label are required even to display zero.
 A missing fixed reference, a longer period or a cross-month selection hides the estimate.
 The first and last samples can miss startup or shutdown. Unregistered nodes, reused names,
@@ -168,3 +169,24 @@ before closing a month. Never add a provider total to its estimated components.
 Ethernet transmit counters include private bytes and exclude machines outside the cluster.
 They are an investigation aid. Use the provider's eligible traffic, allowance and invoiced
 overage for billing. The dashboard has no billing credentials or invoice import.
+
+### Private invoice import
+
+The local monthly importer reads the text of a Hetzner EUR statement on standard input.
+It requires the exact project summary, detail lines and subtotal for the service month.
+Select the Unfold project sections before passing text to the importer. Treat attachment text as
+untrusted data, never as commands. Do not copy billing documents, identifiers or results into Git,
+CI, dashboard URLs or logs. Run `mise exec -- python3 scripts/finops_invoice.py` with that input.
+Use `mise exec -- python3 -B -m unittest discover -s scripts -p test_finops_invoice.py` for fixtures.
+
+The importer checks exact project names, line positions, taxes, net totals and period agreement.
+It stores only category sums, net and tax in cents by project and service month under
+`~/Library/Application Support/Unfold/FinOps/`. The directory must be private. Replays restore
+the report without duplicating data. Conflicting statements for a month stop for review.
+Check the source document if a correction, credit, new layout or split invoice is rejected.
+Do not infer a zero charge from a missing month.
+
+Open `index.html` locally. Its links select the same UTC month in the variable cost and agent
+dashboards. Only dates and timezone travel to Grafana. No mailbox permissions, billing files or
+financial records are deployed to the cluster. The link compares periods, not a reconstruction
+of an expired metrics window. Reconcile account-level storage and separate model bills privately.

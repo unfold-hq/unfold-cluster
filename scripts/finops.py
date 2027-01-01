@@ -144,7 +144,7 @@ window = "[$__range]"
 seconds = "$__range_s"
 fixed_ci = f'kube_node_labels{{{scope},node="unfold-ci-1",label_node_webgrip_io_pool="ci"}}'
 coverage = f'clamp_max(max(count_over_time({fixed_ci}{window})) * 30 / {seconds}, 1)'
-month = f'month(vector(time() - {seconds})) == month()'
+month = 'month(vector($__from / 1000)) == month(vector($__to / 1000))'
 eligible = f'(({coverage} >= 0.98) and on() ({month}) and on() (vector({seconds}) <= 2592000) and on() {health})'
 pool = "label_node_webgrip_io_pool"
 temporary = f'kube_node_labels{{{scope},{pool}=~"ci|runs",node!~"{fixed}"}}'

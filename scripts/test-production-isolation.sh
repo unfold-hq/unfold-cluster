@@ -32,8 +32,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly repo_root
 
 # renovate: datasource=github-releases depName=fluxcd/flux2
-readonly flux_version="v2.9.6"
-readonly flux_sha256_linux_amd64="b4d22673e9246cbd628881f1a9ef3b090085dced291e42d804555cee8e8d42c5"
+readonly flux_version="v2.10.2"
+readonly flux_sha256_linux_amd64="bb8d4e122bbd22224ecbbd519e0ef65d74e2468410f4293ad56926d1db769544"
 
 # renovate: datasource=github-releases depName=helm/helm
 readonly helm_version="v3.19.0"

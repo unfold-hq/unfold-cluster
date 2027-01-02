@@ -1,0 +1,79 @@
+---
+name: etcd-backup-check
+
+on:
+  schedule:
+    - cron: "40 7 * * *"
+  workflow_dispatch:
+    inputs:
+      corrupt:
+        description: Choose "corrupt" to damage the snapshot after download and prove the check fails
+        required: true
+        type: choice
+        options:
+          - "no"
+          - corrupt
+        default: "no"
+
+concurrency:
+  group: etcd-backup-check
+  cancel-in-progress: false
+
+env:
+  MAX_AGE_HOURS: "7"
+  QUOTA_MIB: "20480"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  restore-latest-snapshot:
+    if: vars.ENABLE_RESTORE == 'true' && github.repository_id == '1424322320' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.actor_id == '3602480')
+    environment: ops-restore
+    runs-on:
+      group: unfold-restore
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Read the restore credentials from OpenBao
+        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc
+        with:
+          url: ${{ vars.OPENBAO_ADDR }}
+          method: jwt
+          path: unfold-operations
+          role: unfold-restore
+          jwtGithubAudience: unfold-restore
+          secrets: |
+            secret/data/unfold-cluster/etcd-backup ETCD_BACKUP_READ_ACCESS_KEY | S3_ACCESS_KEY ;
+            secret/data/unfold-cluster/etcd-backup ETCD_BACKUP_READ_SECRET_KEY | S3_SECRET_KEY ;
+            secret/data/unfold-cluster/etcd-backup ETCD_BACKUP_AGE_IDENTITY | AGE_IDENTITY ;
+
+      - name: Download the newest snapshot and refuse a stale one
+        id: fetch
+        run: |
+          set -eu
+          . ./scripts/etcd-backup-target.sh
+          ./scripts/fetch-newest-etcd-snapshot.sh "${RUNNER_TEMP}/etcd-bucket.xml" "${RUNNER_TEMP}/snapshot.snap.age"
+
+      - name: Restore it into a throwaway etcd and read the cluster back
+        env:
+          CORRUPT_ON_PURPOSE: ${{ inputs.corrupt == 'corrupt' }}
+        run: |
+          set -eu
+          umask 077
+          unset S3_ACCESS_KEY S3_SECRET_KEY
+          printf '%s\n' "${AGE_IDENTITY}" | (
+            unset AGE_IDENTITY
+            AGE_IDENTITY_FILE=- ./scripts/verify-etcd-snapshot.sh "${RUNNER_TEMP}/snapshot.snap.age"
+          )
+
+      - name: Refuse a bucket with less than a day of room left
+        if: always()
+        run: ./scripts/check-etcd-bucket-room.sh < "${RUNNER_TEMP}/etcd-bucket.xml"
+
+      - name: Remove the listing and snapshot from the runner
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/etcd-bucket.xml" "${RUNNER_TEMP}/snapshot.snap.age"

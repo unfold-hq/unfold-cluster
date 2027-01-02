@@ -54,7 +54,7 @@ for script in set-etcd-backup-lifecycle fetch-newest-etcd-snapshot; do
     workflow=etcd-backup-check
     expected_prefix="$PREFIX"
   fi
-  step="$(script_name="$script.sh" yq -r '.jobs[].steps[] | select(.run and (.run | contains(strenv(script_name)))) | .run' "${root}/.forgejo/workflows/${workflow}.yml")"
+  step="$(script_name="$script.sh" yq -r '.jobs[].steps[] | select(.run and (.run | contains(strenv(script_name)))) | .run' "${root}/.github/workflows/${workflow}.yml")"
   printf '%s\n' '#!/usr/bin/env bash' 'set -eu' 'printenv S3_ENDPOINT' 'printenv S3_REGION' 'printenv BUCKET' 'printenv PREFIX' >"$work/scripts/$script.sh"
   chmod +x "$work/scripts/$script.sh"
   actual="$(cd "$work" && env -i PATH="$PATH" RUNNER_TEMP="$work" TF_VAR_etcd_backup_s3_access_key= TF_VAR_etcd_backup_s3_secret_key= bash -eu -c "$step")"
@@ -63,7 +63,7 @@ for script in set-etcd-backup-lifecycle fetch-newest-etcd-snapshot; do
 done
 echo "etcd writer, egress, restore and lifecycle use the same target"
 
-restore_step="$(yq -r '.jobs[].steps[] | select(.run and (.run | contains("verify-etcd-snapshot.sh"))) | .run' .forgejo/workflows/etcd-backup-check.yml)"
+restore_step="$(yq -r '.jobs[].steps[] | select(.run and (.run | contains("verify-etcd-snapshot.sh"))) | .run' .github/workflows/etcd-backup-check.yml)"
 cat >"$work/scripts/verify-etcd-snapshot.sh" <<'STUB'
 #!/usr/bin/env bash
 set -eu

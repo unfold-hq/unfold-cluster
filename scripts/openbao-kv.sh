@@ -4,11 +4,7 @@ set -euo pipefail
 readonly usage="usage: openbao-kv.sh put KIND PATH PROPERTY < value
        openbao-kv.sh get PATH PROPERTY
 
-Reads or writes one property of a secret in the homelab OpenBao's KV engine
-(secret/PATH), logged in with this job's Forgejo OIDC token as role
-ci-unfold-cluster. What that role may read and write is
-kubernetes/apps/security/openbao/bootstrap/ci-unfold-cluster.hcl in
-homelab-cluster.
+Reads or writes one KV property via a GitHub operations role.
 
 put   writes stdin to PROPERTY and keeps the secret's other properties. It
       writes only when the stored value differs, so reruns leave the version
@@ -32,9 +28,9 @@ put   writes stdin to PROPERTY and keeps the secret's other properties. It
 get   prints PROPERTY, or nothing when the secret or the property is absent.
 
 Neither prints a value. Environment: ACTIONS_ID_TOKEN_REQUEST_URL and
-ACTIONS_ID_TOKEN_REQUEST_TOKEN (set by Forgejo with enable-openid-connect),
+ACTIONS_ID_TOKEN_REQUEST_TOKEN (set by GitHub with id-token write),
 OPENBAO_ADDR (default the in-cluster address), OPENBAO_ROLE (default
-ci-unfold-cluster)."
+unfold-infra)."
 
 fail() {
   echo "::error::openbao-kv: $*" >&2
@@ -165,7 +161,7 @@ done
 
 readonly secret_url_path="secret/data/${kv_path}"
 openbao_addr="${OPENBAO_ADDR:-http://openbao.security.svc.cluster.local:8200}"
-openbao_role="${OPENBAO_ROLE:-ci-unfold-cluster}"
+openbao_role="${OPENBAO_ROLE:-unfold-infra}"
 
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
@@ -174,7 +170,7 @@ umask 077
 case "${ACTIONS_ID_TOKEN_REQUEST_URL}" in *\?*) sep='&' ;; *) sep='?' ;; esac
 code="$(curl -sS -o "${workdir}/oidc.json" -w '%{http_code}' \
   -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-  "${ACTIONS_ID_TOKEN_REQUEST_URL}${sep}audience=openbao-ci" || true)"
+  "${ACTIONS_ID_TOKEN_REQUEST_URL}${sep}audience=${openbao_role}" || true)"
 [ "$code" = "200" ] || fail "OIDC token request HTTP ${code}"
 oidc="$(jq -r '.value // empty' "${workdir}/oidc.json")"
 [ -n "$oidc" ] || fail "the OIDC endpoint returned no token"
@@ -182,7 +178,7 @@ echo "::add-mask::${oidc}" >&3
 
 code="$(curl -sS -o "${workdir}/login.json" -w '%{http_code}' --request POST \
   --data "$(jq -nc --arg jwt "$oidc" --arg role "$openbao_role" '{jwt: $jwt, role: $role}')" \
-  "${openbao_addr}/v1/auth/forgejo/login" || true)"
+  "${openbao_addr}/v1/auth/unfold-operations/login" || true)"
 [ "$code" = "200" ] || fail "OpenBao login as ${openbao_role} HTTP ${code}"
 token="$(jq -r '.auth.client_token // empty' "${workdir}/login.json")"
 [ -n "$token" ] || fail "OpenBao login returned no token"

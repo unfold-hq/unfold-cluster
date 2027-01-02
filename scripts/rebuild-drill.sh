@@ -5,7 +5,7 @@ readonly usage="usage: rebuild-drill.sh guard|teardown
        rebuild-drill.sh verify INFRA_DIR
        rebuild-drill.sh tailnet INFRA_DIR
 
-The steps of the rebuild drill (.forgejo/workflows/rebuild-drill.yml) that are
+The steps of the rebuild drill (.github/workflows/rebuild-drill.yml) that are
 not OpenTofu. Every Hetzner call uses HCLOUD_TOKEN, the drill project's token,
 never production's.
 

@@ -23,3 +23,13 @@ For rollback set each CronJob's spec.suspend to true through Git. Pausing Flux a
 The [cluster scanner](../../kubernetes/platform/renovate/stack/app/unfold-cluster/kustomization.yaml) uses its repository-scoped GitHub token and [JSON runner config](../../kubernetes/platform/renovate/stack/app/unfold-cluster/runner.json). It skips private lookups for the agent instructions, release toolchain image and both metal images. Review those pins manually and update image tags with their digests from their source releases.
 
 When retiring the old catalog, check that Flux has pruned its ExternalSecret and that the cluster scanner completes a read-only job without the catalog mount.
+
+## Observability updates
+
+Approve each component separately in the [Dependency Dashboard](https://github.com/unfold-hq/unfold-cluster/issues/98).
+Grafana's server, plugin installer, custom resource version and operator default use one image digest.
+Grafana Operator, kube-state-metrics and node-exporter each move their chart and image together.
+Alloy, Alertmanager, VictoriaMetrics, VictoriaLogs and the Trivy report shipper also move the test
+binary version with the running images. Refresh the test archive checksums from the corresponding
+upstream release and run [observability-check](../../.github/workflows/observability-check.yml)
+or [supply-chain-check](../../.github/workflows/supply-chain-check.yml) before merging.

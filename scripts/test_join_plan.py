@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from join_plan import FIREWALL, MACHINE, REINSTALL, TAILNET, check, encrypted_nodes
+from join_plan import FIREWALL, MACHINE, NODES, REINSTALL, TAILNET, check, encrypted_nodes, node_servers
 
 
 class JoinPlan(unittest.TestCase):
@@ -17,9 +17,16 @@ class JoinPlan(unittest.TestCase):
             self.changes.append(dict(address=addr, mode="managed",
                                      change=dict(actions=["create"], before=None, after=fields)))
         self.plan = dict(resource_changes=self.changes)
+        self.tracked = {1, 2}
+
+    def membership(self, old, new, **fields):
+        def side(servers):
+            return dict(id="7", name="unfold-nodes", rule=[self.rule],
+                        apply_to=[dict(label_selector="", server=s) for s in servers])
+        return dict(address=NODES, change=dict(actions=["update"], before=side(old), after=dict(side(new), **fields)))
 
     def test_exact_connection(self):
-        check(self.plan, self.ip)
+        check(self.plan, self.ip, self.tracked)
 
     def test_firewall_scope(self):
         for fields in [dict(port="22"), dict(direction="out"), dict(protocol="udp"),
@@ -27,10 +34,10 @@ class JoinPlan(unittest.TestCase):
             plan = copy.deepcopy(self.plan)
             plan["resource_changes"][0]["change"]["after"]["rule"][0].update(fields)
             with self.assertRaises(ValueError):
-                check(plan, self.ip)
+                check(plan, self.ip, self.tracked)
         self.delta["after_unknown"] = {"rule": True}
         with self.assertRaises(ValueError):
-            check(self.plan, self.ip)
+            check(self.plan, self.ip, self.tracked)
 
     def test_reject_other_actions(self):
         for change in [dict(actions=["delete", "create"]), dict(after=dict(triggers_replace=[False])),
@@ -38,14 +45,14 @@ class JoinPlan(unittest.TestCase):
             plan = copy.deepcopy(self.plan)
             plan["resource_changes"][1]["change"].update(change)
             with self.assertRaises(ValueError):
-                check(plan, self.ip)
-        for plan in [dict(self.plan, resource_drift=[dict(address="other")]),
+                check(plan, self.ip, self.tracked)
+        for plan in [dict(self.plan, resource_drift=[dict(address="other", change=dict(actions=["update"], before={}, after={}))]),
                      dict(resource_changes=self.changes[:-1]), dict(resource_changes=self.changes * 2)]:
             with self.assertRaises(ValueError):
-                check(plan, self.ip)
+                check(plan, self.ip, self.tracked)
         self.changes[-1]["change"]["after"]["node"] = "192.0.2.3"
         with self.assertRaises(ValueError):
-            check(self.plan, self.ip)
+            check(self.plan, self.ip, self.tracked)
 
     def test_existing_encryption_is_preserved(self):
         resources = {'terraform_data.disk_encryption_reinstall["unfold-app-1"]': dict(triggers_replace=[True]),
@@ -54,3 +61,25 @@ class JoinPlan(unittest.TestCase):
         resources[REINSTALL] = dict(triggers_replace=[False])
         with self.assertRaises(ValueError):
             encrypted_nodes(resources)
+
+    def test_ordered_server_joined_the_nodes_firewall(self):
+        for old, new in [([1], [1, 2]), ([1, 9], [1, 2]), ([1], [1, 2, 9])]:
+            check(dict(self.plan, resource_drift=[self.membership(old, new)]), self.ip, self.tracked)
+
+    def test_reject_other_nodes_firewall_drift(self):
+        selector = [dict(label_selector="role=worker", server=0)]
+        for entry in [self.membership([1, 2], [1]), self.membership([1], [1, 2], rule=[]),
+                      self.membership([1], [1, 2], name="other"),
+                      self.membership([1], [], apply_to=self.membership([], [1, 2])["change"]["after"]["apply_to"] + selector),
+                      dict(self.membership([1], [1, 2]), address=FIREWALL),
+                      dict(address=NODES, change=dict(actions=["delete"], before={}, after=None))]:
+            with self.assertRaises(ValueError):
+                check(dict(self.plan, resource_drift=[entry]), self.ip, self.tracked)
+        with self.assertRaises(ValueError):
+            check(dict(self.plan, resource_drift=[self.membership([1], [1, 2])]), self.ip, set())
+
+    def test_tracked_servers_come_from_state(self):
+        resources = {NODES: dict(id="7"), 'hcloud_server.control_plane["unfold-cp-1"]': dict(id="1", firewall_ids=[7]),
+                     'hcloud_server.worker["unfold-app-2"]': dict(id="2", firewall_ids=[7]),
+                     "hcloud_server.headscale": dict(id="3", firewall_ids=[8])}
+        self.assertEqual(node_servers(resources), {1, 2})

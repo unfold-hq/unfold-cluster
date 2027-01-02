@@ -87,7 +87,7 @@ do not reach the phone, and nothing pages when both are down. An ntfy on the off
 * Break-glass when Authentik is unreachable: the operator's generated admin login in the Secret
   `grafana-admin-credentials`; reading it needs cluster access.
 * Data sources, UID and name alike: `unfold-prometheus`, `victorialogs`, `victorialogs-audit`,
-  `alertmanager`. The VictoriaLogs plugin (`victoriametrics-logs-datasource` 0.33.1) is installed
+  `alertmanager`. The VictoriaLogs plugin (`victoriametrics-logs-datasource` 0.36.1) is installed
   from grafana.com by the Grafana CLI in the init container before Grafana starts.
   Use `desc` for newest-first log panels. The plugin appends this value directly to the LogsQL sort clause.
   Automatic plugin installation stays disabled. If startup stalls, inspect the

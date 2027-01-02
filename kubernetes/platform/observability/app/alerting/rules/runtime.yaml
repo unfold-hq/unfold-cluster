@@ -5,7 +5,7 @@ groups:
     rules:
       - alert: UnfoldPodExecOutsideInitTree
         expr: >-
-          _time:5m {cluster="unfold", source="tetragon"} event:=process_exec in_init_tree:=false namespace:* -namespace:="runtime-security-canary" -binary:~"/(runsc|containerd-shim-runsc-v1|containerd-shim-kata-v2|cloud-hypervisor|qemu-system-x86_64|virtiofsd)$" | stats by (namespace, workload, container, binary, parent_binary) count() as hits
+          _time:5m {cluster="unfold", source="tetragon"} event:=process_exec in_init_tree:=false namespace:* -namespace:="runtime-security-canary" -binary:~"/(runsc|containerd-shim-runsc-v1|containerd-shim-kata-v2|cloud-hypervisor|qemu-system-x86_64|virtiofsd)$" -(binary:="/proc/self/fd/6" parent_binary:="/usr/bin/runc" ((namespace:="trypost" workload:="trypost") or (namespace:="unfold-production-edge" workload:="cloudflared") or workload:="unfold-smoke-test")) -(namespace:="trypost" workload:="trypost" ((parent_binary:="/bin/sh" binary:in("/usr/bin/sort", "/usr/bin/sha256sum")) or (parent_binary:="/bin/sh" binary:="/usr/bin/xargs" arguments:="-r cat") or (parent_binary:="/bin/sh" binary:="/usr/bin/find" arguments:="-L /etc/trypost/settings -type f -not -path */..*") or (parent_binary:="/usr/bin/xargs" binary:="/bin/cat" arguments:~"^/etc/trypost/settings/"))) -(namespace:="trivy-system" workload:~"^scan-vulnerabilityreport-" parent_binary:="/bin/sh" binary:in("/bin/cat", "/bin/base64", "/usr/bin/bzip2", "/usr/local/bin/trivy")) | stats by (namespace, workload, container, binary, parent_binary) count() as hits
         for: 0m
         labels:
           severity: warning
@@ -121,7 +121,7 @@ groups:
           runbook_url: "https://forgejo.webgrip.dev/webgrip/unfold-cluster/src/branch/main/docs/runbooks/runtime-security.md#credential-read"
       - alert: UnfoldPrivilegeEscalation
         expr: >-
-          _time:5m {cluster="unfold", source="tetragon"} (policy:="runtime-privilege-escalation" or (event:=process_exec privileges_changed:*)) -namespace:="runtime-security-canary" -(namespace:="kube-system" workload:="cilium") | stats by (namespace, workload, binary, function, privileges_changed) count() as hits
+          _time:5m {cluster="unfold", source="tetragon"} (policy:="runtime-privilege-escalation" or (event:=process_exec privileges_changed:*)) -namespace:="runtime-security-canary" -(namespace:="kube-system" workload:="cilium") -(namespace:="" binary:="/usr/bin/runc") | stats by (namespace, workload, binary, function, privileges_changed) count() as hits
         for: 0m
         labels:
           severity: warning
@@ -264,7 +264,7 @@ groups:
           runbook_url: "https://forgejo.webgrip.dev/webgrip/unfold-cluster/src/branch/main/docs/runbooks/runtime-security.md#sandbox-host-process"
       - alert: UnfoldHostShell
         expr: >-
-          _time:5m {cluster="unfold", source="tetragon"} event:=process_exec namespace:="" binary:~"/(sh|bash|ash|dash|zsh|ksh|busybox)$" | stats by (node, binary, parent_binary, arguments) count() as hits
+          _time:5m {cluster="unfold", source="tetragon"} event:=process_exec namespace:="" binary:~"/(sh|bash|ash|dash|zsh|ksh|busybox)$" -parent_binary:="/usr/bin/containerd-shim-runc-v2" | stats by (node, binary, parent_binary, arguments) count() as hits
         for: 0m
         labels:
           severity: warning
@@ -291,7 +291,7 @@ groups:
           runbook_url: "https://forgejo.webgrip.dev/webgrip/unfold-cluster/src/branch/main/docs/runbooks/runtime-security.md#host-shell"
       - alert: UnfoldPodNamespaceEscapeCall
         expr: >-
-          _time:5m {cluster="unfold", source="tetragon"} policy:="runtime-namespace-escape" -namespace:="runtime-security-canary" -(namespace:="kube-system" workload:in("cilium", "hcloud-csi-node")) | stats by (namespace, workload, binary, function, string_args) count() as hits
+          _time:5m {cluster="unfold", source="tetragon"} policy:="runtime-namespace-escape" -namespace:="runtime-security-canary" -(namespace:="kube-system" workload:in("cilium", "hcloud-csi-node")) -(namespace:="" binary:="/usr/bin/runc") | stats by (namespace, workload, binary, function, string_args) count() as hits
         for: 0m
         labels:
           severity: warning

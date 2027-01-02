@@ -54,6 +54,16 @@ All detection alerts start at `severity: warning` with `stage: observe` and `det
 
 `UnfoldPodExecOutsideInitTree`: a process entered a running container from outside its entrypoint's tree. Find the API call: VictoriaLogs audit, `cluster:=unfold objectRef.subresource:=exec`. A person's debugging session is fine to acknowledge. An exec probe added to a workload is a reason to exclude that workload and binary in the rule. Anything else: cordon the node and follow "A real detection" below.
 
+Excluded today:
+
+| Workload | What | Why |
+| --- | --- | --- |
+| `trypost/trypost` | `find`, `sort`, `xargs`, `cat` and `sha256sum` as `settings-digest.sh` runs them | its probe compares the mounted settings every minute |
+| `trypost/trypost`, `unfold-production-edge/cloudflared`, `unfold-smoke-test` | `/proc/self/fd/6` started by `runc` | the first step of every exec probe |
+| `trivy-system/scan-vulnerabilityreport-*` | `cat`, `base64`, `bzip2` and `trivy` started by `/bin/sh` | the scan job's own command |
+
+Tetragon records an exec as runc's first step and then the commands the process starts, not the process itself. In the three workloads with an exec probe, a single command run through `kubectl exec` therefore shows only in the audit log; anything it starts still alerts.
+
 ### Attack tool
 
 `UnfoldPodRanAttackTool`: `nmap`, `nc`, `socat`, `tcpdump`, `nsenter`, `unshare`, `chroot`, module tools, `setcap`, `crictl`, `ctr`, `runc` or `docker` started in a pod. Cilium's own init containers are excluded. Read the exec's parent and arguments.
@@ -68,7 +78,7 @@ All detection alerts start at `severity: warning` with `stage: observe` and `det
 
 ### Privilege escalation
 
-`UnfoldPrivilegeEscalation`: setuid or setgid to root, new capabilities, an unprivileged user namespace, or an exec of a setuid or file-capability binary. Compare with the pod's securityContext and the [admission grants](admission-policies.md#granted-exceptions).
+`UnfoldPrivilegeEscalation`: setuid or setgid to root, new capabilities, an unprivileged user namespace, or an exec of a setuid or file-capability binary. The node's own `runc`, which belongs to no pod, is excluded: it switches user for every exec probe. Compare with the pod's securityContext and the [admission grants](admission-policies.md#granted-exceptions).
 
 ### Kernel module
 
@@ -88,11 +98,11 @@ All detection alerts start at `severity: warning` with `stage: observe` and `det
 
 ### Host shell
 
-`UnfoldHostShell`: a shell ran on a node outside any pod. Talos has no shell. Cordon and drain the node and keep it for evidence.
+`UnfoldHostShell`: a shell ran on a node outside any pod. Talos has no shell. A shell started by `containerd-shim-runc-v2` is excluded: that is a container's own entrypoint that Tetragon had not matched to its pod yet. Cordon and drain the node and keep it for evidence.
 
 ### Namespace escape
 
-`UnfoldPodNamespaceEscapeCall`: a pod called `ptrace`, `mount` or `setns`. Cilium and the hcloud CSI node plugin do this by design and are excluded.
+`UnfoldPodNamespaceEscapeCall`: a pod called `ptrace`, `mount` or `setns`. Cilium and the hcloud CSI node plugin do this by design and are excluded, and so is the node's own `runc`, which joins a container's namespaces for every exec probe and belongs to no pod.
 
 ### Canary silent
 

@@ -14,7 +14,8 @@ panels = json.loads(usage.read_text().split("  json: |", 1)[1])["panels"]
 queries = [t["rawSql"] for p in panels for t in p.get("targets", [])
            if t.get("datasource", {}).get("uid") == "litellm-staging" and "finops.hourly_spend" in t["rawSql"]
            and "finops.fireworks_daily" not in t["rawSql"]]
-assert len(queries) == 6
+assert len(queries) == 3
+assert sum(p.get("datasource", {}).get("uid") == "litellm-staging" for p in panels) == 5
 print("""
 CREATE ROLE litellm;
 CREATE ROLE litellm_grafana;
@@ -47,15 +48,18 @@ BEGIN
     THEN RAISE EXCEPTION 'Invalid grant or aggregation'; END IF;
 END $$;
 """)
-for query, expected in zip(queries, [1.375, 0.375, 4, 1, None, None], strict=True):
+for index, query in enumerate(queries):
     query = query.replace("$__timeFilter(bucket)", "bucket >= '2026-11-01T00:00Z' AND bucket < '2026-12-01T00:00Z'")
-    if expected is None:
-        print(query + ";")
+    if index == 0:
+        print(f"""SELECT 1 / ("LiteLLM USD" = 1.375 AND "Fireworks included USD" = 0.375
+            AND "Gateway calls" = 4 AND "Calls to review" = 1)::int FROM ({query}) stats;""")
     else:
-        print(f"SELECT 1 / (({query}) IS NOT DISTINCT FROM {expected})::int;")
+        print(query + ";")
 
 provider = [t["rawSql"] for p in panels for t in p.get("targets", []) if "finops.fireworks_daily" in t.get("rawSql", "")]
-assert len(provider) == 5
+assert len(provider) == 2
+amount_query = f'SELECT "Reported USD" FROM ({provider[0]}) stats'
+status_query = f'SELECT "Status" FROM ({provider[0]}) stats'
 assert "Unavailable" not in usage.read_text()
 import_sql = (job.parent / "fireworks.sql").read_text()
 print("RESET ROLE; SET ROLE litellm;")
@@ -84,15 +88,16 @@ for update, value, status in [
     if update:
         where = " WHERE day = (now() AT TIME ZONE 'UTC')::date" if "observed" in update else ""
         print(f"UPDATE finops.fireworks_daily SET {update}{where};")
-    print(f"SELECT 1 / (({provider[0]}) IS NOT DISTINCT FROM {value}::float8)::int;")
-    print(f"SELECT 1 / (({provider[-1]}) = '{status}')::int;")
+    print(f"SELECT 1 / (({amount_query}) IS NOT DISTINCT FROM {value}::float8)::int;")
+    print(f"SELECT 1 / (({status_query}) = '{status}')::int;")
 
 print("""UPDATE finops.fireworks_daily SET observed = false, complete = true, nanos = 0, synced_at = now();
 INSERT INTO public."LiteLLM_SpendLogs" VALUES
 (now() AT TIME ZONE 'UTC', 'fireworks-glm-5p3-flash', '', '', '', 7, 3, 10, 0.125);
 SET ROLE litellm_grafana;""")
-print(f"SELECT 1 / (({provider[0]}) IS NULL)::int;")
-print(f"SELECT 1 / (({provider[-1]}) = 'Gateway calls without staging key costs')::int;")
+print(f"SELECT 1 / (({amount_query}) IS NULL)::int;")
+print(f"SELECT 1 / (({status_query}) = 'Gateway calls without staging key costs')::int;")
 print("RESET ROLE; SET ROLE litellm; UPDATE finops.fireworks_daily SET observed = true, nanos = 125000000 WHERE day = (now() AT TIME ZONE 'UTC')::date; SET ROLE litellm_grafana;")
-print(f"SELECT 1 / (({provider[0]}) = 0.125)::int;")
-print(f"SELECT 1 / (({provider[-1]}) = 'Staging key · matched by UTC day')::int;")
+print(f"SELECT 1 / (({amount_query}) = 0.125)::int;")
+print(f"SELECT 1 / (({status_query}) = 'Staging key · matched by UTC day')::int;")
+print(f"""SELECT 1 / ("Days covered" = 1 AND "Last sync" BETWEEN 0 AND 120)::int FROM ({provider[0]}) stats;""")

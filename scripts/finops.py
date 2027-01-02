@@ -214,15 +214,30 @@ for item in panels:
 
 gateway = dict(sql_source, uid="litellm-staging")
 selected = "FROM finops.hourly_spend WHERE $__timeFilter(bucket)"
-for x, title, field, description, money in [
-    (0, "LiteLLM · recorded USD", "sum(usd)", "Staging gateway estimate across all routes, including Fireworks.", True),
-    (6, "Fireworks · included USD", "sum(usd) FILTER (WHERE provider = 'Fireworks')",
-     "Subset of LiteLLM. Excludes direct API usage, credit purchases and account adjustments.", True),
-    (12, "Gateway calls", "sum(calls)", "Spend records, including calls with no recorded charge.", False),
-    (18, "Calls to review", "sum(review)", "Missing spend or tokens with zero spend. Check rates, caches and credits.", False),
-]:
-    agent_panel(title, (x, 0, 6, 5), f'SELECT {field} AS "Value" {selected}', description,
-                "currencyUSD" if money else "short", 6 if money else 0, datasource=gateway)
+
+
+def summary_panel(title, position, query, description, fields):
+    agent_panel(title, position, query, description, "none", datasource=gateway)
+    item = panels[-1]
+    item["options"].update(textMode="value_and_name", orientation="horizontal")
+    item["options"]["reduceOptions"].update(fields="/.*/", values=True)
+    for name, unit, decimals, missing in fields:
+        properties = dict(unit=unit, decimals=decimals, noValue=missing)
+        item["fieldConfig"]["overrides"].append(dict(
+            matcher=dict(id="byName", options=name),
+            properties=[dict(id=k, value=v) for k, v in properties.items()]))
+
+
+summary_panel("Staging gateway · selected period", (0, 0, 24, 5),
+              f"""SELECT sum(usd) AS "LiteLLM USD",
+    sum(usd) FILTER (WHERE provider = 'Fireworks') AS "Fireworks included USD",
+    sum(calls) AS "Gateway calls", sum(review) AS "Calls to review"
+{selected}""",
+              "Fireworks is included in LiteLLM. Review missing spend and token usage with zero spend.",
+              [("LiteLLM USD", "currencyUSD", 6, "No recorded spend"),
+               ("Fireworks included USD", "currencyUSD", 6, "No recorded spend"),
+               ("Gateway calls", "short", 0, "No recorded calls"),
+               ("Calls to review", "short", 0, "No recorded calls")])
 
 agent_panel("Daily gateway spend by provider", (0, 5, 10, 10),
             f"""SELECT date_trunc('day', bucket, 'UTC') AS time, provider, sum(usd) AS "USD"
@@ -262,6 +277,8 @@ provider_period = """WITH period AS (
 ), evidence AS (
     SELECT count(f.day) AS imported, max(synced_at) AS latest,
            bool_and(complete) AND count(f.day) = extract(day FROM max(today)) AS covered,
+           count(*) FILTER (WHERE complete AND synced_at > now() - interval '3 hours')::float8
+               / extract(day FROM max(today)) AS coverage,
            sum(nanos) FILTER (WHERE observed) AS rated,
            bool_or(g.day IS NOT NULL AND observed IS NOT TRUE) AS gateway_only,
            bool_or(observed AND g.day IS NULL) AS key_only
@@ -269,28 +286,11 @@ provider_period = """WITH period AS (
     CROSS JOIN period WHERE day BETWEEN first_day AND today
 )
 """
-provider_month = provider_period + """SELECT CASE WHEN latest > now() - interval '3 hours'
-    THEN (rated / 1000000000)::float8 END AS "Attributed USD" FROM evidence"""
-agent_panel("Fireworks · staging key USD this month", (0, 0, 8, 5), provider_month,
-            "UTC month to date. Reported serverless rows only. A partial subtotal excludes unmatched gateway estimates.",
-            "currencyUSD", 9, datasource=gateway)
-agent_panel("Staging key · days covered this month", (8, 0, 8, 5),
-            """SELECT count(*) FILTER (WHERE complete AND synced_at > now() - interval '3 hours')::float8
-/ extract(day FROM now() AT TIME ZONE 'UTC') AS "Coverage" FROM finops.fireworks_daily
-WHERE day BETWEEN date_trunc('month', now() AT TIME ZONE 'UTC')::date AND (now() AT TIME ZONE 'UTC')::date
-HAVING count(*) > 0""", "Includes today so far. Only days confirmed complete by the provider count.",
-            "percentunit", 1, datasource=gateway)
-agent_panel("Fireworks · last sync", (16, 0, 8, 5),
-            'SELECT extract(epoch FROM now() - max(synced_at))::float8 AS "Age" FROM finops.fireworks_daily',
-            "Hourly refresh. After three hours the month total expires.", "s", 0, datasource=gateway)
-agent_panel("Fireworks · daily staging key USD", (0, 5, 14, 7),
-            """SELECT day::timestamp AT TIME ZONE 'UTC' AS time,
-CASE WHEN observed THEN (nanos / 1000000000)::float8 END AS "Rated USD"
-FROM finops.fireworks_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') ORDER BY day""",
-            "Selected UTC day starts. Only reported rows have a price. Current day is partial.",
-            "currencyUSD", 9, "timeseries", gateway)
-agent_panel("Fireworks · attribution status", (14, 5, 10, 3),
-            provider_period + """SELECT CASE
+provider_month = provider_period + """SELECT
+    CASE WHEN latest > now() - interval '3 hours' THEN (rated / 1000000000)::float8 END AS "Reported USD",
+    coverage AS "Days covered",
+    extract(epoch FROM now() - (SELECT max(synced_at) FROM finops.fireworks_daily))::float8 AS "Last sync",
+    CASE
     WHEN latest <= now() - interval '3 hours' THEN 'Sync overdue'
     WHEN gateway_only AND key_only THEN 'Unmatched days on both sides'
     WHEN gateway_only THEN 'Gateway calls without staging key costs'
@@ -300,13 +300,25 @@ agent_panel("Fireworks · attribution status", (14, 5, 10, 3),
     WHEN NOT covered THEN 'Partial · known charges only'
     WHEN key_only THEN 'Staging key · no matching gateway calls'
     ELSE 'Staging key · matched by UTC day'
-END AS "Status" FROM evidence""",
-            "Compares daily presence through the current UTC month. Same-day activity cannot prove individual calls match.",
-            "none", 0, datasource=gateway)
-panels[-1]["options"]["reduceOptions"]["fields"] = "/^Status$/"
-note(8, "What counts towards Unfold", "Dedicated staging key only. Check other keys in [Fireworks](https://app.fireworks.ai/account/usage/). "
+END AS "Status" FROM evidence"""
+summary_panel("Fireworks · staging key this UTC month", (0, 0, 24, 5), provider_month,
+              "Reported serverless rows only. Today's coverage is partial. After three hours the subtotal expires. "
+              "Matching days do not establish that individual calls match.",
+              [("Reported USD", "currencyUSD", 9, "No current cost rows"),
+               ("Days covered", "percentunit", 1, "Waiting for first sync"),
+               ("Last sync", "s", 0, "Waiting for first sync"),
+               ("Status", "none", 0, "Waiting for first sync")])
+agent_panel("Fireworks · daily staging key USD", (0, 5, 14, 7),
+            """SELECT day::timestamp AT TIME ZONE 'UTC' AS time,
+CASE WHEN observed THEN (nanos / 1000000000)::float8 END AS "Rated USD"
+FROM finops.fireworks_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') ORDER BY day""",
+            "Selected UTC day starts. Only reported rows have a price. Current day is partial.",
+            "currencyUSD", 9, "timeseries", gateway)
+note(5, "What counts towards Unfold", "Dedicated staging key only. Check other keys in [Fireworks](https://app.fireworks.ai/account/usage/). "
      "Gateway and Ploeg estimates can overlap. Never add them to provider costs.")
-panels[-1]["gridPos"].update(x=14, w=10, h=4)
+panels[-1]["gridPos"].update(x=14, w=10, h=7)
+for item, original_id in zip(panels[-8:], (15, 19, 20, 21, 22, 23, 26, 28), strict=True):
+    item["id"] = original_id
 for item in panels:
     if item["type"] == "text":
         continue
@@ -315,8 +327,6 @@ for item in panels:
         label = "No matching gateway usage"
         if "finops.fireworks_daily" in item["targets"][0]["rawSql"]:
             label = "No reported cost rows"
-        if item["title"] in ("Fireworks · last sync", "Staging key · days covered this month"):
-            label = "Waiting for first sync"
     elif item["datasource"] == sql_source:
         label = "No priced runs"
         if item["title"].startswith("Current month forecast"):

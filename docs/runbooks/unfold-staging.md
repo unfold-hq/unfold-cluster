@@ -104,6 +104,12 @@ Do not grant extra permissions to enable this. The hourly CronJob at minute
 rotation update the ID and start date together. Days before that date retain the previous imports.
 Ownership corrections to previously imported dates require a separate reviewed reconciliation.
 
+The collector retries the same page twice on transport errors, HTTP 408, 429 and transient
+server failures. It waits at least 30 then 60 seconds and honors longer Retry-After delays
+up to two minutes. Longer delays defer the import to a later scheduled run. The job has
+an eight-minute deadline and no immediate pod retry. Inspect the collect container logs
+for the response status or exception class. Failed imports leave the previous snapshot intact.
+
 Check that the ExternalSecret is Ready and the first Job completes. In Grafana open Variable costs.
 Compare a closed UTC day against the provider export grouped by API key before using the figures.
 The job rechecks 62 UTC dates including today and replaces daily values atomically, preserving

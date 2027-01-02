@@ -27,7 +27,7 @@ spec:
       registry: ghcr.io
       repository: grafana/grafana-operator
       # renovate: datasource=docker depName=ghcr.io/grafana/grafana-operator
-      tag: v5.25.0@sha256:bc572995823fcfc32d2e960a47324a87baae8e4c9f821b8564026243e73624f3
+      tag: v5.26.0@sha256:f7051c56e3e0d3581455c2755d3493d0c308e555e1b8604ce77bf6db7ed6c5df
     env:
       - name: RELATED_IMAGE_GRAFANA
         value: docker.io/grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7

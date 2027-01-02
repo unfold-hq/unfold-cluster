@@ -39,8 +39,9 @@ class Broker(unittest.TestCase):
         units = named("ks.yaml")
         self.assertFalse(units["zitadel-lab-namespace"]["suspend"])
         self.assertEqual({name for name, spec in units.items() if spec["suspend"]},
-                         {"zitadel-lab-store", "zitadel-lab-storage", "zitadel-lab-db", "zitadel-lab-secrets", "zitadel-lab"})
+                         {"zitadel-lab-storage", "zitadel-lab-db", "zitadel-lab-secrets", "zitadel-lab"})
         store = units["zitadel-lab-store"]
+        self.assertFalse(store["suspend"])
         self.assertTrue(store["wait"])
         self.assertEqual(store["healthCheckExprs"], [{
             "apiVersion": "external-secrets.io/v1", "kind": "SecretStore",

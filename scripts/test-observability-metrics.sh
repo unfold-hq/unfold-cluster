@@ -55,7 +55,7 @@ readonly vmutils_version="v1.148.0"
 readonly vmutils_sha256_linux_amd64="54c72a7f335d76a8229032ed3aec5f4934ccd547186750065ea11408458ea7b2"
 
 # renovate: datasource=github-releases depName=prometheus/alertmanager
-readonly alertmanager_version="v0.34.1"
+readonly alertmanager_version="v0.35.1"
 readonly alertmanager_sha256_linux_amd64="265b9d1e55ef0d5306a436018af6d2b686c2ce051f03d968f7464ecb1372a7e8"
 
 # renovate: datasource=github-releases depName=grafana/alloy

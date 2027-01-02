@@ -63,7 +63,7 @@ resource "hcloud_server" "control_plane" {
 variable "second_hub_cpx32" {
   description = "Select CPX32 only for unfold-app-2 while keeping the first hub on its pool type."
   type        = bool
-  default     = false
+  default     = true
   nullable    = false
 }
 

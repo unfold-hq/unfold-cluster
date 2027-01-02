@@ -1,7 +1,7 @@
 # A second hub for identity workloads
 
-Proposed capacity only. The [worker pool](../../infra/variables.tf) requests one
-additional fixed CX33 with a public IPv4 address. A merge changes the desired node
+Approved capacity proposal. The [worker pool](../../infra/variables.tf) requests one
+additional fixed CPX32 with a public IPv4 address. A merge changes the desired node
 count for future applies. Provisioning it adds recurring charges and requires
 separate owner approval of a fresh plan. Check current availability, cost, quota
 and the budget before merging. The historical price table is not a quote.
@@ -47,9 +47,9 @@ attachments, database health and recovery before any drain or removal.
 
 ## Live worker plan
 
-Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub environment. This workflow has no apply step. It checks project addresses, reports the monthly net price of a CPX32 with IPv4 in fsn1, and checks whether the provider reports that type available without deprecation. It targets only the second server. Check account quota separately. Availability can change before provisioning.
+Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub environment. Leave order_digest blank to plan only. It checks project addresses, reports the monthly net price of a CPX32 with IPv4 in fsn1, and checks whether the provider reports that type available without deprecation. It targets only the second server. Check account quota separately. Availability can change before provisioning.
 
-The live plan sets `second_hub_cpx32=true` only for this plan. The default remains CX33 for both servers. The option affects unfold-app-2 alone. Check unfold-app-1 is still a CX33. Before a future apply, separately review and persist the approved type for the second host to avoid a later resize to the default.
+Only unfold-app-2 uses the CPX32 override in this pool. The first worker stays on CX33. After confirming recovery, provider limits and owner approval, supply the digest from the [approved plan](https://github.com/unfold-hq/unfold-cluster/actions/runs/53198074388). The order requires a fresh identical plan, matching approval and an exact monthly price of EUR 35.99 net including IPv4. Check encrypted state and provider inventory before retrying any interrupted order. Retire access after the run.
 
 Only a single server creation can produce an approval digest. This first stage starts billing and leaves a server awaiting configuration. It cannot join Kubernetes yet. Keep the node firewall, control planes and existing workers unchanged.
 

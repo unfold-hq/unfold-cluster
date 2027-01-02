@@ -24,10 +24,36 @@ def render(path):
 
 
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
-assert set(units) == {"openbao-bootstrap", "openbao"}
+window = "openbao-owner-window"
 assert {name: spec["suspend"] for name, spec in units.items()} == {
-    "openbao-bootstrap": False, "openbao": True,
+    "openbao-bootstrap": False, "openbao": True, window: False,
 }
+access = units[window]
+assert access["path"] == "./kubernetes/platform/openbao/owner-window"
+assert access["prune"] and access["deletionPolicy"] == "Delete"
+assert access["dependsOn"] == [{"name": "openbao-bootstrap"}]
+assert access["sourceRef"] == {"kind": "GitRepository", "name": "flux-system"}
+assert set(access) == {"suspend", "interval", "retryInterval", "timeout", "path", "prune",
+                       "deletionPolicy", "sourceRef", "dependsOn", "wait"}
+grants = render(root / access["path"])
+assert sorted(item["kind"] for item in grants) == ["ClusterRole", "ClusterRoleBinding", "Role", "RoleBinding"]
+group = "rbac.authorization.k8s.io"
+for grant in grants:
+    kind = grant["kind"]
+    metadata = {"name": window}
+    if not kind.startswith("Cluster"):
+        metadata["namespace"] = "openbao"
+    expected = {"apiVersion": group + "/v1", "metadata": metadata, "kind": kind}
+    if kind.endswith("Binding"):
+        expected["roleRef"] = {"apiGroup": group, "kind": kind.removesuffix("Binding"), "name": window}
+        expected["subjects"] = [{"apiGroup": group, "kind": "User", "name": "oidc:ryangr0"}]
+    elif kind == "Role":
+        expected["rules"] = [{"apiGroups": [""], "resources": ["pods/portforward"],
+                              "resourceNames": ["openbao-0"], "verbs": ["get", "create"]}]
+    else:
+        expected["rules"] = [{"nonResourceURLs": ["/.well-known/openid-configuration", "/openid/v1/jwks"],
+                              "verbs": ["get"]}]
+    assert grant == expected, kind
 bootstrap = units["openbao-bootstrap"]
 assert not bootstrap["prune"] and not bootstrap["wait"]
 assert bootstrap["dependsOn"] == [{"name": "cert-manager"}]
@@ -104,6 +130,7 @@ with tempfile.TemporaryDirectory(prefix="openbao-render-") as temporary:
     objects = [item for item in yaml.safe_load_all(output) if item]
     workload = next(item for item in objects if item["kind"] == "StatefulSet")
     pod = workload["spec"]["template"]["spec"]
+    assert workload["metadata"]["name"] == "openbao"
     assert workload["spec"]["replicas"] == 1
     assert pod["nodeSelector"] == {"node.webgrip.io/pool": "system"}
     assert pod["securityContext"]["runAsNonRoot"]

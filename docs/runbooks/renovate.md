@@ -10,7 +10,7 @@
 
 ## Upgrade the scanner
 
-The [shared image pin](../../kubernetes/platform/renovate/stack/app/base/cronjob.yaml) applies to all three scans. After changing it, confirm each CronJob uses the new image and its next read-only job completes before accepting a repository configuration that needs the newer schema. Then update the [Unfold validator](https://github.com/unfold-hq/unfold/blob/development/mise.toml) with the schema migration in a single pull request. Renovate 44.264.1 accepts the legacy dashboard config at runtime and validates the nested dashboard object.
+The [shared image pin](../../kubernetes/platform/renovate/stack/app/base/cronjob.yaml) applies to all three scans. Confirm that each CronJob uses the new image, then qualify its next read-only job separately. For a schema migration, confirm that the affected repository’s CronJob uses the tested image, any older job has completed, and the new config passes validation in that image. Update the [Unfold validator](https://github.com/unfold-hq/unfold/blob/development/mise.toml) with the schema migration in one pull request. Renovate 44.264.1 accepts the legacy dashboard config at runtime and validates the nested dashboard object.
 
 ## Switch writers
 

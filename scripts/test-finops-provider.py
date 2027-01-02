@@ -12,7 +12,8 @@ sql = subprocess.check_output([
 usage = root / "kubernetes/platform/ops-consoles/dashboards/usage.yaml"
 panels = json.loads(usage.read_text().split("  json: |", 1)[1])["panels"]
 queries = [t["rawSql"] for p in panels for t in p.get("targets", [])
-           if t.get("datasource", {}).get("uid") == "litellm-staging" and "finops.hourly_spend" in t["rawSql"]]
+           if t.get("datasource", {}).get("uid") == "litellm-staging" and "finops.hourly_spend" in t["rawSql"]
+           and "finops.fireworks_daily" not in t["rawSql"]]
 assert len(queries) == 6
 print("""
 CREATE ROLE litellm;
@@ -75,7 +76,8 @@ FROM generate_series(0, extract(day FROM now() AT TIME ZONE 'UTC')::int - 1) n;
 """)
 for update, value, status in [
     ("", "NULL", "No matching usage · coverage incomplete"),
-    ("complete = true", "0", "Complete through last sync"),
+    ("complete = true", "NULL", "No usage reported for staging key"),
+    ("observed = true", "0", "Staging key · no matching gateway calls"),
     ("complete = false, observed = true, nanos = 1000000000", "1", "Partial · known charges only"),
     ("synced_at = now() - interval '4 hours'", "NULL", "Sync overdue"),
 ]:
@@ -84,3 +86,13 @@ for update, value, status in [
         print(f"UPDATE finops.fireworks_daily SET {update}{where};")
     print(f"SELECT 1 / (({provider[0]}) IS NOT DISTINCT FROM {value}::float8)::int;")
     print(f"SELECT 1 / (({provider[-1]}) = '{status}')::int;")
+
+print("""UPDATE finops.fireworks_daily SET observed = false, complete = true, nanos = 0, synced_at = now();
+INSERT INTO public."LiteLLM_SpendLogs" VALUES
+(now() AT TIME ZONE 'UTC', 'fireworks-glm-5p3-flash', '', '', '', 7, 3, 10, 0.125);
+SET ROLE litellm_grafana;""")
+print(f"SELECT 1 / (({provider[0]}) IS NULL)::int;")
+print(f"SELECT 1 / (({provider[-1]}) = 'Gateway calls without staging key costs')::int;")
+print("RESET ROLE; SET ROLE litellm; UPDATE finops.fireworks_daily SET observed = true, nanos = 125000000 WHERE day = (now() AT TIME ZONE 'UTC')::date; SET ROLE litellm_grafana;")
+print(f"SELECT 1 / (({provider[0]}) = 0.125)::int;")
+print(f"SELECT 1 / (({provider[-1]}) = 'Staging key · matched by UTC day')::int;")

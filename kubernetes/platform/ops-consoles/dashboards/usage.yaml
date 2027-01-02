@@ -971,8 +971,8 @@ spec:
         },
         {
           "id": 23,
-          "title": "Fireworks · attributed USD this month",
-          "description": "UTC month to date, independent of picker. Only serverless costs for the dedicated key. Partial coverage shows the known subtotal.",
+          "title": "Fireworks · staging key USD this month",
+          "description": "UTC month to date. Reported serverless rows only. A partial subtotal excludes unmatched gateway estimates.",
           "type": "stat",
           "gridPos": {
             "x": 0,
@@ -996,8 +996,8 @@ spec:
           "fieldConfig": {
             "defaults": {
               "unit": "currencyUSD",
-              "decimals": 6,
-              "noValue": "Awaiting verified costs",
+              "decimals": 9,
+              "noValue": "No reported cost rows",
               "color": {
                 "mode": "palette-classic"
               }
@@ -1013,14 +1013,14 @@ spec:
               },
               "editorMode": "code",
               "rawQuery": true,
-              "rawSql": "WITH period AS (\n    SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,\n           (now() AT TIME ZONE 'UTC')::date AS today\n)\nSELECT CASE WHEN max(synced_at) > now() - interval '3 hours' AND\n            (bool_or(observed) OR (bool_and(complete) AND count(*) = extract(day FROM max(today))))\n            THEN (sum(nanos) / 1000000000)::float8 END AS \"Attributed USD\"\nFROM finops.fireworks_daily, period WHERE day BETWEEN first_day AND today",
+              "rawSql": "WITH period AS (\n    SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,\n           (now() AT TIME ZONE 'UTC')::date AS today\n), gateway_days AS (\n    SELECT DISTINCT (bucket AT TIME ZONE 'UTC')::date AS day\n    FROM finops.hourly_spend, period\n    WHERE provider = 'Fireworks' AND calls > 0\n      AND bucket >= first_day::timestamp AT TIME ZONE 'UTC' AND bucket <= now()\n), evidence AS (\n    SELECT count(f.day) AS imported, max(synced_at) AS latest,\n           bool_and(complete) AND count(f.day) = extract(day FROM max(today)) AS covered,\n           sum(nanos) FILTER (WHERE observed) AS rated,\n           bool_or(g.day IS NOT NULL AND observed IS NOT TRUE) AS gateway_only,\n           bool_or(observed AND g.day IS NULL) AS key_only\n    FROM finops.fireworks_daily f FULL JOIN gateway_days g USING (day)\n    CROSS JOIN period WHERE day BETWEEN first_day AND today\n)\nSELECT CASE WHEN latest > now() - interval '3 hours'\n    THEN (rated / 1000000000)::float8 END AS \"Attributed USD\" FROM evidence",
               "format": "table"
             }
           ]
         },
         {
           "id": 24,
-          "title": "Fully covered days this month",
+          "title": "Staging key · days covered this month",
           "description": "Includes today so far. Only days confirmed complete by the provider count.",
           "type": "stat",
           "gridPos": {
@@ -1118,8 +1118,8 @@ spec:
         },
         {
           "id": 26,
-          "title": "Fireworks · daily Unfold USD",
-          "description": "Selected UTC day starts. Gaps are unknown. Current day is partial.",
+          "title": "Fireworks · daily staging key USD",
+          "description": "Selected UTC day starts. Only reported rows have a price. Current day is partial.",
           "type": "timeseries",
           "gridPos": {
             "x": 0,
@@ -1143,8 +1143,8 @@ spec:
           "fieldConfig": {
             "defaults": {
               "unit": "currencyUSD",
-              "decimals": 6,
-              "noValue": "Awaiting verified costs",
+              "decimals": 9,
+              "noValue": "No reported cost rows",
               "color": {
                 "mode": "palette-classic"
               }
@@ -1160,7 +1160,7 @@ spec:
               },
               "editorMode": "code",
               "rawQuery": true,
-              "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time,\nCASE WHEN observed OR complete THEN (nanos / 1000000000)::float8 END AS \"Rated USD\"\nFROM finops.fireworks_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') ORDER BY day",
+              "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time,\nCASE WHEN observed THEN (nanos / 1000000000)::float8 END AS \"Rated USD\"\nFROM finops.fireworks_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') ORDER BY day",
               "format": "time_series"
             }
           ]
@@ -1168,7 +1168,7 @@ spec:
         {
           "id": 27,
           "title": "Fireworks · attribution status",
-          "description": "A zero for the full month requires confirmed coverage or a recorded zero. Gaps remain unpriced.",
+          "description": "Compares daily presence through the current UTC month. Same-day activity cannot prove individual calls match.",
           "type": "stat",
           "gridPos": {
             "x": 14,
@@ -1194,7 +1194,7 @@ spec:
             "defaults": {
               "unit": "none",
               "decimals": 0,
-              "noValue": "Awaiting verified costs",
+              "noValue": "No reported cost rows",
               "color": {
                 "mode": "palette-classic"
               }
@@ -1210,7 +1210,7 @@ spec:
               },
               "editorMode": "code",
               "rawQuery": true,
-              "rawSql": "WITH days AS (\n    SELECT (now() AT TIME ZONE 'UTC')::date AS today\n)\nSELECT CASE\n    WHEN count(*) = 0 THEN 'Waiting for first sync'\n    WHEN max(synced_at) <= now() - interval '3 hours' THEN 'Sync overdue'\n    WHEN bool_and(complete) AND count(*) = extract(day FROM max(today)) THEN 'Complete through last sync'\n    WHEN bool_or(observed) THEN 'Partial · known charges only'\n    ELSE 'No matching usage · coverage incomplete'\nEND AS \"Status\"\nFROM finops.fireworks_daily, days\nWHERE day BETWEEN date_trunc('month', today::timestamp)::date AND today",
+              "rawSql": "WITH period AS (\n    SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,\n           (now() AT TIME ZONE 'UTC')::date AS today\n), gateway_days AS (\n    SELECT DISTINCT (bucket AT TIME ZONE 'UTC')::date AS day\n    FROM finops.hourly_spend, period\n    WHERE provider = 'Fireworks' AND calls > 0\n      AND bucket >= first_day::timestamp AT TIME ZONE 'UTC' AND bucket <= now()\n), evidence AS (\n    SELECT count(f.day) AS imported, max(synced_at) AS latest,\n           bool_and(complete) AND count(f.day) = extract(day FROM max(today)) AS covered,\n           sum(nanos) FILTER (WHERE observed) AS rated,\n           bool_or(g.day IS NOT NULL AND observed IS NOT TRUE) AS gateway_only,\n           bool_or(observed AND g.day IS NULL) AS key_only\n    FROM finops.fireworks_daily f FULL JOIN gateway_days g USING (day)\n    CROSS JOIN period WHERE day BETWEEN first_day AND today\n)\nSELECT CASE\n    WHEN latest <= now() - interval '3 hours' THEN 'Sync overdue'\n    WHEN gateway_only AND key_only THEN 'Unmatched days on both sides'\n    WHEN gateway_only THEN 'Gateway calls without staging key costs'\n    WHEN imported = 0 THEN 'Waiting for first sync'\n    WHEN rated IS NULL AND covered THEN 'No usage reported for staging key'\n    WHEN rated IS NULL THEN 'No matching usage · coverage incomplete'\n    WHEN NOT covered THEN 'Partial · known charges only'\n    WHEN key_only THEN 'Staging key · no matching gateway calls'\n    ELSE 'Staging key · matched by UTC day'\nEND AS \"Status\" FROM evidence",
               "format": "table"
             }
           ]
@@ -1227,7 +1227,7 @@ spec:
           },
           "options": {
             "mode": "markdown",
-            "content": "Serverless usage on the dedicated staging key only. Do not add overlapping LiteLLM or Ploeg estimates. Excludes GPU rentals, training, tax and credits."
+            "content": "Dedicated staging key only. Check other keys in [Fireworks](https://app.fireworks.ai/account/usage/). Gateway and Ploeg estimates can overlap. Never add them to provider costs."
           }
         }
       ],

@@ -116,6 +116,13 @@ The job rechecks 62 UTC dates including today and replaces daily values atomical
 older days. Failed fetches leave the previous totals in place. The month figure expires after
 three hours. Coverage counts fully attributed days only. Missing user attribution can make the
 self-scoped results incomplete. Check the attribution status next to daily costs. Do not treat gaps as zero or add the overlapping gateway estimate.
+The monthly subtotal and daily chart use only provider rows for the dedicated staging key.
+A missing row carries no price even when the provider confirms complete coverage. An explicit
+zero remains visible. Compare the UTC days with Fireworks calls in the staging gateway and
+days with provider rows. A difference can indicate ingestion lag, a rotated key, another
+gateway or direct calls. A shared date alone cannot identify a request. Check the team cost
+export by API key and the application route before assigning any difference. Keep unrelated
+and unverified key costs outside the Unfold subtotal.
 Reported USD precede invoice adjustments, taxes, minimums and credits. Training, dedicated capacity
 and other keys are outside this view. The staging database stores daily totals and coverage only.
 

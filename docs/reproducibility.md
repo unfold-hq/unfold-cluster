@@ -55,7 +55,7 @@ Every piece of state the estate depends on, how it came to exist, and what happe
 | Secrets `kube-system/hcloud`, `etcd-backup/etcd-backup` | Talos seed, then OpenTofu | yes | |
 | Zot push credentials | an in-cluster Job | yes (a new value per cluster; only in-cluster consumers) | |
 | Cilium, Flux, cloud controller, CSI, policies, workloads | Talos seed, then Flux | yes | |
-| etcd contents | etcd, backed up every 6 hours | from the backup only | restoring a snapshot is a separate runbook; everything Flux and External Secrets own comes back without it |
+| etcd contents | etcd, backed up every 6 hours | from the backup only | [restoring a snapshot](runbooks/etcd-restore.md) is a separate runbook, not rehearsed yet; everything Flux and External Secrets own comes back without it |
 
 ## Minimal seed list
 
@@ -162,4 +162,4 @@ Each test above was mutation-tested when written: breaking what it checks (the s
 - **The GitHub mirror** and its ruleset are hand-made (inventory above). A Hetzner rebuild does not touch them.
 - **Admin devices** register again after a Headscale rebuild; Headscale OIDC through Authentik would turn that into a browser login.
 - **The Garage buckets and keys** are made by hand on `garage-fsn1`; moving them to providers with an API (RFC 0001) makes them declarable.
-- **etcd contents** come back only from a snapshot restore, which is its own runbook.
+- **etcd contents** come back only from a [snapshot restore](runbooks/etcd-restore.md), which nobody has rehearsed yet.

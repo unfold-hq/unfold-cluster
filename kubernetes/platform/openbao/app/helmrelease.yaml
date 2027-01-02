@@ -3,15 +3,17 @@ kind: HelmRelease
 metadata:
   name: openbao
 spec:
-  suspend: true
+  suspend: false
   interval: 1h
   releaseName: openbao
   chartRef:
     kind: OCIRepository
     name: app-template
+  timeout: 50m
   install:
     remediation:
-      retries: 3
+      retries: 0
+      remediateLastFailure: false
   upgrade:
     remediation:
       retries: 3

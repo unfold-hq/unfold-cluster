@@ -1,4 +1,4 @@
-"""Check the storage bootstrap and render the suspended vault without contacting a cluster or reading secrets."""
+"""Check the storage bootstrap and render the private vault without contacting a cluster or reading secrets."""
 from pathlib import Path
 import argparse
 import subprocess
@@ -12,7 +12,9 @@ root = Path(__file__).resolve().parents[1]
 app = root / "kubernetes/platform/openbao/app"
 release = yaml.safe_load((app / "helmrelease.yaml").read_text())
 source = yaml.safe_load((app / "ocirepository.yaml").read_text())["spec"]
-assert release["spec"]["suspend"]
+assert release["spec"]["suspend"] is False
+assert release["spec"]["install"]["remediation"] == {"retries": 0, "remediateLastFailure": False}
+assert release["spec"]["timeout"] == "50m"
 
 
 def render(path):
@@ -26,7 +28,7 @@ def render(path):
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
 window = "openbao-owner-window"
 assert {name: spec["suspend"] for name, spec in units.items()} == {
-    "openbao-bootstrap": False, "openbao": True, window: False,
+    "openbao-bootstrap": False, "openbao": False, window: False,
 }
 access = units[window]
 assert access["path"] == "./kubernetes/platform/openbao/owner-window"
@@ -57,6 +59,7 @@ for grant in grants:
 bootstrap = units["openbao-bootstrap"]
 assert not bootstrap["prune"] and not bootstrap["wait"]
 assert bootstrap["dependsOn"] == [{"name": "cert-manager"}]
+assert units["openbao"]["timeout"] == "1h" and not units["openbao"]["prune"]
 assert units["openbao"]["dependsOn"] == [{"name": "openbao-bootstrap"}]
 assert (root / units["openbao"]["path"]).resolve() == app
 seed = yaml.safe_load((app.parent / "volume-key-ks.yaml").read_text())["spec"]

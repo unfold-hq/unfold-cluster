@@ -111,6 +111,11 @@ claim (`storage-vmsingle-0`, `storage-vlsingle-logs-0`, `storage-vlsingle-audit-
 request, and let Flux recreate the StatefulSet object with `kustomize.toolkit.fluxcd.io/force: enabled`
 on it for that one reconcile. `hcloud-luks` grows the volume online.
 
+`UnfoldVolumeFilling`: a volume outside `observability`, named in the alert. Find what fills it before
+growing it, because a Hetzner volume never shrinks. For `zot/zot-data`, raise `storage` in the claim
+([Zot](zot-registry.md#retention-and-disk)). For a PostgreSQL cluster, raise `spec.storage.size` of the
+CNPG `Cluster`; the operator grows the claim.
+
 ## Notifications
 
 `UnfoldAlertNotificationsFailing`: Alertmanager cannot deliver.

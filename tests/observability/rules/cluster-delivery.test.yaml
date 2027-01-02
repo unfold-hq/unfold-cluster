@@ -144,6 +144,33 @@ tests:
 
   - interval: 1m
     input_series:
+      - series: 'kubelet_volume_stats_used_bytes{cluster="unfold",namespace="zot",persistentvolumeclaim="zot-data"}'
+        values: "99x60"
+      - series: 'kubelet_volume_stats_capacity_bytes{cluster="unfold",namespace="zot",persistentvolumeclaim="zot-data"}'
+        values: "100x60"
+      - series: 'kubelet_volume_stats_used_bytes{cluster="unfold",namespace="observability",persistentvolumeclaim="storage-vmsingle-0"}'
+        values: "90x60"
+      - series: 'kubelet_volume_stats_capacity_bytes{cluster="unfold",namespace="observability",persistentvolumeclaim="storage-vmsingle-0"}'
+        values: "100x60"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: UnfoldVolumeFilling
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: unfold, team: platform, namespace: zot, persistentvolumeclaim: zot-data}
+
+  - interval: 1m
+    input_series:
+      - series: 'kubelet_volume_stats_used_bytes{cluster="unfold",namespace="zot",persistentvolumeclaim="zot-data"}'
+        values: "50x60"
+      - series: 'kubelet_volume_stats_capacity_bytes{cluster="unfold",namespace="zot",persistentvolumeclaim="zot-data"}'
+        values: "100x60"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: UnfoldVolumeFilling
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
       - series: 'alertmanager_notifications_failed_total{cluster="unfold",integration="webhook",receiver="critical"}'
         values: "0+1x60"
     alert_rule_test:

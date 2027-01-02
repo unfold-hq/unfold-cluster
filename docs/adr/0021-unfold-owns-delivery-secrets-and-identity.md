@@ -74,5 +74,6 @@ does not by itself migrate ntfy, query credentials or Grafana authentication.
 
 * Technical story: [infrastructure independence cutover](../runbooks/infrastructure-independence.md).
 * 2026-12-31 — Owner selected GitHub under unfold-hq, an initially in-cluster OpenBao and ZITADEL for both operator and customer identity. No infrastructure merge or cutover was authorised by this decision.
+* 2027-01-02 — Owner decided that production accepts federated sign-in through ZITADEL only. The local administrator is closed, and Cloudflare Access comes off afterwards so that people can register themselves. The order and the checks are in [Unfold production](../runbooks/unfold-production.md#going-live-in-this-order).
 * Refines [ADR 0015](0015-production-stays-operable-without-the-homelab.md): its homelab Forgejo and direct-Google choices no longer describe the target; its recovery concerns remain applicable.
 * Refines [ADR 0020](0020-github-actions-jobs-run-on-the-ci-pool-through-arc.md): public infrastructure verification starts on hosted runners; any future Unfold scale set needs an Unfold-owned App and registration.

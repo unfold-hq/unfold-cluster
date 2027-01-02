@@ -23,24 +23,3 @@ subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: User
     name: oidc:ryangr0
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: openbao-owner-window
-rules:
-  - nonResourceURLs: ["/.well-known/openid-configuration", "/openid/v1/jwks"]
-    verbs: ["get"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: openbao-owner-window
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: openbao-owner-window
-subjects:
-  - apiGroup: rbac.authorization.k8s.io
-    kind: User
-    name: oidc:ryangr0

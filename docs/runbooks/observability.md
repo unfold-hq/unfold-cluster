@@ -193,7 +193,7 @@ of an expired metrics window. Reconcile account-level storage and separate model
 
 ### LiteLLM and Fireworks in Variable costs
 
-The Variable costs dashboard uses five queries per refresh for the LiteLLM reader. Its database role allows six simultaneous connections. Keep each group of four statistics in one query. Reduce its single row by field so the attribution status stays in its own column. Check for connection errors on first load as well as refresh.
+The Variable costs dashboard uses five queries per refresh for the LiteLLM reader. Its database role allows six simultaneous connections. Limit each staging LiteLLM datasource pool to two connections, one idle. Disable automatic idle sizing so the explicit idle limit applies. This leaves room for overlapping pools but can increase query wait time. Keep each group of four statistics in one query. Reduce its single row by field so the attribution status stays in its own column. Check for connection errors on first load as well as refresh.
 
 Read the staging gateway totals separately from Ploeg Run costs. Requests can appear in both.
 Fireworks is a subset of the gateway. Compare it with the provider usage export for the same

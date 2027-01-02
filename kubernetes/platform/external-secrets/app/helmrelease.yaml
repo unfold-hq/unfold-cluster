@@ -41,7 +41,7 @@ spec:
         effect: NoSchedule
     image:
       # renovate: datasource=docker depName=ghcr.io/external-secrets/external-secrets
-      tag: v2.11.0@sha256:66fb710878cbf3eba4a927e35c5d75e29a202c9bab238aad64bfb23b786b962b
+      tag: v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
     priorityClassName: system-cluster-critical
     resources:
       requests:
@@ -82,7 +82,7 @@ spec:
           effect: NoSchedule
       image:
         # renovate: datasource=docker depName=ghcr.io/external-secrets/external-secrets
-        tag: v2.11.0@sha256:66fb710878cbf3eba4a927e35c5d75e29a202c9bab238aad64bfb23b786b962b
+        tag: v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
       priorityClassName: system-cluster-critical
       resources:
         requests:
@@ -122,7 +122,7 @@ spec:
           effect: NoSchedule
       image:
         # renovate: datasource=docker depName=ghcr.io/external-secrets/external-secrets
-        tag: v2.11.0@sha256:66fb710878cbf3eba4a927e35c5d75e29a202c9bab238aad64bfb23b786b962b
+        tag: v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
       priorityClassName: system-cluster-critical
       resources:
         requests:

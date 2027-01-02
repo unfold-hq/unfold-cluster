@@ -97,6 +97,8 @@ run "the_edge_is_off_unless_asked_for_so_the_rebuild_drill_never_takes_the_hostn
       length(cloudflare_zero_trust_access_application.unfold_staging) == 0,
       length(cloudflare_zero_trust_access_application.unfold_staging_android) == 0,
       length(cloudflare_zero_trust_access_policy.unfold_staging_android) == 0,
+      length(cloudflare_zero_trust_access_application.unfold_staging_scim) == 0,
+      length(cloudflare_zero_trust_access_policy.unfold_staging_scim) == 0,
       length(terraform_data.unfold_staging_tunnel_token) == 0,
       length(cloudflare_zero_trust_access_service_token.unfold_staging_editors) == 0,
       length(cloudflare_zero_trust_access_policy.unfold_staging_editors) == 0,
@@ -158,7 +160,7 @@ run "the_record_is_proxied_so_traffic_meets_cloudflare_before_the_tunnel" {
   }
 }
 
-run "access_guards_browser_routes_while_android_and_webhooks_use_origin_auth" {
+run "access_guards_browser_routes_while_android_webhooks_and_scim_use_origin_auth" {
   command = plan
 
   assert {
@@ -191,8 +193,17 @@ run "access_guards_browser_routes_while_android_and_webhooks_use_origin_auth" {
   }
 
   assert {
-    condition     = [for name, decision in { android = cloudflare_zero_trust_access_policy.unfold_staging_android["unfold-staging"].decision, people = cloudflare_zero_trust_access_policy.unfold_staging_people["unfold-staging"].decision, editors = cloudflare_zero_trust_access_policy.unfold_staging_editors["unfold-staging"].decision, webhooks = cloudflare_zero_trust_access_policy.unfold_staging_webhooks["unfold-staging"].decision } : name if decision == "bypass"] == ["android", "webhooks"]
-    error_message = "only the Android API and the signed webhooks use origin authentication"
+    condition = alltrue([
+      cloudflare_zero_trust_access_application.unfold_staging_scim["unfold-staging"].domain == "staging-app.unfoldhq.dev/scim/v2/",
+      [for destination in cloudflare_zero_trust_access_application.unfold_staging_scim["unfold-staging"].destinations : destination.uri] == ["staging-app.unfoldhq.dev/scim/v2/"],
+      length(cloudflare_zero_trust_access_application.unfold_staging_scim["unfold-staging"].policies) == 1,
+    ])
+    error_message = "the bypass covers /scim/v2/ and nothing wider: the identity provider cannot answer Access, and Unfold checks its bearer token"
+  }
+
+  assert {
+    condition     = [for name, decision in { android = cloudflare_zero_trust_access_policy.unfold_staging_android["unfold-staging"].decision, scim = cloudflare_zero_trust_access_policy.unfold_staging_scim["unfold-staging"].decision, people = cloudflare_zero_trust_access_policy.unfold_staging_people["unfold-staging"].decision, editors = cloudflare_zero_trust_access_policy.unfold_staging_editors["unfold-staging"].decision, webhooks = cloudflare_zero_trust_access_policy.unfold_staging_webhooks["unfold-staging"].decision } : name if decision == "bypass"] == ["android", "scim", "webhooks"]
+    error_message = "only the Android API, SCIM and the signed webhooks use origin authentication"
   }
 }
 

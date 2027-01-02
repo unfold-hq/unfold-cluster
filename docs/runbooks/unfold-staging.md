@@ -135,6 +135,21 @@ Until the identity broker of Unfold's ADR-0058 runs, people sign in to staging w
 
 Authentik answers on the homelab LAN only, so the sign-in works from a browser on the LAN or the tailnet, after Cloudflare Access. The workbench makes its code and refresh-token exchanges through `authentik-relay`, an Envoy CONNECT proxy that forwards `authentik.webgrip.dev:443` and nothing else to the homelab gateway's 443, the same path [the ops consoles](ops-consoles.md#how-the-logins-reach-authentik) take through their own relay. Local sign-in is off (`auth.localLogin: false`) since 2026-11-17, after the owner signed in through Authentik; only `unfold-app-admins` can sign in at all, so that sign-in was an admin's. Unfold offers only Homelab login, refuses `POST /api/login` and creates no administrator from `UNFOLD_ADMIN_PASSWORD`. Off the LAN and the tailnet nobody can sign in to staging until the broker runs. To get a password sign-in back, set `auth.localLogin: true` in a pull request.
 
+### Provisioning from Authentik
+
+`config.identity.scim` lets Authentik create and deactivate accounts ahead of a sign-in. `linkBy: externalId` joins a SCIM user to the account whose OIDC subject equals the `externalId` Authentik sends. Authentik sends its user `uid` there, which is also the subject of the `unfold-staging` client in its default subject mode. Changing the client's subject mode breaks that join: a deactivation then reaches no account.
+
+Only staging has this. Production signs people in locally and has no OIDC client, and SCIM needs one.
+
+It takes effect in this order, each step checked before the next:
+
+1. The homelab pushes the token to OpenBao `secret/unfold-main/staging/scim` and `unfold-scim` in `unfold-staging` is Ready.
+2. An `infra` apply opens `/scim/v2/` at the edge ([provisioning people over SCIM](unfold-staging-edge.md#provisioning-people-over-scim)).
+3. Unfold restarts with the new values. The [temporary hold](#how-a-release-reaches-staging) keeps the HelmRelease suspended, so merging the values changes nothing until the hold is removed by its own review.
+4. The homelab access plane gives Authentik a SCIM provider for the `unfold-staging` application, limited to one test group.
+
+Then check with a test person, never your own account: assigning them creates an account, deactivating them ends their sessions. Removing someone from the application alone is noticed at Authentik's next full sync, up to four hours later.
+
 ## ClickUp
 
 ### What is connected to what

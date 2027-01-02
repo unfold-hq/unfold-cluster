@@ -116,6 +116,11 @@ spec:
           secretKeyRef:
             name: clickup-bot
             key: CLICKUP_API_TOKEN
+      - name: UNFOLD_SCIM_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: unfold-scim
+            key: UNFOLD_SCIM_TOKEN
       - name: NODE_USE_ENV_PROXY
         value: "1"
       - name: HTTPS_PROXY
@@ -177,6 +182,10 @@ spec:
               - unfold-app-admins
             operator: []
             viewer: []
+      identity:
+        scim:
+          tokenEnv: UNFOLD_SCIM_TOKEN
+          linkBy: externalId
       maxConcurrentSessions: 1
       maxBudgetUsd: 0.50
       ploeg:

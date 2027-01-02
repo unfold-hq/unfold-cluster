@@ -97,3 +97,8 @@ On 2026-10-28 the owner decided: "Let's deploy unfold properly. staging.app.unfo
   RuntimeClass `gvisor-runs` and land on the `runs` pool, and KEDA starts a Run's pod instead of a
   CronJob. ploegd, Unfold and the databases stay on the hub
   ([after the move](../runbooks/unfold-staging.md#after-the-move-to-the-runs-pool)).
+* 2027-01-02: Authentik provisions people on staging over SCIM. Its provider can send a bearer token
+  but not pass Access, so `/scim/v2/` gains a bypass, and the sentence of 2026-11-18 that no path
+  gains one no longer holds: `/webhooks/`, `/android/v1/api/` and `/scim/v2/` have one. The single
+  control left on the SCIM path is a generated token that External Secrets hands to Unfold
+  ([unfold-staging-edge](../runbooks/unfold-staging-edge.md#provisioning-people-over-scim)).

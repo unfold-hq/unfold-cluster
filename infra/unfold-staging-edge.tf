@@ -82,6 +82,7 @@ locals {
 
   unfold_staging_android_path = "/android/v1/api/"
   unfold_staging_webhook_path = "/webhooks/"
+  unfold_staging_scim_path    = "/scim/v2/"
 
   unfold_staging_ingress = concat([
     {
@@ -373,5 +374,29 @@ resource "cloudflare_zero_trust_access_application" "unfold_staging_android" {
   app_launcher_visible = false
   policies = [
     { id = cloudflare_zero_trust_access_policy.unfold_staging_android[each.key].id, precedence = 1 },
+  ]
+}
+
+resource "cloudflare_zero_trust_access_policy" "unfold_staging_scim" {
+  for_each = local.unfold_staging_edge
+
+  account_id = var.cloudflare_account_id
+  name       = "unfold-staging SCIM"
+  decision   = "bypass"
+  include    = [{ everyone = {} }]
+}
+
+resource "cloudflare_zero_trust_access_application" "unfold_staging_scim" {
+  for_each = local.unfold_staging_edge
+
+  account_id           = var.cloudflare_account_id
+  name                 = "Unfold staging SCIM"
+  type                 = "self_hosted"
+  domain               = "${var.unfold_staging_hostname}${local.unfold_staging_scim_path}"
+  destinations         = [{ type = "public", uri = "${var.unfold_staging_hostname}${local.unfold_staging_scim_path}" }]
+  session_duration     = local.unfold_staging_access_session
+  app_launcher_visible = false
+  policies = [
+    { id = cloudflare_zero_trust_access_policy.unfold_staging_scim[each.key].id, precedence = 1 },
   ]
 }

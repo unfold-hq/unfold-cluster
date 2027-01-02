@@ -15,6 +15,7 @@ browser, editor, forge or tracker
 Cloudflare edge: TLS, then Access
   │  /webhooks/*  → Access application "Unfold staging webhooks", bypass for everyone
   │  /android/v1/api/* → Android gateway checks mobile requests after the edge rollout
+  │  /scim/v2/*   → Access application "Unfold staging SCIM", bypass for everyone; Unfold checks the bearer token
   │  everything else → Access application "Unfold staging"
   │      a person in a browser: Google Workspace (or a one-time PIN until the Google client exists), listed addresses only, 8 h session
   │      a client without a browser: the service token "unfold-staging editors <generation>", in the headers CF-Access-Client-Id and CF-Access-Client-Secret
@@ -38,10 +39,11 @@ Two controls stand in front of the UI: Access, then Unfold's sign-in. A client w
 token passes the first with a secret its holders share, not with an identity; Unfold's sign-in
 still says who it is ([clients without a browser](#clients-without-a-browser)). The webhook path has
 one control at the edge (none: forges cannot answer Access) and one at the origin (ploegd's HMAC,
-after which ploegd re-reads the tracker and never acts on the body).
+after which ploegd re-reads the tracker and never acts on the body). The SCIM path has one control
+too, Unfold's bearer token ([provisioning people](#provisioning-people-over-scim)).
 
 `infra/tests/unfold_staging_edge.tftest.hcl` pins the route order and the final 404, that only
-`/webhooks/` and `/android/v1/api/` bypass the browser gate, that the service-token policy is Service Auth for that one token and
+`/webhooks/`, `/android/v1/api/` and `/scim/v2/` bypass the browser gate, that the service-token policy is Service Auth for that one token and
 nothing wider, that the record is proxied, and that nothing is declared unless the edge is enabled.
 
 The tunnel carries one more name, `social.unfoldhq.dev`, for the
@@ -146,6 +148,25 @@ next run (daily at 03:17) once its permission groups change, and `ci-unfold-clus
 the path. Without the first the apply fails on the service token and the application keeps its one
 policy; without the second it fails on the write, and the next apply writes the pair.
 
+### Provisioning people over SCIM
+
+Authentik creates, changes and deactivates Unfold accounts at
+`https://staging-app.unfoldhq.dev/scim/v2/`. Its SCIM provider sends a bearer token and no other
+credential, so it cannot pass Access, and the application `Unfold staging SCIM` lifts Access from that
+path. What remains is one secret: whoever holds the token can create accounts, disable them and change
+group membership on staging. Without the right token Unfold answers 401 to every request under the
+path, and 404 while the running Unfold has no `identity.scim`.
+
+The homelab generates the token and pushes it to OpenBao `secret/unfold-main/staging/scim` (`token`),
+so nobody types or reads it. The ExternalSecret `unfold-scim` hands it to Unfold as
+`UNFOLD_SCIM_TOKEN`. Merge and reconcile the homelab side first: until the path exists, `unfold-scim`
+is not Ready and a new Unfold pod cannot start. What Unfold does with the token is in
+[unfold-staging](unfold-staging.md#provisioning-from-authentik).
+
+This path is not open yet. The only workflow that applies this file is Forgejo's `infra`, and the
+Forgejo copy of `main` is behind GitHub's. Applying that older configuration to the shared state could
+undo newer servers, so the path waits for an apply that runs from GitHub.
+
 ### The one step in Cloudflare's dashboard
 
 Cloudflare Access needs a Zero Trust organisation on the account, and the account has to take the
@@ -182,6 +203,9 @@ to the configuration in a pull request, apply, then remove the block.
 * `https://staging-app.unfoldhq.dev/` redirects to Google (or asks for a one-time PIN before the Google client exists), and only an allowed domain or address gets in.
 * `curl -sS -o /dev/null -w '%{http_code}' -X POST https://staging-app.unfoldhq.dev/webhooks/tracker/clickup`
   answers 401 from ploegd, not an Access redirect.
+* `curl -sS -o /dev/null -w '%{http_code}' https://staging-app.unfoldhq.dev/scim/v2/ServiceProviderConfig`
+  answers 401 from Unfold (404 while the running Unfold has no `identity.scim`), not a 302 to Access, and the same request to `/api/auth/methods` still
+  answers 302.
 * With the pair in the shell ([clients without a browser](#clients-without-a-browser)),
   `curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" https://staging-app.unfoldhq.dev/api/auth/methods`
   answers `200 application/json` from Unfold; the same request without the two headers answers 302
@@ -201,6 +225,9 @@ to the configuration in a pull request, apply, then remove the block.
   the old one and writes the new pair to `secret/cloudflare/unfold-staging-access`. The old pair
   stops working in that apply, so everyone who still needs it reads the new one. Do this before the
   token expires, when someone who held the pair should lose it, and when the pair may have leaked.
+* **The SCIM token:** replace the generated value in the homelab. External Secrets picks it up within
+  an hour, and Unfold reads it at its next start, so provisioning fails with 401 in between and
+  Authentik's next full sync catches up.
 
 ## Android project access
 

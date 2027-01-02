@@ -31,7 +31,7 @@ The ids keep their double quotes inside the single quotes (`'"123"'`). Flux subs
 
 ## How a release reaches staging
 
-**Temporary hold.** The staging HelmRelease has `spec.suspend: true`. Flux still fetches and verifies candidates. Steps 1–3 run and step 4 waits. Kubernetes keeps the existing Deployment running. This also pauses Helm repairs, security upgrades and fresh installs. A rebuild needs a reviewed signed chart pin and removal of the hold. A single replica using Recreate still has an outage if restarted.
+**Temporary hold.** The staging HelmRelease has `spec.suspend: true`, and since 2027-01-02 the `unfold` OCIRepository is pinned to the release staging runs, `0.4.0-rc.453`. Flux fetches no newer candidate until the range in step 2 returns, and step 4 waits. The pin comes before any lifting of the hold: Helm reads the last fetched chart, so lifting both in one merge could install a newer candidate. Kubernetes keeps the existing Deployment running. This also pauses Helm repairs, security upgrades and fresh installs. A rebuild needs a reviewed signed chart pin and removal of the hold. A single replica using Recreate still has an outage if restarted.
 
 Run `mise exec -- bash scripts/check-unfold-capacity.sh` before proposing a change. It reads the unfold-oidc context and checks necessary conditions for an isolated rehearsal beside the current writer. A failed check blocks that rehearsal. Even a pass cannot establish available storage, cost, recovery or uptime. The rc.453 configuration needs three distinct hosts. With staging requests, each host needs at least 512 MiB and 100m for one app replica and 512 MiB and 250m for one new database member. A simultaneous three-replica candidate adds 512 MiB and 100m per host. Budget separately for controllers, sidecars and other databases. The database chart defaults to three new 16 GiB volumes. Do not provision these against a zero-growth storage budget.
 
@@ -134,6 +134,21 @@ PostgreSQL test in the observability runbook for import replay and panel SQL.
 Until the identity broker of Unfold's ADR-0058 runs, people sign in to staging with the homelab Authentik, as on production Unfold. The client is `unfold-staging`, public with PKCE, made by the homelab access plane (homelab-cluster `kubernetes/apps/security/access-plane/tofu/broker/applications.tf`) and open to the `unfold-admin` capability. Unfold's `config.auth.oidc` in `kubernetes/apps/unfold-staging/unfold/helmrelease.yaml` makes `unfold-app-admins` an admin. There is no client secret.
 
 Authentik answers on the homelab LAN only, so the sign-in works from a browser on the LAN or the tailnet, after Cloudflare Access. The workbench makes its code and refresh-token exchanges through `authentik-relay`, an Envoy CONNECT proxy that forwards `authentik.webgrip.dev:443` and nothing else to the homelab gateway's 443, the same path [the ops consoles](ops-consoles.md#how-the-logins-reach-authentik) take through their own relay. Local sign-in is off (`auth.localLogin: false`) since 2026-11-17, after the owner signed in through Authentik; only `unfold-app-admins` can sign in at all, so that sign-in was an admin's. Unfold offers only Homelab login, refuses `POST /api/login` and creates no administrator from `UNFOLD_ADMIN_PASSWORD`. Off the LAN and the tailnet nobody can sign in to staging until the broker runs. To get a password sign-in back, set `auth.localLogin: true` in a pull request.
+
+### Provisioning from Authentik
+
+`config.identity.scim` lets Authentik create and deactivate accounts ahead of a sign-in. `linkBy: externalId` joins a SCIM user to the account whose OIDC subject equals the `externalId` Authentik sends. Authentik sends its user `uid` there, which is also the subject of the `unfold-staging` client in its default subject mode. Changing the client's subject mode breaks that join: a deactivation then reaches no account.
+
+Only staging has this. Production signs people in locally and has no OIDC client, and SCIM needs one.
+
+It takes effect in this order, each step checked before the next:
+
+1. The homelab pushes the token to OpenBao `secret/unfold-main/staging/scim` and `unfold-scim` in `unfold-staging` is Ready.
+2. An `infra` apply opens `/scim/v2/` at the edge ([provisioning people over SCIM](unfold-staging-edge.md#provisioning-people-over-scim)).
+3. Unfold restarts with the new values. The [temporary hold](#how-a-release-reaches-staging) keeps the HelmRelease suspended, so merging the values changes nothing until the hold is removed by its own review.
+4. The homelab access plane gives Authentik a SCIM provider for the `unfold-staging` application, limited to one test group.
+
+Then check with a test person, never your own account: assigning them creates an account, deactivating them ends their sessions. Removing someone from the application alone is noticed at Authentik's next full sync, up to four hours later.
 
 ## ClickUp
 

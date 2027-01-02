@@ -1,0 +1,22 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: cloudflare-tunnel
+  annotations:
+    wellhead.dev/origin: minted
+spec:
+  refreshPolicy: CreatedOnce
+  secretStoreRef:
+    name: unfold-production-edge-vault
+    kind: SecretStore
+  target:
+    name: cloudflare-tunnel
+    creationPolicy: Orphan
+    deletionPolicy: Retain
+    immutable: true
+  data:
+  - secretKey: token
+    remoteRef:
+      key: unfold-production-edge/connector
+      property: token

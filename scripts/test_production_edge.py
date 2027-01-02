@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 
+from production_edge import REVIEWED, approved, deliver
 from production_edge import ACCESS, DNS, HOST, ORIGIN, POLICY, RANDOM, ROUTE, TUNNEL, check, inventory
 
 
@@ -62,3 +63,22 @@ class ProductionEdge(unittest.TestCase):
             {"name": "unfoldhq.dev", "account": {"id": "a"}}, [], [], [{"domain": HOST + "/api"}]]]
         with self.assertRaisesRegex(ValueError, "Conflicting"):
             inventory("a", "z", "mock")
+
+    def test_digest_required(self):
+        self.assertFalse(approved("", REVIEWED))
+        self.assertTrue(approved(REVIEWED, REVIEWED))
+        for supplied, actual in (("x", REVIEWED), (REVIEWED, "x"), ("x", "x")):
+            with self.assertRaises(ValueError):
+                approved(supplied, actual)
+
+    @patch("production_edge.request")
+    @patch("production_edge.login")
+    def test_initial_version_only(self, login, post):
+        post.return_value = {"data": {"version": 1}}
+        deliver("fixture", ("url", "token"))
+        login.assert_called_once_with("connector", ("url", "token"))
+        self.assertEqual(post.call_args.args[2], {"options": {"cas": 0}, "data": {"token": "fixture"}})
+        self.assertTrue(post.call_args.args[0].endswith("/secret/data/unfold-production-edge/connector"))
+        post.return_value = {"data": {"version": 2}}
+        with self.assertRaises(ValueError):
+            deliver("fixture", ("url", "token"))

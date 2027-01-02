@@ -1,4 +1,5 @@
 from hashlib import sha256
+import base64
 import json
 import os
 from pathlib import Path
@@ -26,17 +27,17 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def login():
-    url = os.environ.pop("ACTIONS_ID_TOKEN_REQUEST_URL")
-    bearer = os.environ.pop("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
-    jwt = request(url + "&audience=unfold-edge", {"Authorization": "Bearer " + bearer})["value"]
+def login(role, identity):
+    url, bearer = identity
+    audience = {"edge": "unfold-edge", "connector": "unfold-edge-connector"}[role]
+    jwt = request(url + "&audience=" + audience, {"Authorization": "Bearer " + bearer})["value"]
     result = request(VAULT + "/auth/unfold-edge/login", {"Content-Type": "application/json"},
-                     {"jwt": jwt, "role": "edge"})
+                     {"jwt": jwt, "role": role})
     return {"X-Vault-Token": result["auth"]["client_token"], "Content-Type": "application/json"}
 
 
-def credentials():
-    headers = login()
+def credentials(identity):
+    headers = login("edge", identity)
 
     def read(path):
         return request(VAULT + "/secret/data/" + path, headers)["data"]["data"]
@@ -105,13 +106,50 @@ def check(plan, account, zone, owner, pin):
     return sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+REVIEWED = "ec7924ace4db57a8ded9d9f74e06e6f59c66549330d453141b19d9008dcd2fb6"
+
+
+def approved(supplied, digest):
+    if not supplied:
+        return False
+    require(supplied == REVIEWED == digest, "Changed plan")
+    return True
+
+
+def connector(state, account, zone, owner, pin):
+    resources = state["values"]["root_module"]["resources"]
+    require(len(resources) == len(EXPECTED) and {r["address"] for r in resources} == EXPECTED, "Unexpected state")
+    objects = {resource["address"]: resource["values"] for resource in resources}
+    tunnel, dns = objects[TUNNEL], objects[DNS]
+    require(tunnel["account_id"] == account and tunnel["name"] == "unfold-production", "Wrong saved tunnel")
+    require(dns["zone_id"] == zone and dns["name"] == HOST and dns["proxied"] is True
+            and dns["content"] == tunnel["id"] + ".cfargotunnel.com", "Wrong saved record")
+    app = objects[ACCESS]
+    policy = objects[POLICY]
+    require(app["domain"] == HOST and app["allowed_idps"] == [pin] and len(app["policies"]) == 1
+            and app["policies"][0]["id"] == policy["id"] and policy["decision"] == "allow"
+            and len(policy["include"]) == 1 and policy["include"][0]["email"]["email"] == owner, "Wrong saved owner")
+    require(objects[ROUTE]["tunnel_id"] == tunnel["id"], "Wrong saved tunnel config")
+    key = objects[RANDOM]["base64"]
+    require(len(base64.b64decode(key, validate=True)) == 32, "Wrong connector size")
+    return base64.b64encode(json.dumps({"a": account, "t": tunnel["id"], "s": key}).encode()).decode()
+
+
+def deliver(token, identity):
+    headers = login("connector", identity)
+    response = request(VAULT + "/secret/data/unfold-production-edge/connector", headers,
+                       {"options": {"cas": 0}, "data": {"token": token}})
+    require(response["data"]["version"] == 1, "Connector version was not initial")
+
+
 def main():
     owner = os.environ.pop("EDGE_OWNER")
     require(owner and "@" in owner, "Missing owner")
     os.chdir(Path(__file__).resolve().parents[1] / "infra/production-edge")
     with tempfile.TemporaryDirectory() as work:
         os.environ.update(TF_INPUT="0", TF_DATA_DIR=work + "/data", TF_VAR_owner_email=owner)
-        settings = credentials()
+        identity = os.environ.pop("ACTIONS_ID_TOKEN_REQUEST_URL"), os.environ.pop("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+        settings = credentials(identity)
         print("Read isolated deployment settings", flush=True)
         account, zone = os.environ["TF_VAR_account_id"], os.environ["TF_VAR_zone_id"]
         pin = inventory(account, zone, os.environ["TF_VAR_cloudflare_api_token"])
@@ -124,6 +162,11 @@ def main():
         run("tofu", "plan", "-out=" + plan)
         digest = check(json.loads(run("tofu", "show", "-json", plan)), account, zone, owner, pin)
         print("Only six creates for", HOST, "one mailbox, no bypass, digest", digest, flush=True)
+        if approved(os.environ.pop("EDGE_APPROVAL", ""), digest):
+            run("tofu", "apply", plan)
+            saved = json.loads(run("tofu", "show", "-json"))
+            deliver(connector(saved, account, zone, owner, pin), identity)
+            print("Created the verified route and deposited the first connector version")
 
 
 if __name__ == "__main__":

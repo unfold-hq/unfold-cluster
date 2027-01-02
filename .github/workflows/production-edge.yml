@@ -1,6 +1,12 @@
-name: Plan public Unfold access
+name: Plan or publish public Unfold access
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      reviewed_digest:
+        description: Leave blank to plan only. Supply the reviewed digest only during the approved connector window.
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
   id-token: write
@@ -20,4 +26,5 @@ jobs:
           persist-credentials: false
       - run: python3 -B scripts/production_edge.py
         env:
+          EDGE_APPROVAL: ${{ inputs.reviewed_digest }}
           EDGE_OWNER: ${{ secrets.UNFOLD_EDGE_OWNER }}

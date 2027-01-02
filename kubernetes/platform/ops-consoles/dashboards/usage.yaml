@@ -627,13 +627,13 @@ spec:
         },
         {
           "id": 15,
-          "title": "LiteLLM · recorded USD",
-          "description": "Staging gateway estimate across all routes, including Fireworks.",
+          "title": "Staging gateway · selected period",
+          "description": "Fireworks is included in LiteLLM. Review missing spend and token usage with zero spend.",
           "type": "stat",
           "gridPos": {
             "x": 0,
             "y": 12,
-            "w": 6,
+            "w": 24,
             "h": 5
           },
           "datasource": {
@@ -646,166 +646,104 @@ spec:
             "reduceOptions": {
               "calcs": [
                 "lastNotNull"
-              ]
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "currencyUSD",
-              "decimals": 6,
-              "noValue": "No matching gateway usage",
-              "color": {
-                "mode": "palette-classic"
-              }
+              ],
+              "fields": "/.*/",
+              "values": true
             },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-postgresql-datasource",
-                "uid": "litellm-staging"
-              },
-              "editorMode": "code",
-              "rawQuery": true,
-              "rawSql": "SELECT sum(usd) AS \"Value\" FROM finops.hourly_spend WHERE $__timeFilter(bucket)",
-              "format": "table"
-            }
-          ]
-        },
-        {
-          "id": 16,
-          "title": "Fireworks · included USD",
-          "description": "Subset of LiteLLM. Excludes direct API usage, credit purchases and account adjustments.",
-          "type": "stat",
-          "gridPos": {
-            "x": 6,
-            "y": 12,
-            "w": 6,
-            "h": 5
-          },
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "litellm-staging"
-          },
-          "options": {
-            "graphMode": "none",
-            "colorMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            }
+            "textMode": "value_and_name",
+            "orientation": "horizontal"
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "currencyUSD",
-              "decimals": 6,
-              "noValue": "No matching gateway usage",
-              "color": {
-                "mode": "palette-classic"
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-postgresql-datasource",
-                "uid": "litellm-staging"
-              },
-              "editorMode": "code",
-              "rawQuery": true,
-              "rawSql": "SELECT sum(usd) FILTER (WHERE provider = 'Fireworks') AS \"Value\" FROM finops.hourly_spend WHERE $__timeFilter(bucket)",
-              "format": "table"
-            }
-          ]
-        },
-        {
-          "id": 17,
-          "title": "Gateway calls",
-          "description": "Spend records, including calls with no recorded charge.",
-          "type": "stat",
-          "gridPos": {
-            "x": 12,
-            "y": 12,
-            "w": 6,
-            "h": 5
-          },
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "litellm-staging"
-          },
-          "options": {
-            "graphMode": "none",
-            "colorMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
+              "unit": "none",
               "decimals": 0,
               "noValue": "No matching gateway usage",
               "color": {
                 "mode": "palette-classic"
               }
             },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-postgresql-datasource",
-                "uid": "litellm-staging"
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "LiteLLM USD"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "currencyUSD"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 6
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "No recorded spend"
+                  }
+                ]
               },
-              "editorMode": "code",
-              "rawQuery": true,
-              "rawSql": "SELECT sum(calls) AS \"Value\" FROM finops.hourly_spend WHERE $__timeFilter(bucket)",
-              "format": "table"
-            }
-          ]
-        },
-        {
-          "id": 18,
-          "title": "Calls to review",
-          "description": "Missing spend or tokens with zero spend. Check rates, caches and credits.",
-          "type": "stat",
-          "gridPos": {
-            "x": 18,
-            "y": 12,
-            "w": 6,
-            "h": 5
-          },
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "litellm-staging"
-          },
-          "options": {
-            "graphMode": "none",
-            "colorMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "noValue": "No matching gateway usage",
-              "color": {
-                "mode": "palette-classic"
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Fireworks included USD"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "currencyUSD"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 6
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "No recorded spend"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Gateway calls"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "No recorded calls"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Calls to review"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "No recorded calls"
+                  }
+                ]
               }
-            },
-            "overrides": []
+            ]
           },
           "targets": [
             {
@@ -816,7 +754,7 @@ spec:
               },
               "editorMode": "code",
               "rawQuery": true,
-              "rawSql": "SELECT sum(review) AS \"Value\" FROM finops.hourly_spend WHERE $__timeFilter(bucket)",
+              "rawSql": "SELECT sum(usd) AS \"LiteLLM USD\",\n    sum(usd) FILTER (WHERE provider = 'Fireworks') AS \"Fireworks included USD\",\n    sum(calls) AS \"Gateway calls\", sum(review) AS \"Calls to review\"\nFROM finops.hourly_spend WHERE $__timeFilter(bucket)",
               "format": "table"
             }
           ]
@@ -971,13 +909,13 @@ spec:
         },
         {
           "id": 23,
-          "title": "Fireworks · staging key USD this month",
-          "description": "UTC month to date. Reported serverless rows only. A partial subtotal excludes unmatched gateway estimates.",
+          "title": "Fireworks · staging key this UTC month",
+          "description": "Reported serverless rows only. Today's coverage is partial. After three hours the subtotal expires. Matching days do not establish that individual calls match.",
           "type": "stat",
           "gridPos": {
             "x": 0,
             "y": 0,
-            "w": 8,
+            "w": 24,
             "h": 5
           },
           "datasource": {
@@ -990,68 +928,104 @@ spec:
             "reduceOptions": {
               "calcs": [
                 "lastNotNull"
-              ]
-            }
+              ],
+              "fields": "/.*/",
+              "values": true
+            },
+            "textMode": "value_and_name",
+            "orientation": "horizontal"
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "currencyUSD",
-              "decimals": 9,
+              "unit": "none",
+              "decimals": 0,
               "noValue": "No reported cost rows",
               "color": {
                 "mode": "palette-classic"
               }
             },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-postgresql-datasource",
-                "uid": "litellm-staging"
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Reported USD"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "currencyUSD"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 9
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "No current cost rows"
+                  }
+                ]
               },
-              "editorMode": "code",
-              "rawQuery": true,
-              "rawSql": "WITH period AS (\n    SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,\n           (now() AT TIME ZONE 'UTC')::date AS today\n), gateway_days AS (\n    SELECT DISTINCT (bucket AT TIME ZONE 'UTC')::date AS day\n    FROM finops.hourly_spend, period\n    WHERE provider = 'Fireworks' AND calls > 0\n      AND bucket >= first_day::timestamp AT TIME ZONE 'UTC' AND bucket <= now()\n), evidence AS (\n    SELECT count(f.day) AS imported, max(synced_at) AS latest,\n           bool_and(complete) AND count(f.day) = extract(day FROM max(today)) AS covered,\n           sum(nanos) FILTER (WHERE observed) AS rated,\n           bool_or(g.day IS NOT NULL AND observed IS NOT TRUE) AS gateway_only,\n           bool_or(observed AND g.day IS NULL) AS key_only\n    FROM finops.fireworks_daily f FULL JOIN gateway_days g USING (day)\n    CROSS JOIN period WHERE day BETWEEN first_day AND today\n)\nSELECT CASE WHEN latest > now() - interval '3 hours'\n    THEN (rated / 1000000000)::float8 END AS \"Attributed USD\" FROM evidence",
-              "format": "table"
-            }
-          ]
-        },
-        {
-          "id": 24,
-          "title": "Staging key · days covered this month",
-          "description": "Includes today so far. Only days confirmed complete by the provider count.",
-          "type": "stat",
-          "gridPos": {
-            "x": 8,
-            "y": 0,
-            "w": 8,
-            "h": 5
-          },
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "litellm-staging"
-          },
-          "options": {
-            "graphMode": "none",
-            "colorMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "decimals": 1,
-              "noValue": "Waiting for first sync",
-              "color": {
-                "mode": "palette-classic"
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Days covered"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "Waiting for first sync"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last sync"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "Waiting for first sync"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Status"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "none"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "Waiting for first sync"
+                  }
+                ]
               }
-            },
-            "overrides": []
+            ]
           },
           "targets": [
             {
@@ -1062,56 +1036,7 @@ spec:
               },
               "editorMode": "code",
               "rawQuery": true,
-              "rawSql": "SELECT count(*) FILTER (WHERE complete AND synced_at > now() - interval '3 hours')::float8\n/ extract(day FROM now() AT TIME ZONE 'UTC') AS \"Coverage\" FROM finops.fireworks_daily\nWHERE day BETWEEN date_trunc('month', now() AT TIME ZONE 'UTC')::date AND (now() AT TIME ZONE 'UTC')::date\nHAVING count(*) > 0",
-              "format": "table"
-            }
-          ]
-        },
-        {
-          "id": 25,
-          "title": "Fireworks · last sync",
-          "description": "Hourly refresh. After three hours the month total expires.",
-          "type": "stat",
-          "gridPos": {
-            "x": 16,
-            "y": 0,
-            "w": 8,
-            "h": 5
-          },
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "litellm-staging"
-          },
-          "options": {
-            "graphMode": "none",
-            "colorMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "decimals": 0,
-              "noValue": "Waiting for first sync",
-              "color": {
-                "mode": "palette-classic"
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-postgresql-datasource",
-                "uid": "litellm-staging"
-              },
-              "editorMode": "code",
-              "rawQuery": true,
-              "rawSql": "SELECT extract(epoch FROM now() - max(synced_at))::float8 AS \"Age\" FROM finops.fireworks_daily",
+              "rawSql": "WITH period AS (\n    SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,\n           (now() AT TIME ZONE 'UTC')::date AS today\n), gateway_days AS (\n    SELECT DISTINCT (bucket AT TIME ZONE 'UTC')::date AS day\n    FROM finops.hourly_spend, period\n    WHERE provider = 'Fireworks' AND calls > 0\n      AND bucket >= first_day::timestamp AT TIME ZONE 'UTC' AND bucket <= now()\n), evidence AS (\n    SELECT count(f.day) AS imported, max(synced_at) AS latest,\n           bool_and(complete) AND count(f.day) = extract(day FROM max(today)) AS covered,\n           count(*) FILTER (WHERE complete AND synced_at > now() - interval '3 hours')::float8\n               / extract(day FROM max(today)) AS coverage,\n           sum(nanos) FILTER (WHERE observed) AS rated,\n           bool_or(g.day IS NOT NULL AND observed IS NOT TRUE) AS gateway_only,\n           bool_or(observed AND g.day IS NULL) AS key_only\n    FROM finops.fireworks_daily f FULL JOIN gateway_days g USING (day)\n    CROSS JOIN period WHERE day BETWEEN first_day AND today\n)\nSELECT\n    CASE WHEN latest > now() - interval '3 hours' THEN (rated / 1000000000)::float8 END AS \"Reported USD\",\n    coverage AS \"Days covered\",\n    extract(epoch FROM now() - (SELECT max(synced_at) FROM finops.fireworks_daily))::float8 AS \"Last sync\",\n    CASE\n    WHEN latest <= now() - interval '3 hours' THEN 'Sync overdue'\n    WHEN gateway_only AND key_only THEN 'Unmatched days on both sides'\n    WHEN gateway_only THEN 'Gateway calls without staging key costs'\n    WHEN imported = 0 THEN 'Waiting for first sync'\n    WHEN rated IS NULL AND covered THEN 'No usage reported for staging key'\n    WHEN rated IS NULL THEN 'No matching usage · coverage incomplete'\n    WHEN NOT covered THEN 'Partial · known charges only'\n    WHEN key_only THEN 'Staging key · no matching gateway calls'\n    ELSE 'Staging key · matched by UTC day'\nEND AS \"Status\" FROM evidence",
               "format": "table"
             }
           ]
@@ -1166,64 +1091,14 @@ spec:
           ]
         },
         {
-          "id": 27,
-          "title": "Fireworks · attribution status",
-          "description": "Compares daily presence through the current UTC month. Same-day activity cannot prove individual calls match.",
-          "type": "stat",
-          "gridPos": {
-            "x": 14,
-            "y": 5,
-            "w": 10,
-            "h": 3
-          },
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "litellm-staging"
-          },
-          "options": {
-            "graphMode": "none",
-            "colorMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "/^Status$/"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "decimals": 0,
-              "noValue": "No reported cost rows",
-              "color": {
-                "mode": "palette-classic"
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-postgresql-datasource",
-                "uid": "litellm-staging"
-              },
-              "editorMode": "code",
-              "rawQuery": true,
-              "rawSql": "WITH period AS (\n    SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date AS first_day,\n           (now() AT TIME ZONE 'UTC')::date AS today\n), gateway_days AS (\n    SELECT DISTINCT (bucket AT TIME ZONE 'UTC')::date AS day\n    FROM finops.hourly_spend, period\n    WHERE provider = 'Fireworks' AND calls > 0\n      AND bucket >= first_day::timestamp AT TIME ZONE 'UTC' AND bucket <= now()\n), evidence AS (\n    SELECT count(f.day) AS imported, max(synced_at) AS latest,\n           bool_and(complete) AND count(f.day) = extract(day FROM max(today)) AS covered,\n           sum(nanos) FILTER (WHERE observed) AS rated,\n           bool_or(g.day IS NOT NULL AND observed IS NOT TRUE) AS gateway_only,\n           bool_or(observed AND g.day IS NULL) AS key_only\n    FROM finops.fireworks_daily f FULL JOIN gateway_days g USING (day)\n    CROSS JOIN period WHERE day BETWEEN first_day AND today\n)\nSELECT CASE\n    WHEN latest <= now() - interval '3 hours' THEN 'Sync overdue'\n    WHEN gateway_only AND key_only THEN 'Unmatched days on both sides'\n    WHEN gateway_only THEN 'Gateway calls without staging key costs'\n    WHEN imported = 0 THEN 'Waiting for first sync'\n    WHEN rated IS NULL AND covered THEN 'No usage reported for staging key'\n    WHEN rated IS NULL THEN 'No matching usage · coverage incomplete'\n    WHEN NOT covered THEN 'Partial · known charges only'\n    WHEN key_only THEN 'Staging key · no matching gateway calls'\n    ELSE 'Staging key · matched by UTC day'\nEND AS \"Status\" FROM evidence",
-              "format": "table"
-            }
-          ]
-        },
-        {
           "id": 28,
           "type": "text",
           "title": "What counts towards Unfold",
           "gridPos": {
             "x": 14,
-            "y": 8,
+            "y": 5,
             "w": 10,
-            "h": 4
+            "h": 7
           },
           "options": {
             "mode": "markdown",

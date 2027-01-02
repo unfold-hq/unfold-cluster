@@ -8,6 +8,10 @@
 2. In a reviewed change set both IDs in [the generator](../../kubernetes/platform/renovate/stack/app/base/token.yaml) with the public App ID and installation ID. Keep read permissions and [full dry run](../../kubernetes/platform/renovate/stack/app/base/cronjob.yaml). The [generator](https://external-secrets.io/latest/api/generator/github/) selects one repository per installation token. External Secrets refreshes it every ten minutes. Each pod reads only its own token at startup and stops within 30 minutes.
 3. Check `kubectl -n renovate get externalsecrets,cronjobs,jobs`. Inspect each job with `kubectl -n renovate logs job/<job-name>`. Require a completed job, dependency extraction and lookup for the intended repository, no authentication, configuration or registry failures, and a repository completion record. A skipped fork or empty scan does not count. Confirm client proposals target development. Only [Unfold](https://github.com/unfold-hq/unfold/blob/development/.github/renovate-runner.json) permits post-upgrade commands. Keep its allowlist in sync.
 
+## Upgrade the scanner
+
+The [shared image pin](../../kubernetes/platform/renovate/stack/app/base/cronjob.yaml) applies to all three scans. After changing it, confirm each CronJob uses the new image and its next read-only job completes before accepting a repository configuration that needs the newer schema. Then update the [Unfold validator](https://github.com/unfold-hq/unfold/blob/development/mise.toml) with the schema migration in a single pull request. Renovate 44.264.1 accepts the legacy dashboard config at runtime and validates the nested dashboard object.
+
 ## Switch writers
 
 Only after all three scans pass, retire the hosted installation and previous scheduler with its token refresh. Preserve credentials used by other services. In a follow-up change grant the generator write access to contents, issues, pull_requests and workflows, retain the read permissions and remove RENOVATE_DRY_RUN. Verify the new bot owns proposals and CI starts. Review existing bot branches before allowing duplicate proposals.

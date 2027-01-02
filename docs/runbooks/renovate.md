@@ -1,22 +1,24 @@
 # Renovate scans
 
-[Flux](../../kubernetes/platform/renovate/ks.yaml) schedules read-only validation. The [stack](../../kubernetes/platform/renovate/stack/kustomization.yaml) schedules scans hourly at minutes 07, 27 and 47 for [Unfold](https://github.com/unfold-hq/unfold), [the client](https://github.com/unfold-hq/unfold-client) and [this cluster](https://github.com/unfold-hq/unfold-cluster). The archived desktop is outside the installation. CI and releases can run without the scanner.
+[Flux](../../kubernetes/platform/renovate/ks.yaml) runs Renovate as the `unfold-hq-renovate` App. The [stack](../../kubernetes/platform/renovate/stack/kustomization.yaml) schedules scans hourly at minutes 07, 27 and 47 for [Unfold](https://github.com/unfold-hq/unfold), [the client](https://github.com/unfold-hq/unfold-client) and [this cluster](https://github.com/unfold-hq/unfold-cluster). The archived desktop is outside the installation. CI and releases can run without the scanner.
 
-## Start read-only
+## How it writes
 
-1. An owner creates a private [organisation App](https://github.com/organizations/unfold-hq/settings/apps/new) with webhooks disabled. Grant read and write for Contents, Issues, Pull requests and Workflows, and read for Checks, Commit statuses and Dependabot alerts. Install only on the three repositories above. The owner stores the PEM as `private_key` at `secret/unfold-main/ci/renovate` in OpenBao. Never put the key in Git or a job.
-2. In a reviewed change set both IDs in [the generator](../../kubernetes/platform/renovate/stack/app/base/token.yaml) with the public App ID and installation ID. Keep read permissions and [full dry run](../../kubernetes/platform/renovate/stack/app/base/cronjob.yaml). The [generator](https://external-secrets.io/latest/api/generator/github/) selects one repository per installation token. External Secrets refreshes it every ten minutes. Each pod reads only its own token at startup and stops within 30 minutes.
-3. Check `kubectl -n renovate get externalsecrets,cronjobs,jobs`. Inspect each job with `kubectl -n renovate logs job/<job-name>`. Require a completed job, dependency extraction and lookup for the intended repository, no authentication, configuration or registry failures, and a repository completion record. A skipped fork or empty scan does not count. Confirm client proposals target development. Only [Unfold](https://github.com/unfold-hq/unfold/blob/development/.github/renovate-runner.json) permits post-upgrade commands. Keep its allowlist in sync.
+1. The private [organisation App](https://github.com/organizations/unfold-hq/settings/installations/200330633) has read and write for Contents, Issues, Pull requests and Workflows, and read for Checks, Commit statuses and Dependabot alerts. It is installed only on the three repositories above. The owner stores the PEM as `private_key` at `secret/unfold-main/ci/renovate` in OpenBao. Never put the key in Git or a job.
+2. [The generator](../../kubernetes/platform/renovate/stack/app/base/token.yaml) requests those permissions for one repository per installation token. External Secrets refreshes it every ten minutes. Each pod reads only its own token at startup and stops within 30 minutes.
+3. Check `kubectl -n renovate get externalsecrets,cronjobs,jobs`. Inspect each job with `kubectl -n renovate logs job/<job-name>`. Require a completed job, a repository completion record and no authentication, configuration or registry failures. Only [Unfold](https://github.com/unfold-hq/unfold/blob/development/.github/renovate-runner.json) permits post-upgrade commands. Keep its allowlist in sync.
 
 ## Upgrade the scanner
 
-The [shared image pin](../../kubernetes/platform/renovate/stack/app/base/cronjob.yaml) applies to all three scans. Confirm that each CronJob uses the new image, then qualify its next read-only job separately. For a schema migration, confirm that the affected repository’s CronJob uses the tested image, any older job has completed, and the new config passes validation in that image. Update the [Unfold validator](https://github.com/unfold-hq/unfold/blob/development/mise.toml) with the schema migration in one pull request. Renovate 44.264.1 accepts the legacy dashboard config at runtime and validates the nested dashboard object.
+The [shared image pin](../../kubernetes/platform/renovate/stack/app/base/cronjob.yaml) applies to all three scans. Confirm that each CronJob uses the new image, then check its next job separately. For a schema migration, confirm that the affected repository’s CronJob uses the tested image, any older job has completed, and the new config passes validation in that image. Update the [Unfold validator](https://github.com/unfold-hq/unfold/blob/development/mise.toml) with the schema migration in one pull request. Renovate 44.264.1 accepts the legacy dashboard config at runtime and validates the nested dashboard object.
 
-## Switch writers
+## Branches of earlier bots
 
-Only after all three scans pass, retire the hosted installation and previous scheduler with its token refresh. Preserve credentials used by other services. In a follow-up change grant the generator write access to contents, issues, pull_requests and workflows, retain the read permissions and remove RENOVATE_DRY_RUN. Verify the new bot owns proposals and CI starts. Review existing bot branches before allowing duplicate proposals.
+The [job](../../kubernetes/platform/renovate/stack/app/base/cronjob.yaml) sets `RENOVATE_IGNORE_PR_AUTHOR` and `RENOVATE_GIT_IGNORED_AUTHORS`, so it adopts the pull requests and branches of the hosted app and the previous schedulers instead of opening duplicates or treating them as edited by a person. Remove both once no open `renovate/` branch has an earlier author.
 
-For rollback set each CronJob's spec.suspend to true through Git. Pausing Flux alone leaves existing CronJobs running. Revoke the dedicated installation for an immediate credential stop. Check for active jobs and restore one scheduler at a time.
+## Stop it
+
+Set each CronJob's `spec.suspend` to true through Git. Pausing Flux alone leaves existing CronJobs running. Suspend the [App installation](https://github.com/organizations/unfold-hq/settings/installations/200330633) for an immediate credential stop. Never run a second Renovate against these repositories.
 
 ## Private dependency metadata
 

@@ -24,3 +24,11 @@ telemetry {
   disable_hostname = true
   prometheus_retention_time = "60s"
 }
+
+audit "file" "operator" {
+  options {
+    file_path = "stdout"
+    log_raw = "false"
+    hmac_accessor = "true"
+  }
+}

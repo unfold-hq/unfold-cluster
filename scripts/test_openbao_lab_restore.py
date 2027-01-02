@@ -71,7 +71,10 @@ def server(folder, seal, initialized):
         b.bind(("127.0.0.1", 0))
         port, peer = a.getsockname()[1], b.getsockname()[1]
     config = folder / "test.hcl"
+    config_source = (ROOT / "kubernetes/platform/openbao/app/openbao.hcl").read_text()
+    audit = config_source[config_source.index('audit "file" "operator"'):].split("\n}", 1)[0] + "\n}"
     config.write_text(f'''
+{audit}
 disable_mlock = true
 api_addr = "http://127.0.0.1:{port}"
 cluster_addr = "https://127.0.0.1:{peer}"
@@ -108,6 +111,11 @@ seal "static" {{
 def initialize(port, proc):
     data = request(port, "sys/init", {"recovery_shares": 1, "recovery_threshold": 1})
     wait_for(port, True, proc)
+    devices = request(port, "sys/audit", token=data["root_token"])["data"]
+    if set(devices) != {"operator/"} or devices["operator/"]["type"] != "file" or devices["operator/"]["options"] != {
+        "file_path": "stdout", "log_raw": "false", "hmac_accessor": "true"
+    }:
+        raise RuntimeError("Expected only the redacted stdout audit device")
     return data["root_token"]
 
 

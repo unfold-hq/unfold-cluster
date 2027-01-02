@@ -20,6 +20,9 @@ The cluster denies traffic by default. Allow the test pod to reach the workbench
 TCP 4080 as well as allowing its traffic into the workbench. A failed test can leave
 a healthy Deployment with a failed HelmRelease. Retry the test after fixing its route.
 One connector on the system worker means a restart interrupts access.
+Both probes use `cloudflared tunnel --metrics 127.0.0.1:2000 ready` inside the container.
+Keep the listener on loopback. The edge policy denies inbound traffic, including
+HTTP probes sent to the pod address.
 Reserve 320Mi for the single-owner app and allow up to 1Gi. Check that the hub also
 has room for the chart test (64Mi on install, 128Mi for the upgrade check).
 Revisit sizing before adding users or integrations.

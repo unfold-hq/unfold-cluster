@@ -41,7 +41,7 @@ readonly expectations="${test_dir}/expectations.json"
 
 # renovate: datasource=github-releases depName=grafana/alloy
 readonly alloy_version="v1.23.0"
-readonly alloy_sha256_linux_amd64_zip="1eadb46a0640127184250173acd9b4145e4d590680db37ffe66fa8afd07f04cf"
+readonly alloy_sha256_linux_amd64_zip="4f29754be839b01d336fc5cc1432a78f8e8c1dc6b827cc92d9f5adfcea5a7863"
 
 # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaLogs
 readonly victorialogs_version="v1.53.0"

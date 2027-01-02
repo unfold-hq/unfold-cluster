@@ -28,9 +28,9 @@ def render(path):
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
 window = "openbao-owner-window"
 assert {name: spec["suspend"] for name, spec in units.items()} == {
-    "openbao-bootstrap": False, "openbao": False, window: False,
+    "openbao-bootstrap": False, "openbao": False,
 }
-access = units[window]
+access = yaml.safe_load((app.parent / "owner-window-ks.yaml").read_text())["spec"]
 assert access["path"] == "./kubernetes/platform/openbao/owner-window"
 assert access["prune"] and access["deletionPolicy"] == "Delete"
 assert access["dependsOn"] == [{"name": "openbao-bootstrap"}]
@@ -111,6 +111,7 @@ rendered = subprocess.check_output(["kubectl", "kustomize", str(cluster)], text=
 objects = [item for item in yaml.safe_load_all(rendered) if item]
 assert {item["metadata"]["name"]: item["spec"] for item in objects
         if item["kind"] == "Kustomization" and item["metadata"]["name"] in units} == units
+assert not any(item["metadata"].get("name") == window for item in objects)
 assert not any(item["metadata"].get("namespace") == "openbao" for item in objects)
 assert not any(item["kind"] == "Kustomization" and item["metadata"]["name"] == "openbao-volume-key" for item in objects)
 assert sorted(item["kind"] for item in resources) == [

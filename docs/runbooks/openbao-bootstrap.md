@@ -5,7 +5,7 @@ claim for the first time on the system worker. The [release](../../kubernetes/pl
 waits up to 50 minutes for the owner to initialise the vault. The initial install does
 not automatically uninstall or retry on timeout. Check the claim identity and the
 initialisation status before any retry. Preserve the disk and both original keys.
-The temporary owner window is active for one private worker order only. Keep public
+The temporary owner window is disconnected. Keep public
 ingress disabled. A running pod alone does not establish recovery or readiness.
 Keep identity consumers suspended until the restore, audit and policy checks pass.
 
@@ -70,13 +70,11 @@ Add each required flow with the auth/bootstrap/snapshot change that needs it. Th
 
 ## Reopening temporary owner access
 
-This order permits only port forwarding. Both public discovery reads must remain denied throughout. The following full bootstrap procedure is for separate owner sessions.
-
 Obtain approval for each new session. Merge the [owner window](../../kubernetes/platform/openbao/owner-window/owner.yaml) only when
 the operator is ready with a verified PGP recipient and the baseline checks below return no.
 Only the owner can request the additional
-loopback tunnel to pod `openbao-0` and read the public service account discovery and JWKS
-documents. Kubernetes authorizes the pod, not individual ports. Bind only to 127.0.0.1 and
+loopback tunnel to pod `openbao-0` through the namespaced role. Public discovery and
+JWKS reads require separate approval and a separate change. Kubernetes authorizes the whole pod. Bind only to 127.0.0.1 and
 forward only 8200. Verify TLS against the independently checked CA and service DNS name.
 No shell, Secret access or new ingress is granted.
 
@@ -87,11 +85,11 @@ kubectl auth can-i get /.well-known/openid-configuration
 kubectl auth can-i get /openid/v1/jwks
 ```
 
-After reconciliation expect four yes answers. Confirm forwarding to another pod, exec and
+After reconciliation expect two yes answers followed by two no answers. Confirm forwarding to another pod, exec and
 Secret reads remain denied. Obtain separate approval before mounting. On completion or abort,
 stop the local tunnel first. Removing RBAC does not end existing connections. Remove the
 window from [the parent](../../kubernetes/platform/openbao/kustomization.yaml), restore the inactive
-check in the same review and let Flux delete both bindings and roles. Verify the reconciled
+check in the same review and let Flux delete the binding and role. Verify the reconciled
 revision, deletion of the window and four no answers. Keep the bootstrap resources intact.
 
 ## Audit delivery

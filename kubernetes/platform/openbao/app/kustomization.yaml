@@ -6,7 +6,7 @@ resources:
   - ocirepository.yaml
   - helmrelease.yaml
 configMapGenerator:
-  - name: openbao-config
+  - name: openbao-config-audit
     files:
       - openbao.hcl
 generatorOptions:

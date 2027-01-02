@@ -92,6 +92,16 @@ window from [the parent](../../kubernetes/platform/openbao/kustomization.yaml), 
 check in the same review and let Flux delete both bindings and roles. Verify the reconciled
 revision, deletion of the window and four no answers. Keep the bootstrap resources intact.
 
+## Audit delivery
+
+The [server configuration](../../kubernetes/platform/openbao/app/openbao.hcl) enables
+one declarative file device at `operator/`. The versioned ConfigMap reference rolls
+the single replica once on its existing claim. Keep raw logging disabled and HMAC
+accessors enabled. Verify the device via `sys/audit` and count matching request and
+response records in the log sink without printing payloads. Stop before provisioning
+readers if delivery fails. Pod log rotation limits local history. Check retention
+in the independent sink before trusting this vault with consumer data.
+
 ## Initialise and hand over
 
 Enable the server unit and HelmRelease only after the mount gates have passed. Confirm the claim

@@ -106,7 +106,7 @@ spec:
           - path: /openbao/data
       config:
         type: configMap
-        name: openbao-config
+        name: openbao-config-audit
         globalMounts:
           - path: /etc/openbao/config
             readOnly: true

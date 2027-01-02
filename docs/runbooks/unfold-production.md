@@ -4,7 +4,7 @@ Production Unfold and Ploeg for `https://app.unfoldhq.dev`. The first phase regi
 
 It exists because staging breaks a rule production must keep. On staging, model-directed code shares a node with Ploeg's database, the LiteLLM master key and Unfold's store key, behind one sandbox ([ADR 0017](../adr/0017-staging-runs-here-with-agents-under-gvisor-on-the-hub.md)). In production, agents run on servers of their own ([ADR 0019](../adr/0019-production-agents-run-on-their-own-pool.md)).
 
-## First public login preparation
+## Closed during the switch to federation
 
 The [initial workbench](../../kubernetes/apps/unfold-production/first-login/helmrelease.yaml)
 is registered through the [initial unit](../../kubernetes/apps/unfold-production/first-login/activation/ks.yaml).
@@ -13,7 +13,10 @@ depends on the initial release. The transfer unit stays disconnected after deliv
 full stack at the same time. Keep the existing staging isolation and runs pool gates.
 
 This phase offers the live workbench at `https://app.unfoldhq.dev` behind a dedicated
-Access application for one mailbox. Local login adds a second check. There are no
+Access application for one mailbox. Local login is disabled, including existing password
+sessions. The workbench receives no bootstrap password. Keep the unregistered client
+`unfold-login-disabled`, empty roles and blocked egress together until the production
+issuer and registered client are verified. No user can sign in during this transition. There are no
 model credentials, agents, task sources or external integrations. The workbench has
 no outbound traffic. Only the dedicated connector and chart smoke test may connect.
 The cluster denies traffic by default. Allow the test pod to reach the workbench on
@@ -33,12 +36,12 @@ connector token as the key `token` in `unfold-production-edge/cloudflare-tunnel`
 Never point the connector at staging. Check the app health and login methods first.
 Confirm anonymous HTTPS requests require Access on the root, API and webhook paths.
 
-The owner may temporarily read only the [initial password](../../kubernetes/apps/unfold-production/first-login/owner.yaml)
-with the local password manager. Remove that grant after sign-in. Keep both generated
-Secrets and the encrypted claim. Never regenerate the store key on an existing disk.
-If login fails, withdraw DNS first, stop the connector and preserve the data.
-Before central sign-in, link the operator account and verify access and revocation.
-Keep the public rollout blocked if the owner has not approved the temporary login.
+The [bootstrap role and binding](../../kubernetes/apps/unfold-production/first-login/owner.yaml)
+are empty because the release does not prune omitted resources. Preserve the encrypted
+claim, store key and original credentials. Never re-enable password sign-in on rollback.
+Before retiring Access, verify the registered issuer, federated login, revocation and
+isolation of a new account from other users' data. Self-registration grants no platform
+or workbench administration rights.
 
 ## What runs where
 
@@ -127,7 +130,7 @@ After successful delivery, verify the immutable orphaned Secret through controll
 status, the running connector and the external challenge. Retire both roles and the
 temporary workflow access. Move the retained edge namespace under the connector,
 remove its transfer dependency and prune the transfer unit. Preserve the running
-connector Secret. Do not remove the owner login grant until the owner has signed in.
+connector Secret. Keep the bootstrap login grant empty.
 
 Before activation, obtain the approved mailbox outside Git and verify the account, zone,
 existing PIN provider and absence of conflicting DNS, tunnel and Access applications.

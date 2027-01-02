@@ -13,3 +13,9 @@
 Only after all three scans pass, retire the hosted installation and previous scheduler with its token refresh. Preserve credentials used by other services. In a follow-up change grant the generator write access to contents, issues, pull_requests and workflows, retain the read permissions and remove RENOVATE_DRY_RUN. Verify the new bot owns proposals and CI starts. Review existing bot branches before allowing duplicate proposals.
 
 For rollback set each CronJob's spec.suspend to true through Git. Pausing Flux alone leaves existing CronJobs running. Revoke the dedicated installation for an immediate credential stop. Check for active jobs and restore one scheduler at a time.
+
+## Private dependency metadata
+
+Only the [cluster job](../../kubernetes/platform/renovate/stack/app/unfold-cluster/kustomization.yaml) mounts the [catalog](../../kubernetes/platform/renovate/stack/app/unfold-cluster/catalog.yaml) from OpenBao. The [runner](../../kubernetes/platform/renovate/stack/app/unfold-cluster/runner.cjs) serves version records to its own Renovate process on loopback. Registry credentials and repository contents stay on the publishing side. No network service is exposed.
+
+Check the ExternalSecret with `kubectl -n renovate get externalsecret unfold-cluster-catalog`. A missing catalog prevents the pod from starting. A missing source returns 404 and must be investigated in the publisher logs. Verify all four sources before retiring the previous scanners. This feed covers agent-instructions tags, the release toolchain image and the two metal images. It does not apply updates or change nodes.

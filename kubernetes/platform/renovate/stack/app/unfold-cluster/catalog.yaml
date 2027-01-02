@@ -1,0 +1,17 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: catalog
+  annotations:
+    wellhead.dev/origin: "minted"
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao-homelab
+  data:
+    - secretKey: catalog
+      remoteRef:
+        key: unfold-main/ci/renovate-catalog
+        property: catalog

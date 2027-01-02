@@ -362,14 +362,17 @@ mutate_relabel() {
 }
 
 check_grafana_pin() {
-  local version container operator
-  version="$("${yq_bin}" -r '.spec.version' "${repo_root}/kubernetes/platform/observability/grafana/grafana.yaml")"
-  container="$("${yq_bin}" -r '.spec.deployment.spec.template.spec.containers[] | select(.name == "grafana") | .image' "${repo_root}/kubernetes/platform/observability/grafana/grafana.yaml")"
-  operator="$("${yq_bin}" -r '.spec.values.env[] | select(.name == "RELATED_IMAGE_GRAFANA") | .value' "${repo_root}/kubernetes/platform/observability/grafana-operator/helmrelease.yaml")"
-  if [ "${version}" = "${container}" ] && [ "${version}" = "${operator}" ] && [[ "${version}" == *@sha256:* ]]; then
-    pass "pins: the Grafana CR's version, its container image and the operator's default name one pinned image"
+  local grafana_manifest operator_manifest version container installer operator
+  grafana_manifest="${repo_root}/kubernetes/platform/observability/grafana/grafana.yaml"
+  operator_manifest="${repo_root}/kubernetes/platform/observability/grafana-operator/helmrelease.yaml"
+  version="$("${yq_bin}" -r '.spec.version' "${grafana_manifest}")"
+  container="$("${yq_bin}" -r '.spec.deployment.spec.template.spec.containers[] | select(.name == "grafana") | .image' "${grafana_manifest}")"
+  installer="$("${yq_bin}" -r '.spec.deployment.spec.template.spec.initContainers[] | select(.name == "install-victorialogs") | .image' "${grafana_manifest}")"
+  operator="$("${yq_bin}" -r '.spec.values.env[] | select(.name == "RELATED_IMAGE_GRAFANA") | .value' "${operator_manifest}")"
+  if [ "${version}" = "${container}" ] && [ "${version}" = "${installer}" ] && [ "${version}" = "${operator}" ] && [[ "${version}" == *@sha256:* ]]; then
+    pass "pins: Grafana's version, server, plugin installer and operator default share one digest-pinned image"
   else
-    record_failure "pins: Grafana images differ (spec.version ${version}, container ${container}, RELATED_IMAGE_GRAFANA ${operator}); Renovate moves the container image, so set the other two to it"
+    record_failure "pins: Grafana images differ or lack a digest (spec.version ${version}, server ${container}, installer ${installer}, operator ${operator})"
   fi
 }
 

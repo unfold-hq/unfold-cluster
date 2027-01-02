@@ -95,7 +95,8 @@
       "customType": "regex",
       "description": "Keep existing OCI tag and digest pairs together in either field order.",
       "managerFilePatterns": [
-        "/(^|/)kubernetes/apps/.+/ocirepository\\.ya?ml(?:\\.j2)?$/"
+        "/(^|/)kubernetes/apps/.+/ocirepository\\.ya?ml(?:\\.j2)?$/",
+        "/^kubernetes/platform/observability/grafana-operator/ocirepository\\.yaml$/"
       ],
       "matchStrings": [
         "kind:\\s*OCIRepository[\\s\\S]*?ref:\\s*\\n[\\s\\S]*?tag:\\s*(?<currentValue>\\S+)(?:\\s+digest:\\s*(?<currentDigest>sha256:[a-f0-9]{64}))?[\\s\\S]*?url:\\s*oci://(?<depName>\\S+)",
@@ -140,6 +141,31 @@
         "POSTGRES_IMAGE_NAME:\\s+(?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Track Grafana image references outside Kubernetes container image fields.",
+      "managerFilePatterns": [
+        "/^kubernetes/platform/observability/(grafana/grafana|grafana-operator/helmrelease)\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)[ \\t]*version: (?<depName>docker\\.io/grafana/grafana):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+        "name: RELATED_IMAGE_GRAFANA[ \\t]*\\n[ \\t]+value: (?<depName>docker\\.io/grafana/grafana):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the VictoriaLogs data source installed by Grafana CLI.",
+      "managerFilePatterns": [
+        "/^kubernetes/platform/observability/grafana/grafana\\.yaml$/"
+      ],
+      "matchStrings": [
+        "- victoriametrics-logs-datasource[ \\t]*\\n[ \\t]+- (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "VictoriaMetrics/victorialogs-datasource",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     }
   ],
   "packageRules": [
@@ -150,7 +176,8 @@
       ],
       "matchFileNames": [
         "kubernetes/apps/**/ocirepository.yaml",
-        "kubernetes/apps/**/ocirepository.yml"
+        "kubernetes/apps/**/ocirepository.yml",
+        "kubernetes/platform/observability/grafana-operator/ocirepository.yaml"
       ],
       "matchDatasources": [
         "docker"
@@ -442,9 +469,101 @@
         "flux"
       ],
       "matchFileNames": [
-        "kubernetes/apps/**/ocirepository.yaml"
+        "kubernetes/apps/**/ocirepository.yaml",
+        "kubernetes/platform/observability/grafana-operator/ocirepository.yaml"
       ],
       "enabled": false
+    },
+    {
+      "matchPackageNames": [
+        "ghcr.io/grafana/grafana-operator",
+        "ghcr.io/grafana/helm-charts/grafana-operator"
+      ],
+      "groupName": "Grafana Operator",
+      "separateMajorMinor": false
+    },
+    {
+      "matchPackageNames": [
+        "grafana/alloy",
+        "docker.io/grafana/alloy"
+      ],
+      "groupName": "Grafana Alloy",
+      "separateMajorMinor": false,
+      "prBodyNotes": [
+        "Update the Alloy archive checksum in both observability test scripts from the upstream release."
+      ]
+    },
+    {
+      "matchPackageNames": [
+        "VictoriaMetrics/VictoriaMetrics",
+        "docker.io/victoriametrics/victoria-metrics",
+        "docker.io/victoriametrics/vmalert",
+        "docker.io/victoriametrics/vmauth"
+      ],
+      "groupName": "VictoriaMetrics",
+      "separateMajorMinor": false,
+      "prBodyNotes": [
+        "Update the vmutils archive checksum in scripts/test-observability-metrics.sh from the upstream release."
+      ]
+    },
+    {
+      "matchPackageNames": [
+        "VictoriaMetrics/VictoriaLogs",
+        "docker.io/victoriametrics/victoria-logs"
+      ],
+      "groupName": "VictoriaLogs",
+      "separateMajorMinor": false,
+      "prBodyNotes": [
+        "Update the VictoriaLogs archive checksum in scripts/test-observability-logs.sh from the upstream release."
+      ]
+    },
+    {
+      "matchPackageNames": [
+        "prometheus/alertmanager",
+        "quay.io/prometheus/alertmanager"
+      ],
+      "groupName": "Alertmanager",
+      "separateMajorMinor": false,
+      "prBodyNotes": [
+        "Update the Alertmanager archive checksum in scripts/test-observability-metrics.sh from the upstream release."
+      ]
+    },
+    {
+      "matchPackageNames": [
+        "kube-state-metrics",
+        "registry.k8s.io/kube-state-metrics/kube-state-metrics"
+      ],
+      "matchFileNames": [
+        "kubernetes/platform/observability/app/kube-state-metrics.yaml"
+      ],
+      "groupName": "kube-state-metrics",
+      "separateMajorMinor": false
+    },
+    {
+      "matchPackageNames": [
+        "prometheus-node-exporter",
+        "quay.io/prometheus/node-exporter"
+      ],
+      "matchFileNames": [
+        "kubernetes/platform/observability/app/node-exporter.yaml"
+      ],
+      "groupName": "node exporter",
+      "separateMajorMinor": false
+    },
+    {
+      "matchPackageNames": [
+        "vectordotdev/vector",
+        "docker.io/timberio/vector"
+      ],
+      "matchFileNames": [
+        "scripts/test-trivy-report-shipper.sh",
+        "kubernetes/platform/trivy-operator/app/report-shipper/deployment.yaml"
+      ],
+      "groupName": "Trivy report shipper Vector",
+      "separateMajorMinor": false,
+      "prBodyNotes": [
+        "Update the Vector archive checksum in scripts/test-trivy-report-shipper.sh from the upstream release."
+      ]
     }
   ]
 }

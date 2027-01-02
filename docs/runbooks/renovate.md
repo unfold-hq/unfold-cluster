@@ -23,3 +23,13 @@ For rollback set each CronJob's spec.suspend to true through Git. Pausing Flux a
 Only the [cluster job](../../kubernetes/platform/renovate/stack/app/unfold-cluster/kustomization.yaml) mounts the [catalog](../../kubernetes/platform/renovate/stack/app/unfold-cluster/catalog.yaml) from OpenBao. The [runner](../../kubernetes/platform/renovate/stack/app/unfold-cluster/runner.cjs) serves version records to its own Renovate process on loopback. Registry credentials and repository contents stay on the publishing side. No network service is exposed.
 
 Check the ExternalSecret with `kubectl -n renovate get externalsecret unfold-cluster-catalog`. A missing catalog prevents the pod from starting. A missing source returns 404 and must be investigated in the publisher logs. Verify all four sources before retiring the previous scanners. This feed covers agent-instructions tags, the release toolchain image and the two metal images. It does not apply updates or change nodes.
+
+## Observability updates
+
+Approve each component separately in the [Dependency Dashboard](https://github.com/unfold-hq/unfold-cluster/issues/98).
+Grafana's server, plugin installer, custom resource version and operator default use one image digest.
+Grafana Operator, kube-state-metrics and node-exporter each move their chart and image together.
+Alloy, Alertmanager, VictoriaMetrics, VictoriaLogs and the Trivy report shipper also move the test
+binary version with the running images. Refresh the test archive checksums from the corresponding
+upstream release and run [observability-check](../../.github/workflows/observability-check.yml)
+or [supply-chain-check](../../.github/workflows/supply-chain-check.yml) before merging.

@@ -163,6 +163,10 @@ so nobody types or reads it. The ExternalSecret `unfold-scim` hands it to Unfold
 is not Ready and a new Unfold pod cannot start. What Unfold does with the token is in
 [unfold-staging](unfold-staging.md#provisioning-from-authentik).
 
+This path is not open yet. The only workflow that applies this file is Forgejo's `infra`, and the
+Forgejo copy of `main` is behind GitHub's. Applying that older configuration to the shared state could
+undo newer servers, so the path waits for an apply that runs from GitHub.
+
 ### The one step in Cloudflare's dashboard
 
 Cloudflare Access needs a Zero Trust organisation on the account, and the account has to take the

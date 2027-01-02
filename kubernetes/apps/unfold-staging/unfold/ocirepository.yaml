@@ -10,8 +10,8 @@ spec:
     operation: copy
   url: oci://ghcr.io/unfold-hq/charts/unfold
   ref:
-    semver: ">=0.0.0-0 <1.0.0-0"
-    semverFilter: '^0\.\d+\.\d+-rc\.\d+$'
+    tag: 0.4.0-rc.453
+    digest: sha256:3fc24f81762941b2eb9a23ffcc0c72e3c5e79eb990c80115aa87ebf53dfe5932
   verify:
     provider: cosign
     matchOIDCIdentity:

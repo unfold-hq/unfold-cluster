@@ -5,7 +5,7 @@ claim for the first time on the system worker. The [release](../../kubernetes/pl
 waits up to 50 minutes for the owner to initialise the vault. The initial install does
 not automatically uninstall or retry on timeout. Check the claim identity and the
 initialisation status before any retry. Preserve the disk and both original keys.
-The temporary owner window is active only for the read-only second worker connection plan. Keep public
+The temporary owner window is disconnected. Keep public
 ingress disabled. A running pod alone does not establish recovery or readiness.
 Keep identity consumers suspended until the restore, audit and policy checks pass.
 

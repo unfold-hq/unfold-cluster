@@ -1,6 +1,6 @@
 # Unfold production
 
-Production Unfold and Ploeg for `https://app.unfoldhq.dev`. The first phase registers the workbench alone. The full stack remains disconnected. The separate connector waits for the protected transfer. This page says what it is, what only the owner can do, and the order in which it goes live. Everything is in `kubernetes/apps/unfold-production/`.
+Production Unfold and Ploeg for `https://app.unfoldhq.dev`. The first phase registers the workbench alone. The full stack remains disconnected. The separate connector uses its retained immutable Secret. This page says what it is, what only the owner can do, and the order in which it goes live. Everything is in `kubernetes/apps/unfold-production/`.
 
 It exists because staging breaks a rule production must keep. On staging, model-directed code shares a node with Ploeg's database, the LiteLLM master key and Unfold's store key, behind one sandbox ([ADR 0017](../adr/0017-staging-runs-here-with-agents-under-gvisor-on-the-hub.md)). In production, agents run on servers of their own ([ADR 0019](../adr/0019-production-agents-run-on-their-own-pool.md)).
 
@@ -9,7 +9,7 @@ It exists because staging breaks a rule production must keep. On staging, model-
 The [initial workbench](../../kubernetes/apps/unfold-production/first-login/helmrelease.yaml)
 is registered through the [initial unit](../../kubernetes/apps/unfold-production/first-login/activation/ks.yaml).
 The [production connector](../../kubernetes/apps/unfold-production/first-login/edge/connector.yaml)
-waits for the initial release and the protected token transfer. Do not enable the
+depends on the initial release. The transfer unit stays disconnected after delivery. Do not enable the
 full stack at the same time. Keep the existing staging isolation and runs pool gates.
 
 This phase offers the live workbench at `https://app.unfoldhq.dev` behind a dedicated

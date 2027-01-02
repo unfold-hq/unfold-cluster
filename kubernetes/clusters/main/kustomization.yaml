@@ -39,7 +39,6 @@ resources:
   - ../../platform/ops-consoles
   - ../../apps/unfold-staging
   - ../../apps/unfold-production/first-login/activation
-  - ../../apps/unfold-production/first-login/transfer/activation
   - ../../apps/unfold-production/first-login/edge/activation
   - ../../apps/zitadel-lab
   - ../../apps/trypost

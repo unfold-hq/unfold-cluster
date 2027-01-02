@@ -313,7 +313,7 @@ check_first_login() {
   kubectl kustomize "${directory}" | as_json_lines >"${objects}"
   kubectl kustomize "${directory}/transfer" | as_json_lines >"${work_dir}/transfer.jsonl"
   jq -es '
-    (map(.kind) | sort) == ["ExternalSecret","Namespace","Role","RoleBinding","SecretStore","ServiceAccount"] and
+    (map(.kind) | sort) == ["ExternalSecret","Role","RoleBinding","SecretStore","ServiceAccount"] and
     all((.metadata.namespace // .metadata.name) == "unfold-production-edge") and
     (map(select(.kind == "ExternalSecret"))[0].spec |
       .data == [{secretKey:"token",remoteRef:{key:"unfold-production-edge/connector",property:"token"}}] and
@@ -322,7 +322,7 @@ check_first_login() {
     (map(select(.kind == "Role"))[0].rules ==
       [{apiGroups:[""],resources:["serviceaccounts/token"],resourceNames:["unfold-production-edge-reader"],verbs:["create"]}])
   ' "${work_dir}/transfer.jsonl" >/dev/null
-  jq -c 'select(.kind == "Namespace")' "${work_dir}/transfer.jsonl" >>"${objects}"
+  yq -e '.metadata.name == "unfold-production-edge" and .metadata.annotations."kustomize.toolkit.fluxcd.io/prune" == "disabled"' "${directory}/edge/namespace.yaml" >/dev/null
   kubectl kustomize "${directory}/edge" | as_json_lines >>"${objects}"
   release="$(jq -sc 'map(select(.kind == "HelmRelease")) | if length == 1 then .[0] else error("expected only Unfold") end' "${objects}")"
   render_release "${objects}" "${release}" >"${work_dir}/first-chart.jsonl"

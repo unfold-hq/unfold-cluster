@@ -6,7 +6,6 @@ metadata:
 spec:
   dependsOn:
   - name: unfold-production-first-login
-  - name: unfold-production-transfer
   interval: 1h
   retryInterval: 2m
   timeout: 15m

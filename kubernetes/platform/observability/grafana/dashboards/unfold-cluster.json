@@ -2657,6 +2657,162 @@
         "defaults": {},
         "overrides": []
       }
+    },
+    {
+      "id": 46,
+      "type": "row",
+      "title": "Observability health",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 76
+      },
+      "panels": []
+    },
+    {
+      "id": 47,
+      "type": "timeseries",
+      "title": "Grafana service health",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "unfold-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 77
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "expr": "probe_success{cluster=\"unfold\",job=\"grafana-health\"}",
+          "legendFormat": "Grafana service health"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "lineInterpolation": "stepAfter"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "One means the service returned HTTP success and reported its database healthy. A gap means no probe sample arrived."
+    },
+    {
+      "id": 48,
+      "type": "timeseries",
+      "title": "Active metric series",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "unfold-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 77
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "expr": "sum(vm_cache_entries{cluster=\"unfold\",job=\"vmsingle\",type=\"storage/hour_metric_ids\"})",
+          "legendFormat": "Active metric series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Estimated series with new samples in the current storage hour. Compare similar times of day to account for workload cycles."
+    },
+    {
+      "id": 49,
+      "type": "timeseries",
+      "title": "New metric series per second",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "unfold-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 77
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "unfold-prometheus"
+          },
+          "expr": "sum(rate(vm_new_timeseries_created_total{cluster=\"unfold\",job=\"vmsingle\"}[15m]))",
+          "legendFormat": "New metric series per second"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Sustained growth can indicate a high-cardinality label. A short increase can be normal during a rollout."
     }
   ]
 }

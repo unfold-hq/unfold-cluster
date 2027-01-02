@@ -59,7 +59,7 @@ readonly alertmanager_version="v0.34.1"
 readonly alertmanager_sha256_linux_amd64="265b9d1e55ef0d5306a436018af6d2b686c2ce051f03d968f7464ecb1372a7e8"
 
 # renovate: datasource=github-releases depName=grafana/alloy
-readonly alloy_version="v1.21.2"
+readonly alloy_version="v1.23.0"
 readonly alloy_sha256_linux_amd64_zip="1eadb46a0640127184250173acd9b4145e4d590680db37ffe66fa8afd07f04cf"
 
 # renovate: datasource=github-releases depName=mikefarah/yq

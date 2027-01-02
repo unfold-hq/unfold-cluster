@@ -40,7 +40,7 @@ readonly test_dir="${repo_root}/tests/observability"
 readonly expectations="${test_dir}/expectations.json"
 
 # renovate: datasource=github-releases depName=grafana/alloy
-readonly alloy_version="v1.21.2"
+readonly alloy_version="v1.23.0"
 readonly alloy_sha256_linux_amd64_zip="1eadb46a0640127184250173acd9b4145e4d590680db37ffe66fa8afd07f04cf"
 
 # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaLogs

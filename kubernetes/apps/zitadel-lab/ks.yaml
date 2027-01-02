@@ -22,7 +22,7 @@ metadata:
   name: zitadel-lab-store
   namespace: flux-system
 spec:
-  suspend: true
+  suspend: false
   interval: 1h
   retryInterval: 2m
   timeout: 10m

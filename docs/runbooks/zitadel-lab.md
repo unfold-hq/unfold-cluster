@@ -1,7 +1,7 @@
 # Try ZITADEL on the Unfold cluster
 
 Use signed, reviewed [GitHub changes](https://github.com/unfold-hq/unfold-cluster/pulls) for each phase.
-Keep staging on Authentik. Only the namespace is enabled. The store, storage, database, secrets
+Keep staging on Authentik. The namespace and store are enabled. Storage, database, secrets
 and application are separate suspended Flux units.
 No public DNS, tunnel, Unfold client or customer access is created.
 

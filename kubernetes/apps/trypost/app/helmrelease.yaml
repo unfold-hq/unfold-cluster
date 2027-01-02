@@ -47,7 +47,7 @@ spec:
         defaultContainerOptions:
           image:
             repository: ghcr.io/trypostit/trypost
-            tag: v2.1.1@sha256:415018708c7e38af69f0db420e7da88853b2eaf2af1b8db59f7a3a3a30497cce
+            tag: 2.1.1@sha256:415018708c7e38af69f0db420e7da88853b2eaf2af1b8db59f7a3a3a30497cce
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

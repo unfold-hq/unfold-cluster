@@ -1,30 +1,41 @@
 ---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: volume-key
+  namespace: zitadel-lab-storage
+spec:
+  length: 64
+  digits: 16
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: volume-key
   namespace: zitadel-lab-storage
   annotations:
-    wellhead.dev/origin: preserve
-    wellhead.dev/how: The owner escrows the original lab volume passphrase outside the cluster before the first mount. Restore that exact value if lost.
+    wellhead.dev/origin: minted
+    wellhead.dev/how: Generated once for the disposable lab volumes. Without it those volumes are unreadable and the lab starts again empty.
     wellhead.dev/docs: https://github.com/unfold-hq/unfold-cluster/blob/main/docs/runbooks/zitadel-lab-storage.md
     wellhead.dev/rotate-on-compromise: "false"
-    wellhead.dev/verify: format
-    wellhead.dev/verify.format.encryption-passphrase: '\S{32,}'
 spec:
   refreshPolicy: CreatedOnce
   refreshInterval: "0"
-  secretStoreRef:
-    name: zitadel-lab-storage
-    kind: SecretStore
   target:
     name: volume-key
     creationPolicy: Orphan
     deletionPolicy: Retain
     immutable: true
-  data:
-    - secretKey: encryption-passphrase
-      remoteRef:
-        key: storage/lab/zitadel
-        property: encryption-passphrase
-        version: "1"
+    template:
+      engineVersion: v2
+      data:
+        encryption-passphrase: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: volume-key

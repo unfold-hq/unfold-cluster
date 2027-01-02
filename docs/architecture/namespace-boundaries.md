@@ -1,7 +1,8 @@
 # Unfold namespace boundaries and independence
 
 Proposed, 2026-12-31. Baseline b0a9066, before the lab bootstrap. This is a migration plan.
-Keep the lab database, application and secret units suspended until the lab store is independent.
+The lab generates its own disposable secrets and has no backup.
+A stable issuer needs escrowed keys and a tested restore.
 Do not merge the pending two-line bootstrap change as it stands.
 
 ## Where a workload belongs

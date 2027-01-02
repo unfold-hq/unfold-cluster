@@ -49,7 +49,7 @@ metadata:
   name: zitadel-lab-storage
   namespace: flux-system
 spec:
-  suspend: true
+  suspend: false
   interval: 1h
   retryInterval: 2m
   timeout: 10m
@@ -57,11 +57,6 @@ spec:
   prune: false
   wait: true
   healthCheckExprs:
-    - apiVersion: external-secrets.io/v1
-      kind: SecretStore
-      current: >-
-        has(status.conditions) &&
-        status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
       current: >-
@@ -71,7 +66,7 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-  - name: zitadel-lab-store
+  - name: external-secrets
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -79,7 +74,7 @@ metadata:
   name: zitadel-lab-db
   namespace: flux-system
 spec:
-  suspend: true
+  suspend: false
   interval: 1h
   retryInterval: 2m
   timeout: 15m
@@ -95,16 +90,13 @@ spec:
       CNPG_NAMESPACE: zitadel-lab
       CNPG_DATABASE: zitadel
       CNPG_OWNER: zitadel
-      CNPG_BACKUP_WRITER_CREDENTIALS_KEY: identity/lab/zitadel/backup-writer
-      CNPG_BACKUP_READER_CREDENTIALS_KEY: identity/lab/zitadel/backup-reader
       CNPG_STORAGE_CLASS: zitadel-lab-luks
-      CNPG_DRILL_STORAGE_CLASS: zitadel-lab-luks-drill
       CNPG_INSTANCES: '2'
       CNPG_ENABLE_PDB: 'true'
   dependsOn:
-  - name: zitadel-lab-store
+  - name: zitadel-lab-namespace
   - name: zitadel-lab-storage
-  - name: plugin-barman-cloud
+  - name: cloudnative-pg
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -112,18 +104,25 @@ metadata:
   name: zitadel-lab-secrets
   namespace: flux-system
 spec:
-  suspend: true
+  suspend: false
   interval: 1h
   retryInterval: 2m
   timeout: 15m
   path: ./kubernetes/apps/zitadel-lab/secrets
   prune: true
   wait: true
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: >-
+        has(status.conditions) &&
+        status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
   sourceRef:
     kind: GitRepository
     name: flux-system
   dependsOn:
-  - name: zitadel-lab-store
+  - name: zitadel-lab-namespace
+  - name: external-secrets
   - name: cert-manager
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -132,7 +131,7 @@ metadata:
   name: zitadel-lab
   namespace: flux-system
 spec:
-  suspend: true
+  suspend: false
   interval: 1h
   retryInterval: 2m
   timeout: 15m

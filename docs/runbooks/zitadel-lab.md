@@ -1,43 +1,43 @@
 # Try ZITADEL on the Unfold cluster
 
 Use signed, reviewed [GitHub changes](https://github.com/unfold-hq/unfold-cluster/pulls) for each phase.
-Keep staging on Authentik. The namespace and store are enabled. Storage, database, secrets
-and application are separate suspended Flux units.
+Keep staging on Authentik. Every Flux unit of the lab is enabled.
 No public DNS, tunnel, Unfold client or customer access is created.
+
+The lab is disposable. Its passwords and keys are generated once inside the cluster
+by External Secrets, no copy exists elsewhere, and its database has no backup. Losing
+the database volumes or a key means starting again with an empty lab. Put nothing in
+it that must survive. A stable issuer needs escrowed keys, a backup and a tested
+restore before its first user, and shares no key, volume or database with the lab.
 
 ## Preflight
 
 Run `mise exec -- uv run --with pyyaml python scripts/check_zitadel_lab.py`.
 Use the cluster context unfold-oidc. Check the Flux source revision, cert-manager,
-external-secrets, openbao and plugin-barman-cloud readiness. Confirm capacity for two
-database instances, the existing backup template and two replicas of each service.
+external-secrets and cloudnative-pg readiness. Confirm capacity for two database
+instances and two replicas of each service.
 The two database pods require separate schedulable hosts labelled
-`node.webgrip.io/pool=unfold`. Verify two such hosts are Ready before enabling
-the database. Keep required pod anti-affinity in place.
+`node.webgrip.io/pool=unfold`. With fewer Ready hosts the second instance stays
+Pending and the units behind it wait. Keep required pod anti-affinity in place.
 Review the chart's init and setup hooks and confirm there is no machine owner, generated
 admin token or permission to write bootstrap credentials. Keep rendered files private.
 
 ## Bring up one layer at a time
 
-1. Follow [the isolated store procedure](zitadel-lab-store.md) first. Leave the other
-   four units suspended. Verify the store, its CA and denied stable access. Use dedicated backup reader and writer credentials
-   scoped to the lab backup prefix, stored at `identity/lab/zitadel/backup-reader` and
-   `identity/lab/zitadel/backup-writer`. Confirm the substitution values in ks.yaml.
-   Verify the namespace has lost the old store label after Flux reconciliation.
-2. Seed `identity/lab/zitadel/bootstrap` in the independent store using hidden input.
-   Set masterkey to exactly 32 random ASCII bytes, login-cookie to an independent
-   random value of at least 32 characters without commas, and first-owner-config to
-   the YAML configuration of FirstInstance.Org.Human. Include UserName, FirstName,
-   LastName, Email.Address, a strong unique Password and PasswordChangeRequired set to true.
-   Use an independent recovery identity. Back up the master key separately.
-3. Stop while the database or its restore drill uses a homelab-backed volume key.
-   Complete [independent encrypted storage](zitadel-lab-storage.md) first. Then set suspend to false
-   for zitadel-lab-secrets and zitadel-lab-db in the lab ks.yaml.
-   Review and merge. Verify all ExternalSecrets, the login signing certificate, both
-   database instances, a backup and an isolated restore before continuing.
-4. Enable zitadel-lab in ks.yaml by the same route. Verify Flux revision, image
-   digests, init, setup, both Deployments and service names against the render.
-   Stop on a mismatch. Keep the existing identity provider available.
+Flux orders the units through `dependsOn` in [ks.yaml](../../kubernetes/apps/zitadel-lab/ks.yaml).
+Check them in the same order and stop at the first one that is not Ready.
+
+1. `zitadel-lab-storage` generates the [volume passphrase](zitadel-lab-storage.md) and
+   creates the two storage classes.
+2. `zitadel-lab-secrets` generates the [master key, the session cookie secret and the
+   first owner](../../kubernetes/apps/zitadel-lab/secrets/external.yaml), and issues the
+   login signing certificate. The master key is immutable and stays when its
+   ExternalSecret goes away.
+3. `zitadel-lab-db` starts two database instances on separate hosts. Verify both are
+   Ready and that their data and WAL volumes use `zitadel-lab-luks`.
+4. `zitadel-lab` runs init and setup and starts two replicas of the API and the login.
+   Verify the Flux revision, image digests, both Deployments and the service names
+   against the render. Keep the existing identity provider available.
 
 ## Connect from a single workstation
 
@@ -54,10 +54,13 @@ mise exec -- caddy run --config docs/runbooks/zitadel-lab.Caddyfile --adapter ca
 Caddy does not install its local CA. Trust the verified local Caddy root only in the
 test profile. Do not bypass certificate warnings. Check the discovery document at
 `https://auth-lab.unfoldhq.dev:8443/.well-known/openid-configuration` for exactly
-`https://auth-lab.unfoldhq.dev:8443` as issuer. Open /ui/console, change the bootstrap
-password, register a passkey, test a second recovery identity, then remove the
-first-owner-config reference and bootstrap ExternalSecret through review and retire
-the stored bootstrap material. Keep the master key.
+`https://auth-lab.unfoldhq.dev:8443` as issuer. Open /ui/console and sign in as the
+first owner, `lab-owner@unfold-lab.auth-lab.unfoldhq.dev`. The generated password is in
+the Secret `zitadel-first-owner`, which the operator role cannot read; the approved
+access for this section includes reading that one Secret. Change the password when
+asked, register a passkey and test a second recovery identity. Then remove the
+`zitadel-first-owner` ExternalSecret, its generator, its Secret and `configSecretName`
+through review. Keep the master key.
 
 ## Google pilot
 
@@ -80,5 +83,5 @@ two test organisations before onboarding real users.
 
 Stop the forwards and Caddy, remove the local host mapping and discard the test
 profile. Revoke the Google test client if retiring the lab. Suspending reconciliation
-does not stop running workloads. Preserve the namespace, database, backups and keys
-until an explicit teardown review.
+does not stop running workloads. Keep the namespace, database and keys until an
+explicit teardown review. The retained volumes have to be deleted separately.

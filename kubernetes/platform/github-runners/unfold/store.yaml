@@ -1,0 +1,26 @@
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: unfold-hq-runners
+  namespace: github-runners
+spec:
+  provider:
+    vault:
+      server: https://openbao.openbao.svc.cluster.local:8200
+      path: secret
+      version: v2
+      caProvider:
+        type: ConfigMap
+        name: openbao-ca
+        key: ca.crt
+      auth:
+        jwt:
+          path: jwt-unfold-hq-runners
+          role: unfold-hq-runners
+          kubernetesServiceAccountToken:
+            serviceAccountRef:
+              name: unfold-hq-runners-reader
+              audiences: [openbao-unfold-hq-runners]
+            audiences: []
+            expirationSeconds: 600

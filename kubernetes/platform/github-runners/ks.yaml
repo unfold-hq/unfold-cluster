@@ -33,3 +33,23 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: unfold-hq-runners
+  namespace: flux-system
+spec:
+  suspend: true
+  dependsOn:
+    - name: github-runners
+    - name: openbao
+  interval: 1h
+  retryInterval: 2m
+  timeout: 15m
+  path: ./kubernetes/platform/github-runners/unfold
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

@@ -11,6 +11,48 @@ A job with `runs-on: unfold-github` in a private repository of the `webgrip` org
 | Scale set `unfold-github` | namespace `github-runners`, Flux Kustomization `github-runners` | At most four job pods. Each registers itself with a one-time configuration, runs one job and is gone. |
 | GitHub App `webgrip-runners` | OpenBao `secret/unfold-main/ci/github-runners`: `app_id`, `installation_id`, `private_key` | Copied to the Secret `github-app` in `github-runners`, which no runner pod mounts. |
 
+## Proposed second registration for Unfold Desktop
+
+The [Unfold registration](../../kubernetes/platform/github-runners/unfold/kustomization.yaml) starts
+[suspended](../../kubernetes/platform/github-runners/ks.yaml). Merging this configuration does not
+register a runner, start a release or move a job from the existing organisation. Both registrations
+share the controller, namespace, [pod template](../../kubernetes/platform/github-runners/scale-set/helmrelease.yaml)
+and CI nodes. They have separate GitHub Apps, queues and Secret names. The controller is trusted by both.
+The existing set still allows four concurrent jobs. The new one allows two more, which can start the
+[overflow node](ci-autoscaler.md). Its unique scale set name prevents Kubernetes resource collisions.
+The extra label `unfold-github` matches the [desktop workflow](https://github.com/unfold-hq/unfold-desktop/blob/main/.github/workflows/release.yml).
+
+Before enabling the new registration, check each prerequisite.
+
+1. In [Unfold's developer settings](https://github.com/organizations/unfold-hq/settings/apps/new)
+   register a private GitHub App with only the organisation permission **Self-hosted runners** set
+   to **Read and write**. Disable webhooks and install it on Unfold. In
+   [runner groups](https://github.com/organizations/unfold-hq/settings/actions/runner-groups)
+   verify that only trusted private repositories including Unfold Desktop can use the default group.
+   Keep the registration suspended if the group permits untrusted jobs.
+2. Complete [independent OpenBao bootstrap and recovery](openbao-bootstrap.md) first. Install the
+   [policy](../../kubernetes/platform/github-runners/unfold/openbao/policy.hcl) as `unfold-hq-runners`.
+   Configure the `jwt-unfold-hq-runners` JWT mount to verify the cluster issuer and its signing keys.
+   Install the [role](../../kubernetes/platform/github-runners/unfold/openbao/role.json) as
+   `unfold-hq-runners`. Supply the verified public CA certificate as `ca.crt` in the
+   `openbao-ca` ConfigMap in `github-runners`. Keep private keys out of the ConfigMap.
+3. The owner seeds `secret/ci/unfold-hq/runners` in Unfold's vault with `app_id`,
+   `installation_id` and `private_key` for the new App. Keep the existing registration untouched.
+   Verify that the reader cannot read any neighbouring vault path.
+4. Confirm the runner policy allows the React Native download. In a separate reviewed change
+   resume only the new Flux unit. Verify the store and ExternalSecret report Ready, the two
+   listeners have distinct names and the [Unfold runner page](https://github.com/organizations/unfold-hq/settings/actions/runners)
+   lists the new set. Check the original listener still accepts its own jobs.
+5. After release approval, enable [Release](https://github.com/unfold-hq/unfold-desktop/actions/workflows/release.yml).
+   First exercise its pull request path with a change matching the workflow filters. It must build
+   the ARM64 APK without publishing. On the next approved version verify the APK against SHA256SUMS.
+   A build signed with Expo's public test key is only for testing. Follow
+   [release signing](https://github.com/unfold-hq/unfold-desktop/blob/main/mobile/README.md#android-release-signing)
+   before distributing it to users.
+
+To stop new jobs, disable the desktop workflow and restrict the new runner group. Drain running jobs
+before removing the new set. Suspending Flux alone leaves existing listeners running.
+
 ## Storing or rotating the App key
 
 Generate a key on the App's page, store it from a homelab-cluster checkout, and delete the old key on GitHub once a job has run:

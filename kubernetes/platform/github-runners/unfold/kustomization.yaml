@@ -1,0 +1,35 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../scale-set
+  - identity.yaml
+  - store.yaml
+  - egress.yaml
+  - github-app.externalsecret.yaml
+patches:
+  - target:
+      kind: HelmRelease
+      name: unfold-github
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: unfold-hq-runners
+      - op: replace
+        path: /spec/releaseName
+        value: unfold-hq-runners
+      - op: replace
+        path: /spec/values/githubConfigUrl
+        value: https://github.com/unfold-hq
+      - op: replace
+        path: /spec/values/githubConfigSecret
+        value: unfold-hq-app
+      - op: replace
+        path: /spec/values/runnerScaleSetName
+        value: unfold-hq-runners
+      - op: add
+        path: /spec/values/scaleSetLabels
+        value: [unfold-github]
+      - op: replace
+        path: /spec/values/maxRunners
+        value: 2

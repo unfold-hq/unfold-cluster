@@ -175,6 +175,7 @@ at its row.
 | `app.unfoldhq.dev` | E27: Unfold production's public name, not served yet ([unfold-production](../runbooks/unfold-production.md)) |
 | `region1.v2.argotunnel.com`, `region2.v2.argotunnel.com`, `*.v2.argotunnel.com` | E27: the tunnel edge staging's `cloudflared` dials out to |
 | `api.clickup.com` | E48: staging's ploegd and Unfold read and write the *Staging fixture* List |
+| `app.fireworks.ai` | E44: operator browser link from Variable costs to the provider usage report |
 | `api.fireworks.ai`, `inference.hetzner.com` | E44: staging's LiteLLM |
 | `charts.zitadel.com` | E37. Lab chart downloads stop if the index is unavailable. |
 | `accounts.google.com`, `openidconnect.googleapis.com` | E43. Lab federation requires provider discovery and user info. |

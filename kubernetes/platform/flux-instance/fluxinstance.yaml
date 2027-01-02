@@ -8,9 +8,9 @@ metadata:
 spec:
   distribution:
     # renovate: datasource=github-releases depName=fluxcd/flux2 extractVersion=^v(?<version>.+)$
-    version: 2.9.6
+    version: 2.10.2
     registry: ghcr.io/fluxcd
-    artifact: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.61.0@sha256:a94070768dc353efb3aaf7a28ae2d57566e8d20d8dc5287aacb6c10e169b7137
+    artifact: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.66.0@sha256:62b8611706bc896394e1651792933e91274f0dbdf9af31c57f0726586e101924
   components:
     - source-controller
     - kustomize-controller

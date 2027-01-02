@@ -51,8 +51,8 @@ readonly metrics_config="${obs_dir}/alloy/metrics/metrics.alloy"
 readonly pod_targets="${repo_root}/tests/observability/pod-targets.json"
 
 # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaMetrics
-readonly vmutils_version="v1.148.0"
-readonly vmutils_sha256_linux_amd64="54c72a7f335d76a8229032ed3aec5f4934ccd547186750065ea11408458ea7b2"
+readonly vmutils_version="v1.159.0"
+readonly vmutils_sha256_linux_amd64="e1a46285b8336b9f626a4e4291c8dc51d690f69e2dc7405bc6c14ec052c8715b"
 
 # renovate: datasource=github-releases depName=prometheus/alertmanager
 readonly alertmanager_version="v0.35.1"

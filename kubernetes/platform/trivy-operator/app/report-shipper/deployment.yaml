@@ -56,7 +56,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: vector
-          image: docker.io/timberio/vector:0.60.0-distroless-libc@sha256:a9ed9a4710bdc2efa66e94c1e8edc7b439709e6e50079f1e1b2b1bf479d387da
+          image: docker.io/timberio/vector:0.64.0-distroless-libc@sha256:f75f686abdee401e65ea3c09f8d7cb404ee26b06716ff205b83c2835ceba1ad3
           args:
             - --config-dir
             - /etc/vector/

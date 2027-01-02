@@ -15,8 +15,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly repo_root
 
 # renovate: datasource=github-releases depName=vectordotdev/vector extractVersion=^v(?<version>.+)$
-readonly vector_version="0.60.0"
-readonly vector_sha256_linux_amd64_musl="9584f402e67fea7ff2dd846f0a8bbb56fa32951bded11749093ff3780e1513cf"
+readonly vector_version="0.64.0"
+readonly vector_sha256_linux_amd64_musl="1f686cb0a3765cf1603e6520805b8101760307a21d0fe5acc503777e8fda57a3"
 
 case "${1:-}" in
   "") ;;

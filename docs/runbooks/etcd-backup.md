@@ -81,4 +81,6 @@ RFC 0001 moves the snapshots to [Hetzner Object Storage](../rfc/0001-security-ar
 AGE_IDENTITY_FILE=<file with the age private key> ./scripts/open-etcd-snapshot.sh <downloaded snapshot> etcd.db
 ```
 
+Run it on Linux: the script needs GNU `head` and `sha256sum`, and stops on macOS. To put a snapshot back on the cluster, follow [Restore etcd](etcd-restore.md).
+
 This works for `.snap.age` files, which are not compressed, and for `.snap.zst.age` files. It needs `age` and Node.js 22.15 or newer. It refuses a snapshot that does not match the checksum etcd wrote at its end.

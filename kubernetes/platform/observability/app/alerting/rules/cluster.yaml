@@ -81,6 +81,16 @@ groups:
         annotations:
           summary: "Observability volume {{ $labels.persistentvolumeclaim }} on Unfold is {{ $value | humanizePercentage }} full"
           description: "VictoriaMetrics and VictoriaLogs delete the oldest data at their disk limit, so a full volume shortens history before it breaks anything. Grow the claim (hcloud-luks expands online) or lower the retention. Runbook: docs/runbooks/observability.md#volumes."
+      - alert: UnfoldVolumeFilling
+        expr: max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster="unfold",namespace!="observability"} / kubelet_volume_stats_capacity_bytes{cluster="unfold",namespace!="observability"}) > 0.85
+        for: 30m
+        labels:
+          severity: warning
+          cluster: unfold
+          team: platform
+        annotations:
+          summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} on Unfold is {{ $value | humanizePercentage }} full"
+          description: "A full volume stops writes: Zot refuses new images, a database stops. Grow the claim in Git; hcloud-volumes and hcloud-luks expand online and never shrink. Runbook: docs/runbooks/observability.md#volumes."
       - alert: UnfoldAlertNotificationsFailing
         expr: sum by (integration, receiver) (increase(alertmanager_notifications_failed_total{cluster="unfold"}[15m])) > 0
         for: 15m

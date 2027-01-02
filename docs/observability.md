@@ -51,7 +51,8 @@ status writes are dropped on the node.
 
 50 GB at €0.044 per GB: **€2.20 a month** (€2.66 with VAT). The `system` node, when the owner
 raises its count, is a CPX32 at €35.99 a month ([ADR 0013](adr/0013-control-planes-stay-small-and-a-system-pool-carries-the-platform.md)).
-`UnfoldObservabilityVolumeFilling` fires at 85%; `hcloud-luks` grows online.
+`UnfoldObservabilityVolumeFilling` fires at 85%; `hcloud-luks` grows online. `UnfoldVolumeFilling` does
+the same for every volume outside the `observability` namespace.
 
 ## Alerts
 

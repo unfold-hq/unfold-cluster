@@ -4,7 +4,7 @@ set -euo pipefail
 
 readonly usage="usage: test-openbao-kv.sh
 
-Runs scripts/openbao-kv.sh against a stubbed curl that plays Forgejo's OIDC
+Runs scripts/openbao-kv.sh against a stubbed curl that plays GitHub's OIDC
 endpoint and OpenBao's KV engine, and checks what it writes, what it keeps,
 what it refuses and that it never prints a value. The Talos secrets bundle it
 escrows is rendered by infra/modules/talos-secrets-bundle and piped from
@@ -38,8 +38,8 @@ done
 echo "$url" >>"${STUB_DIR}/calls"
 reply() { printf '%s' "$2" >"${out:-/dev/null}"; [ -z "$write_out" ] || printf '%s' "$1"; }
 case "$url" in
-  *audience=openbao-ci) reply 200 '{"value":"oidc-jwt"}' ;;
-  */v1/auth/forgejo/login) reply 200 '{"auth":{"client_token":"bao-token"}}' ;;
+  *audience=unfold-infra) reply 200 '{"value":"oidc-jwt"}' ;;
+  */v1/auth/unfold-operations/login) reply 200 '{"auth":{"client_token":"bao-token"}}' ;;
   */v1/auth/token/revoke-self) reply 204 '' ;;
   */v1/secret/data/*)
     file="${STUB_DIR}/kv/$(printf '%s' "${url##*/v1/secret/data/}" | tr '/' '_')"

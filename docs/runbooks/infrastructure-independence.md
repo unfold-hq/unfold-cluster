@@ -59,9 +59,9 @@ The [target ruleset](../../github/main-ruleset.json) keeps the 16 existing check
 the governance test and requires resolved review threads. Each check must run for both
 pull requests and merge groups. Review the rollout before switching ownership.
 
-These are verification workflows. The credentialed infra, rebuild and etcd restore workflows,
-agent-instruction package source and Renovate identity are not migrated by this patch. Keep their
-current paths until reviewed replacements exist. PR verification never receives deployment secrets.
+PR verification never receives deployment secrets. The agent packages now resolve
+from GitHub at the same commit. Follow the [operations handover](#proposed-github-operations-handover)
+for the remaining jobs. Verify the Renovate identity separately.
 
 For deployment, establish a protected GitHub environment and a GitHub OIDC role bound to the exact
 repository, protected ref, environment and workflow. An apply must still require the reviewed plan
@@ -132,3 +132,37 @@ the duplicate streams in a separate review after checking local metrics, applica
 audit log ingestion, independent paging, the external watchdog and the ACL-only plan.
 OpenBao remains suspended and outside the cluster root. No vault, stable identity or new
 notification receiver is activated by the signing recovery.
+
+## Proposed GitHub operations handover
+
+Keep the existing schedules until a matching manual GitHub run succeeds. The new
+jobs skip until the corresponding repository variable equals `true`. A skipped
+job proves nothing. Restrict each environment to protected main and the runner
+group to its exact workflow on main. Use disposable isolated runners. Never
+register an existing Forgejo runner with GitHub.
+
+| Workflow | Switch | Environment | Runner group |
+| --- | --- | --- | --- |
+| [Restore](../../.github/workflows/etcd-backup-check.yml) | ENABLE_RESTORE | ops-restore | unfold-restore |
+| [Infrastructure](../../.github/workflows/infra.yml) | ENABLE_INFRA | ops-infra | unfold-infra |
+| [Rebuild](../../.github/workflows/rebuild-drill.yml) | ENABLE_DRILL and REBUILD_DRILL=enabled | ops-drill | unfold-drill |
+| [Runner smoke test](../../.github/workflows/ci-smoke.yml) | ENABLE_SMOKE | ops-smoke | unfold-smoke |
+| [Agent instructions](../../.github/workflows/agents-check.yml) | ENABLE_AGENTS | ops-agents | GitHub hosted |
+
+For the first three configure the trusted HTTPS OPENBAO_ADDR in the repository,
+validate the existing workflow variables and provision GitHub JWT auth at
+`unfold-operations`. The role and audience equal the runner group. Bind each to
+repository ID 1424322320, its exact workflow ref on main and its environment.
+Require the owner for manual runs. Permit scheduled runs only for restore.
+Restrict reads to each workflow’s listed paths. Keep drill credentials confined
+to the disposable project. Review every infrastructure write separately before
+granting it. Use the existing toolchain with Node 24 action support. Give
+ops-agents only read access to the private instruction package through
+AGENT_INSTRUCTIONS_TOKEN.
+
+Prove the restore first with a fresh snapshot and a deliberately corrupted
+download. Check the manual plan against state without applying it. Verify the
+sandbox smoke test and agent checks. Run the destructive drill only in an
+approved window. Disable each old trigger and revoke its old role only after
+the corresponding check succeeds. Keep the two infrastructure writers mutually
+exclusive across providers. On failure disable the new switch before rollback.

@@ -9,7 +9,7 @@ docs/architecture/external-dependencies.md does not list in its
 without a row that says what breaks when it is down.
 
 A host counts when it appears in infra/, kubernetes/, talos/, scripts/
-(test scripts excluded) or .forgejo/workflows/ as:
+(test scripts excluded) or .github/workflows/ as:
 
   - the host of an http://, https:// or oci:// URL;
   - a Cilium toFQDNs matchName or matchPattern;
@@ -33,7 +33,7 @@ inventory="${root}/docs/architecture/external-dependencies.md"
 
 source_files() {
   local dir
-  for dir in infra kubernetes talos scripts .forgejo/workflows; do
+  for dir in infra kubernetes talos scripts .github/workflows; do
     [ -d "${root}/${dir}" ] || continue
     find "${root}/${dir}" -type f \( -name '*.tf' -o -name '*.tftpl' -o -name '*.yaml' -o -name '*.yml' -o -name '*.sh' -o -name '*.hujson' -o -name '*.json' \) \
       -not -path '*/infra/tests/*' -not -path '*/.terraform/*' -not -name 'test-*.sh'

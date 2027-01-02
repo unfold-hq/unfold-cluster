@@ -28,9 +28,9 @@ def render(path):
 units = {item["metadata"]["name"]: item["spec"] for item in render(app.parent)}
 window = "openbao-owner-window"
 assert {name: spec["suspend"] for name, spec in units.items()} == {
-    "openbao-bootstrap": False, "openbao": False,
+    "openbao-bootstrap": False, "openbao": False, window: False,
 }
-access = yaml.safe_load((app.parent / "owner-window-ks.yaml").read_text())["spec"]
+access = units[window]
 assert access["path"] == "./kubernetes/platform/openbao/owner-window"
 assert access["prune"] and access["deletionPolicy"] == "Delete"
 assert access["dependsOn"] == [{"name": "openbao-bootstrap"}]
@@ -38,13 +38,11 @@ assert access["sourceRef"] == {"kind": "GitRepository", "name": "flux-system"}
 assert set(access) == {"suspend", "interval", "retryInterval", "timeout", "path", "prune",
                        "deletionPolicy", "sourceRef", "dependsOn", "wait"}
 grants = render(root / access["path"])
-assert sorted(item["kind"] for item in grants) == ["ClusterRole", "ClusterRoleBinding", "Role", "RoleBinding"]
+assert sorted(item["kind"] for item in grants) == ["Role", "RoleBinding"]
 group = "rbac.authorization.k8s.io"
 for grant in grants:
     kind = grant["kind"]
-    metadata = {"name": window}
-    if not kind.startswith("Cluster"):
-        metadata["namespace"] = "openbao"
+    metadata = {"name": window, "namespace": "openbao"}
     expected = {"apiVersion": group + "/v1", "metadata": metadata, "kind": kind}
     if kind.endswith("Binding"):
         expected["roleRef"] = {"apiGroup": group, "kind": kind.removesuffix("Binding"), "name": window}
@@ -52,9 +50,6 @@ for grant in grants:
     elif kind == "Role":
         expected["rules"] = [{"apiGroups": [""], "resources": ["pods/portforward"],
                               "resourceNames": ["openbao-0"], "verbs": ["get", "create"]}]
-    else:
-        expected["rules"] = [{"nonResourceURLs": ["/.well-known/openid-configuration", "/openid/v1/jwks"],
-                              "verbs": ["get"]}]
     assert grant == expected, kind
 bootstrap = units["openbao-bootstrap"]
 assert not bootstrap["prune"] and not bootstrap["wait"]
@@ -111,7 +106,7 @@ rendered = subprocess.check_output(["kubectl", "kustomize", str(cluster)], text=
 objects = [item for item in yaml.safe_load_all(rendered) if item]
 assert {item["metadata"]["name"]: item["spec"] for item in objects
         if item["kind"] == "Kustomization" and item["metadata"]["name"] in units} == units
-assert not any(item["metadata"].get("name") == window for item in objects)
+assert sum(item["metadata"].get("name") == window for item in objects) == 1
 assert not any(item["metadata"].get("namespace") == "openbao" for item in objects)
 assert not any(item["kind"] == "Kustomization" and item["metadata"]["name"] == "openbao-volume-key" for item in objects)
 assert sorted(item["kind"] for item in resources) == [

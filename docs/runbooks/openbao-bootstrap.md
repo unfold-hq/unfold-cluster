@@ -5,7 +5,7 @@ claim for the first time on the system worker. The [release](../../kubernetes/pl
 waits up to 50 minutes for the owner to initialise the vault. The initial install does
 not automatically uninstall or retry on timeout. Check the claim identity and the
 initialisation status before any retry. Preserve the disk and both original keys.
-The temporary owner window is disconnected. Keep public
+The temporary owner window is active for one private worker order only. Keep public
 ingress disabled. A running pod alone does not establish recovery or readiness.
 Keep identity consumers suspended until the restore, audit and policy checks pass.
 
@@ -69,6 +69,8 @@ This deliberately provides no API/JWKS, backup, public listener or unrestricted 
 Add each required flow with the auth/bootstrap/snapshot change that needs it. The [controller route](external-secrets.md#the-independent-vault) permits only the vault listener. A port-forward or read-only health probe is not a consumer sync test.
 
 ## Reopening temporary owner access
+
+This order permits only port forwarding. Both public discovery reads must remain denied throughout. The following full bootstrap procedure is for separate owner sessions.
 
 Obtain approval for each new session. Merge the [owner window](../../kubernetes/platform/openbao/owner-window/owner.yaml) only when
 the operator is ready with a verified PGP recipient and the baseline checks below return no.

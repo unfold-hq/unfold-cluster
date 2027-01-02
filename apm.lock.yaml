@@ -3,7 +3,7 @@ apm_version: 0.35.0
 dependencies:
 - repo_url: webgrip/agent-instructions
   name: webgrip-core
-  host: forgejo.webgrip.dev
+  host: github.com
   resolved_commit: 48caff29b949e529f56a9f3ddc0dd014a68f211e
   resolved_ref: v0.14.3
   version: 0.0.0
@@ -68,7 +68,7 @@ dependencies:
   declared_license: proprietary
 - repo_url: webgrip/agent-instructions
   name: webgrip-stack-platform
-  host: forgejo.webgrip.dev
+  host: github.com
   resolved_commit: 48caff29b949e529f56a9f3ddc0dd014a68f211e
   resolved_ref: v0.14.3
   version: 0.0.0
@@ -96,8 +96,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:7462ec984da191cf9696b6b8184335092703d8cf01db3391fad42f4eb7af8f6e
 - kind: project-relative
   target: claude
@@ -107,15 +107,15 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:36bde107f666d7691c6a678cad190f60cd041a36d3eb10c7d4404171e36176bb
+  content_hash: sha256:afc6e97896205534707514fdd8db93f4ae7115f306ae7c7663d178920e98123a
 - kind: project-relative
   target: claude
   value: .claude/rules/webgrip-agent-files.md
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:2b84de316fd2a0fdc85fa663a6a0fac7d1eaba728d96d137b5d3222e6724e5ab
 - kind: project-relative
   target: claude
@@ -123,8 +123,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:122aced7df23613c4e38db0f3615967bfa7458e18544d4ad82d8c96d76dabd01
 - kind: project-relative
   target: claude
@@ -132,8 +132,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
+  - webgrip/agent-instructions/collections/stack-platform
+  active_owner: webgrip/agent-instructions/collections/stack-platform
   content_hash: sha256:1b9096ea125b0491027820b1cb320daf2307325c2f69d4c12d81dd4c5647f206
 - kind: project-relative
   target: claude
@@ -141,8 +141,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:aada410d2fe8a7c8d38d216d4ee7869656b8bf6003b5bfd2ea418399d1169049
 - kind: project-relative
   target: claude
@@ -150,8 +150,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
+  - webgrip/agent-instructions/collections/stack-platform
+  active_owner: webgrip/agent-instructions/collections/stack-platform
   content_hash: sha256:aa1f9096cef22804a0b937ee06b321b3caeffa98cbcb9cb318de901d150e2405
 - kind: project-relative
   target: claude
@@ -159,8 +159,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
+  - webgrip/agent-instructions/collections/stack-platform
+  active_owner: webgrip/agent-instructions/collections/stack-platform
   content_hash: sha256:774199ea0319d2f63c017947616a15c173a851be78d5748d17f6d80151d89ecc
 - kind: project-relative
   target: claude
@@ -168,8 +168,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
+  - webgrip/agent-instructions/collections/stack-platform
+  active_owner: webgrip/agent-instructions/collections/stack-platform
   content_hash: sha256:302c82f493a4bfaab5b00cd6cc083d283bdc14d684137e7c456af5f2552d97e6
 - kind: project-relative
   target: claude
@@ -177,8 +177,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/stack-platform
+  - webgrip/agent-instructions/collections/stack-platform
+  active_owner: webgrip/agent-instructions/collections/stack-platform
   content_hash: sha256:378030078a69c61eccefabb215fd6fbc19cbc58c164730ef901816f54b1b8ec7
 - kind: project-relative
   target: claude
@@ -186,8 +186,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: null
 - kind: project-relative
   target: claude
@@ -195,8 +195,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:1d4873ace23c69dfc5c1c16e0b765b2ee701170374f835a0eefb1d018dbe9b85
 - kind: project-relative
   target: claude
@@ -204,8 +204,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:5805710e75e4815012872f8f8da991d810d362054d009fc325c0c2905f74c7dc
 - kind: project-relative
   target: claude
@@ -213,8 +213,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:0d49b4ecdfd8236defaea9c2f2090d1561612573bf2194d3608d8b409c5a90ce
 - kind: project-relative
   target: claude
@@ -222,8 +222,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:a290c4f1986cb3a8f9ad5f3ff13f877ff5b3b45e25800b91ed809c96c6c585a6
 - kind: project-relative
   target: claude
@@ -231,8 +231,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:65ab2ffe5fc4c28fe76efa8b4fcb54cbd78eee268b57d32184256d6f30739452
 - kind: project-relative
   target: claude
@@ -240,8 +240,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:18dc3f01e75bdb9148c4374149d8beb217248345f41d283140bd5517ff7ecc49
 - kind: project-relative
   target: claude
@@ -249,8 +249,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:15f7077db4d163ce328c849a8272a4e309c276253ecd4f603f7683c1ca45ed35
 - kind: project-relative
   target: claude
@@ -258,8 +258,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:7462ec984da191cf9696b6b8184335092703d8cf01db3391fad42f4eb7af8f6e
 - kind: project-relative
   target: claude
@@ -267,8 +267,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:aa5134a5198d47fb64bef730d299ffd2a2b5cb3a13cf45ec940cdd86db4dd024
 - kind: project-relative
   target: claude
@@ -276,8 +276,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:3a3ccc32ac1981ffc707d12a41c222da9d7216c4534919374b0f8c2b7f43fe4e
 - kind: project-relative
   target: codex
@@ -285,8 +285,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: null
 - kind: project-relative
   target: codex
@@ -294,8 +294,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:1d4873ace23c69dfc5c1c16e0b765b2ee701170374f835a0eefb1d018dbe9b85
 - kind: project-relative
   target: codex
@@ -303,8 +303,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:5805710e75e4815012872f8f8da991d810d362054d009fc325c0c2905f74c7dc
 - kind: project-relative
   target: codex
@@ -312,8 +312,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:0d49b4ecdfd8236defaea9c2f2090d1561612573bf2194d3608d8b409c5a90ce
 - kind: project-relative
   target: codex
@@ -321,8 +321,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:a290c4f1986cb3a8f9ad5f3ff13f877ff5b3b45e25800b91ed809c96c6c585a6
 - kind: project-relative
   target: codex
@@ -330,8 +330,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:65ab2ffe5fc4c28fe76efa8b4fcb54cbd78eee268b57d32184256d6f30739452
 - kind: project-relative
   target: codex
@@ -339,8 +339,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:18dc3f01e75bdb9148c4374149d8beb217248345f41d283140bd5517ff7ecc49
 - kind: project-relative
   target: codex
@@ -348,8 +348,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:15f7077db4d163ce328c849a8272a4e309c276253ecd4f603f7683c1ca45ed35
 - kind: project-relative
   target: codex
@@ -357,8 +357,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:7462ec984da191cf9696b6b8184335092703d8cf01db3391fad42f4eb7af8f6e
 - kind: project-relative
   target: codex
@@ -366,8 +366,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:aa5134a5198d47fb64bef730d299ffd2a2b5cb3a13cf45ec940cdd86db4dd024
 - kind: project-relative
   target: codex
@@ -375,8 +375,8 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:3a3ccc32ac1981ffc707d12a41c222da9d7216c4534919374b0f8c2b7f43fe4e
 - kind: project-relative
   target: codex
@@ -384,10 +384,10 @@ deployments:
   runtime: null
   scope: project
   owners:
-  - forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
-  active_owner: forgejo.webgrip.dev/webgrip/agent-instructions/collections/core
+  - webgrip/agent-instructions/collections/core
+  active_owner: webgrip/agent-instructions/collections/core
   content_hash: sha256:7462ec984da191cf9696b6b8184335092703d8cf01db3391fad42f4eb7af8f6e
 local_deployed_files:
 - .claude/rules/flux-admission-order.md
 local_deployed_file_hashes:
-  .claude/rules/flux-admission-order.md: sha256:36bde107f666d7691c6a678cad190f60cd041a36d3eb10c7d4404171e36176bb
+  .claude/rules/flux-admission-order.md: sha256:afc6e97896205534707514fdd8db93f4ae7115f306ae7c7663d178920e98123a

@@ -38,8 +38,9 @@ groups:
           description: "A backlog, not an incident: one alert for the whole cluster, so it never buries a real page. The per-workload list is the Unfold supply chain dashboard. Runbook: unfold-cluster docs/runbooks/vulnerability-scanning.md."
       - alert: UnfoldExposedSecretInImage
         expr: |
-          sum by (namespace, resource_kind, resource_name, image_repository) (
-            trivy_image_exposedsecrets{cluster="unfold", severity=~"Critical|High"}
+          count by (exported_namespace, resource_kind, resource_name, image_repository) (
+            trivy_exposedsecrets_info{cluster="unfold", severity=~"Critical|High"}
+            unless trivy_exposedsecrets_info{image_registry="ghcr.io", image_repository="cloudnative-pg/postgresql", secret_target="/etc/ssl/private/ssl-cert-snakeoil.key"}
           ) > 0
         for: 15m
         labels:
@@ -47,7 +48,7 @@ groups:
           cluster: unfold
           team: platform
         annotations:
-          summary: "Trivy found a secret baked into the image of {{ $labels.namespace }}/{{ $labels.resource_name }}"
+          summary: "Trivy found a secret baked into the image of {{ $labels.exported_namespace }}/{{ $labels.resource_name }}"
           description: "A credential in an image layer is published wherever the image is stored. Read the ExposedSecretReport (or VictoriaLogs: cluster:=unfold source:=trivy kind:=ExposedSecretReport), treat the credential as leaked, rotate it in OpenBao and rebuild without it. Runbook: unfold-cluster docs/runbooks/vulnerability-scanning.md."
       - alert: UnfoldVulnerabilityScannerAbsent
         expr: |

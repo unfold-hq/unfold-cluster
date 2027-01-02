@@ -42,16 +42,26 @@ tests:
 
   - interval: 5m
     input_series:
-      - series: 'trivy_image_exposedsecrets{cluster="unfold",namespace="ci",resource_kind="Job",resource_name="build",image_repository="webgrip/builder",severity="High"}'
+      - series: 'trivy_exposedsecrets_info{cluster="unfold",namespace="trivy-system",exported_namespace="ci",resource_kind="Job",resource_name="build",image_registry="ghcr.io",image_repository="webgrip/builder",secret_target="/app/.env",severity="High"}'
+        values: "1x20"
+      - series: 'trivy_exposedsecrets_info{cluster="unfold",namespace="trivy-system",exported_namespace="ci",resource_kind="Job",resource_name="copy",image_registry="ghcr.io",image_repository="webgrip/copy",secret_target="/etc/ssl/private/ssl-cert-snakeoil.key",severity="High"}'
+        values: "1x20"
+      - series: 'trivy_exposedsecrets_info{cluster="unfold",namespace="trivy-system",exported_namespace="trypost",resource_kind="Pod",resource_name="trypost-db-1",image_registry="ghcr.io",image_repository="cloudnative-pg/postgresql",secret_target="/etc/ssl/private/ssl-cert-snakeoil.key",severity="High"}'
+        values: "1x20"
+      - series: 'trivy_exposedsecrets_info{cluster="unfold",namespace="trivy-system",exported_namespace="trypost",resource_kind="Pod",resource_name="trypost-db-1",image_registry="ghcr.io",image_repository="cloudnative-pg/postgresql",secret_target="/root/.ssh/id_rsa",severity="High"}'
         values: "1x20"
     alert_rule_test:
       - eval_time: 30m
         alertname: UnfoldExposedSecretInImage
         exp_alerts:
-          - exp_labels: {severity: critical, cluster: unfold, team: platform, namespace: ci, resource_kind: Job, resource_name: build, image_repository: webgrip/builder}
+          - exp_labels: {severity: critical, cluster: unfold, team: platform, exported_namespace: ci, resource_kind: Job, resource_name: build, image_repository: webgrip/builder}
+          - exp_labels: {severity: critical, cluster: unfold, team: platform, exported_namespace: ci, resource_kind: Job, resource_name: copy, image_repository: webgrip/copy}
+          - exp_labels: {severity: critical, cluster: unfold, team: platform, exported_namespace: trypost, resource_kind: Pod, resource_name: trypost-db-1, image_repository: cloudnative-pg/postgresql}
   - interval: 5m
     input_series:
-      - series: 'trivy_image_exposedsecrets{cluster="unfold",namespace="ci",resource_kind="Job",resource_name="build",image_repository="webgrip/builder",severity="Low"}'
+      - series: 'trivy_exposedsecrets_info{cluster="unfold",namespace="trivy-system",exported_namespace="ci",resource_kind="Job",resource_name="build",image_registry="ghcr.io",image_repository="webgrip/builder",secret_target="/app/.env",severity="Low"}'
+        values: "1x20"
+      - series: 'trivy_exposedsecrets_info{cluster="unfold",namespace="trivy-system",exported_namespace="trypost",resource_kind="Pod",resource_name="trypost-db-1",image_registry="ghcr.io",image_repository="cloudnative-pg/postgresql",secret_target="/etc/ssl/private/ssl-cert-snakeoil.key",severity="High"}'
         values: "1x20"
     alert_rule_test:
       - eval_time: 30m

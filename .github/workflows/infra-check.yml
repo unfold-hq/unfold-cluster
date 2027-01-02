@@ -24,7 +24,7 @@ jobs:
         cache: false
     - name: Check resize and hub plan guards
       working-directory: scripts
-      run: python3 -m unittest test_resize test_hub_plan test_production_edge
+      run: python3 -m unittest test_resize test_hub_plan test_join_plan test_production_edge
     - name: Format
       run: tofu fmt -check -recursive
     - name: Test the independent production endpoint with mocked providers

@@ -10,9 +10,9 @@ before enabling anything. The owner approves each infrastructure change.
 1. Check that the signed GitHub revision has reconciled. The namespace must no longer
    carry the old vault approval label. Require a ready, unsealed, independently restored
    OpenBao, its audit sink and a working operator recovery path.
-2. Verify the public OpenBao CA fingerprint out of band. In a reviewed change add a
-   ConfigMap named `openbao-ca` with key `ca.crt` in the lab store directory and list
-   it in its kustomization. Use the public certificate only. Keep the CA signing Secret
+2. Check the [public CA](../../kubernetes/apps/zitadel-lab/trust/ca.crt) fingerprint against
+   both the CA CertificateRequest and the issuer chain of the vault server CertificateRequest.
+   Both suspended readers use this bundle. Verify the live TLS chain before activating either. Use the public certificate only. Keep the CA signing Secret
    and the server TLS Secret exclusively in the vault namespace. For rotation, admit
    both verified roots first, switch the server certificate, test a new login and then
    retire the old root.

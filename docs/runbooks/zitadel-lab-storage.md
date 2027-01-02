@@ -16,11 +16,9 @@ existing defaults.
    store is Ready. The storage reader uses the same verified JWT issuer with a
    separate role, audience, Kubernetes namespace and [read policy](../../kubernetes/apps/zitadel-lab/openbao/storage-policy.hcl).
    The application reader must never have access to the volume key.
-3. In a reviewed change add the same verified public CA bundle to the
-   [storage directory](../../kubernetes/apps/zitadel-lab/storage/kustomization.yaml)
-   as ConfigMap `openbao-ca` with key `ca.crt` in `zitadel-lab-storage`.
-   Keep the bundles in sync during CA rotation. The namespace must remain
-   dedicated to the key and its delivery, with no workload access.
+3. Verify both readers render the [same public CA](../../kubernetes/apps/zitadel-lab/trust/ca.crt)
+   into separate `openbao-ca` ConfigMaps. Neither namespace receives a TLS private key.
+   Keep the storage namespace dedicated to the key and its delivery, with no workload access.
 4. The owner provisions a new independently generated passphrase of at least
    32 random characters through the independent vault's secure input. Keep the
    original in an offline recovery store as well. In KV v2 mount `secret`, use

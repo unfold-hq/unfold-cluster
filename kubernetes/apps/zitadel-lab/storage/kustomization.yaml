@@ -7,3 +7,12 @@ resources:
   - store.yaml
   - volume-key.yaml
   - storageclasses.yaml
+  - ../trust
+patches:
+  - target:
+      kind: ConfigMap
+      name: openbao-ca
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: zitadel-lab-storage

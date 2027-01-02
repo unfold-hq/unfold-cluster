@@ -48,8 +48,8 @@ attachments, database health and recovery before any drain or removal.
 ## Second worker connection plan
 
 [The order](https://github.com/unfold-hq/unfold-cluster/actions/runs/53279157968) created
-unfold-app-2 in Falkenstein. The [workflow](../../.github/workflows/hub.yml) now only plans
-its connection. Dispatch on main in the isolated unfold-hub runner during a temporary
+unfold-app-2 in Falkenstein. The [workflow](../../.github/workflows/hub.yml) plans its
+connection, and connects it only when dispatched with the digest the owner approved. Dispatch on main in the isolated unfold-hub runner during a temporary
 [owner window](openbao-bootstrap.md#reopening-temporary-owner-access). Disable the workflow
 and close the tunnel and grants afterwards, including after a failure.
 
@@ -60,11 +60,14 @@ Ordering a server also attaches it to the nodes firewall, which the provider rep
 The check accepts that observation only when rules, name and labels are unchanged and every
 tracked node is still attached. It lists any other drift with its changed fields and stops.
 Only new disk setup, worker key and Talos configuration resources for this host are expected.
-The workflow reads existing tailnet keys without minting one. It cannot apply the plan.
-The digest belongs to this review alone.
+Without a digest the workflow reads existing tailnet keys without minting one and applies nothing.
+With a digest it plans again, stops on any other digest, mints the one worker key, applies the
+plan and waits until both volumes report encryption. It passes no Talos client configuration to
+the installation step, so that step stops on a machine that is no longer in maintenance and never
+wipes one. The digest belongs to this review alone.
 
-Before a separate approved deployment persist the encryption selection, confirm the new host
-is still in maintenance, verify KMS availability and review any deferred configuration.
+[The encryption selection](../../infra/variables.tf) lists the new host, so later plans keep it
+encrypted. Before the approved deployment confirm the new host is still in maintenance, verify KMS availability and review any deferred configuration.
 Never wipe a configured machine for this operation. Verify both encrypted volumes, pool
 membership and workload placement after joining. Never reuse the server order digest.
 

@@ -1,6 +1,11 @@
-name: Plan the second worker connection
+name: Connect the second worker
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: The approved plan digest. Empty only plans.
+        type: string
+        default: ""
 permissions:
   contents: read
   id-token: write
@@ -13,9 +18,11 @@ jobs:
     environment: infra-hub
     runs-on:
       group: unfold-hub
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           persist-credentials: false
       - run: python3 -B scripts/join_plan.py
+        env:
+          JOIN_DIGEST: ${{ inputs.digest }}

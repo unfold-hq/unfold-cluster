@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 
 from hub_plan import IP, NODE, SERVER
 from resize import admin_inputs, credentials, request, run, unknown, vip_observation
@@ -118,6 +119,44 @@ def verify_server(resources):
     return node["ipv4_address"]
 
 
+def approved(requested, digest):
+    if not requested:
+        return False
+    if requested != digest:
+        raise ValueError("Plan differs from the approved digest")
+    return True
+
+
+def planned(path, ip, tracked):
+    run("tofu", "plan", "-target=" + FIREWALL, "-target=" + MACHINE, "-out=" + path)
+    check(json.loads(run("tofu", "show", "-json", path)), ip, tracked)
+    return run("../scripts/plan-digest.sh", data=run("tofu", "show", "-no-color", path)).decode().strip()
+
+
+def encrypted(ip, attempts=60, pause=15):
+    for _ in range(attempts):
+        status = subprocess.run(["../scripts/encrypt-node.sh", "status", ip], capture_output=True)
+        if status.returncode == 0 and b"encrypted: STATE and EPHEMERAL are LUKS2" in status.stdout:
+            return True
+        time.sleep(pause)
+    return False
+
+
+def join(path, ip, tracked, digest):
+    os.environ["UNFOLD_TAILNET_MINT"] = "allowed"
+    if planned(path, ip, tracked) != digest:
+        raise ValueError("Plan changed after the worker key was made")
+    run("tofu", "apply", path)
+    print("Configuration sent to the new worker", flush=True)
+    config = Path(path).with_name("talosconfig")
+    config.touch(mode=0o600)
+    config.write_bytes(run("tofu", "output", "-raw", "talosconfig"))
+    os.environ["TALOSCONFIG"] = str(config)
+    if not encrypted(ip):
+        raise ValueError("Inspect the new worker, its volumes did not report encryption in time")
+    print("Both volumes of the new worker are encrypted", flush=True)
+
+
 def main():
     secrets = credentials("hub")
     endpoint = os.environ["STATE_ENDPOINT"]
@@ -135,11 +174,14 @@ def main():
         os.environ.update(admin_inputs(state))
         resources = {r["address"]: r["values"] for r in state["values"]["root_module"]["resources"]}
         ip = verify_server(resources)
-        os.environ["TF_VAR_disk_encryption_nodes"] = json.dumps(encrypted_nodes(resources))
-        run("tofu", "plan", "-target=" + FIREWALL, "-target=" + MACHINE, "-out=" + plan)
-        check(json.loads(run("tofu", "show", "-json", plan)), ip, node_servers(resources))
-        digest = run("../scripts/plan-digest.sh", data=run("tofu", "show", "-no-color", plan)).decode().strip()
-        print("Encrypted first installation requested. Read-only worker plan digest", digest)
+        selected = encrypted_nodes(resources)
+        os.environ["TF_VAR_disk_encryption_nodes"] = json.dumps(selected)
+        print("Encrypted nodes after this change", *selected, flush=True)
+        tracked = node_servers(resources)
+        digest = planned(plan, ip, tracked)
+        print("Encrypted first installation requested. Worker plan digest", digest, flush=True)
+        if approved(os.environ.get("JOIN_DIGEST", ""), digest):
+            join(plan, ip, tracked, digest)
 
 
 if __name__ == "__main__":

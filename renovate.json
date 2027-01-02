@@ -229,6 +229,22 @@
       ]
     },
     {
+      "description": "The Flux HelmRepository chart accepts a version in HelmRelease.spec.chart.spec.version. Keep updating that version without asking Renovate to write an OCI digest into it.",
+      "matchManagers": [
+        "flux"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchFileNames": [
+        "kubernetes/platform/flux-operator/helmrelease.yaml"
+      ],
+      "matchDepNames": [
+        "flux-operator"
+      ],
+      "pinDigests": false
+    },
+    {
       "description": "The cloud controller's image is pinned by digest beside its chart, so the two move in one PR.",
       "matchDepNames": [
         "hcloud-cloud-controller-manager",

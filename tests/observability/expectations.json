@@ -220,9 +220,13 @@
     "UnfoldPodExecOutsideInitTree": {
       "fires_at": "2026-10-25T21:02:00Z",
       "labels": {
-        "namespace": "zot",
-        "binary": "/bin/sh",
-        "parent_binary": "/usr/bin/runc"
+        "namespace": "trypost",
+        "binary": "/usr/bin/id",
+        "parent_binary": "/bin/sh"
+      },
+      "absent_labels": {
+        "namespace": "trypost",
+        "binary": "/usr/bin/find"
       },
       "mutation": "s/in_init_tree:=false/in_init_tree:=true/"
     },
@@ -256,6 +260,9 @@
         "namespace": "zot",
         "binary": "/usr/bin/sudo",
         "privileges_changed": "PRIVILEGES_RAISED_EXEC_FILE_SETUID"
+      },
+      "absent_labels": {
+        "binary": "/usr/bin/runc"
       },
       "mutation": "s/privileges_changed:\\*/privileges_changed:=\"\"/"
     },
@@ -295,6 +302,9 @@
         "binary": "/bin/sh",
         "parent_binary": "/sbin/init"
       },
+      "absent_labels": {
+        "parent_binary": "/usr/bin/containerd-shim-runc-v2"
+      },
       "mutation": "s/namespace:=\"\" binary/namespace:=\"zot\" binary/"
     },
     "UnfoldPodNamespaceEscapeCall": {
@@ -302,6 +312,9 @@
       "labels": {
         "binary": "/usr/bin/nsenter",
         "function": "__x64_sys_setns"
+      },
+      "absent_labels": {
+        "binary": "/usr/bin/runc"
       },
       "mutation": "s/policy:=\"runtime-namespace-escape\"/policy:=\"runtime-namespace-escapes\"/"
     },

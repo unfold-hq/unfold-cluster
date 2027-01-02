@@ -127,7 +127,9 @@ staging USD, separate from infrastructure and from provider invoices.
 The estimate uses the current inventory for a full UTC month, net of VAT. The seven-day comparison
 reprices the earlier inventory using the same rates. Fixed node names and CPU counts infer the type
 because the Kubernetes instance-type label can lag a resize. Confirm each resize against the provider,
-especially when different SKUs share a core count. The six required nodes, successful scrape and
+especially when different SKUs share a core count. The two four-core application hosts
+are priced individually. App 1 is a CX33 and the proposed app 2 is a CPX32. A third
+application host needs an explicit price before the total can be shown. The six required nodes, successful scrape and
 matching volume metrics gate the total. Inspect unpriced nodes, sample age and other nodes before use.
 
 Review [server prices](https://www.hetzner.com/cloud/regular-performance/),

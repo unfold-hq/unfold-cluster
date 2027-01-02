@@ -20,6 +20,6 @@ For rollback set each CronJob's spec.suspend to true through Git. Pausing Flux a
 
 ## Private dependency metadata
 
-Only the [cluster job](../../kubernetes/platform/renovate/stack/app/unfold-cluster/kustomization.yaml) mounts the [catalog](../../kubernetes/platform/renovate/stack/app/unfold-cluster/catalog.yaml) from OpenBao. The [runner](../../kubernetes/platform/renovate/stack/app/unfold-cluster/runner.cjs) serves version records to its own Renovate process on loopback. Registry credentials and repository contents stay on the publishing side. No network service is exposed.
+The [cluster scanner](../../kubernetes/platform/renovate/stack/app/unfold-cluster/kustomization.yaml) uses its repository-scoped GitHub token and [JSON runner config](../../kubernetes/platform/renovate/stack/app/unfold-cluster/runner.json). It skips private lookups for the agent instructions, release toolchain image and both metal images. Review those pins manually and update image tags with their digests from their source releases.
 
-Check the ExternalSecret with `kubectl -n renovate get externalsecret unfold-cluster-catalog`. A missing catalog prevents the pod from starting. A missing source returns 404 and must be investigated in the publisher logs. Verify all four sources before retiring the previous scanners. This feed covers agent-instructions tags, the release toolchain image and the two metal images. It does not apply updates or change nodes.
+When retiring the old catalog, check that Flux has pruned its ExternalSecret and that the cluster scanner completes a read-only job without the catalog mount.

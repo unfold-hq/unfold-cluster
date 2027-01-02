@@ -15,5 +15,17 @@
       "concurrentRequestLimit": 2,
       "maxRequestsPerSecond": 1
     }
+  ],
+  "packageRules": [
+    {
+      "description": "Keep private dependencies without a configured datasource on reviewed manual updates.",
+      "matchDepNames": [
+        "webgrip/agent-instructions",
+        "forgejo.webgrip.dev/webgrip/semantic-release",
+        "forgejo.webgrip.dev/webgrip-talos/installer-unfold-metal",
+        "forgejo.webgrip.dev/webgrip-talos/disk-unfold-metal"
+      ],
+      "enabled": false
+    }
   ]
 }

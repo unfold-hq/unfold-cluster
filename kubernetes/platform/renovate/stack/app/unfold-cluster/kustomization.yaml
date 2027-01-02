@@ -4,12 +4,10 @@ kind: Kustomization
 namePrefix: unfold-cluster-
 resources:
   - ../base
-  - catalog.yaml
 configMapGenerator:
   - name: runner
     files:
       - runner.json
-      - runner.cjs
 patches:
   - target:
       kind: GithubAccessToken
@@ -26,12 +24,3 @@ patches:
       - op: replace
         path: /spec/jobTemplate/spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
         value: unfold-cluster-token
-      - op: replace
-        path: /spec/jobTemplate/spec/template/spec/containers/0/env/2/value
-        value: /config/runner.cjs
-      - op: add
-        path: /spec/jobTemplate/spec/template/spec/containers/0/volumeMounts/-
-        value: {name: catalog, mountPath: /catalog, readOnly: true}
-      - op: add
-        path: /spec/jobTemplate/spec/template/spec/volumes/-
-        value: {name: catalog, secret: {secretName: unfold-cluster-catalog}}

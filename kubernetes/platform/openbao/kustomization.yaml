@@ -3,4 +3,3 @@ kind: Kustomization
 resources:
   - bootstrap-ks.yaml
   - ks.yaml
-  - owner-window-ks.yaml

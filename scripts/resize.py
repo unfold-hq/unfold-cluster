@@ -2,6 +2,7 @@ from collections import Counter
 import json
 import os
 import re
+import ssl
 import subprocess
 import tempfile
 import time
@@ -87,10 +88,23 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def request(url, headers, body=None):
+def vault_context(base):
+    if base not in ("https://openbao.openbao.svc.cluster.local:8200",
+                    "https://openbao.openbao.svc.cluster.local:18200"):
+        raise ValueError("Require the private Unfold vault")
+    ca = Path(__file__).resolve().parents[1] / "kubernetes/apps/zitadel-lab/trust/ca.crt"
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.load_verify_locations(cafile=str(ca))
+    return ctx
+
+
+def request(url, headers, body=None, context=None):
     data = json.dumps(body).encode() if body else None
     req = urllib.request.Request(url, data, headers)
-    with urllib.request.build_opener(NoRedirect).open(req, timeout=15) as response:
+    handlers = [NoRedirect]
+    if context is not None:
+        handlers.extend([urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context)])
+    with urllib.request.build_opener(*handlers).open(req, timeout=15) as response:
         return json.load(response)
 
 
@@ -98,15 +112,14 @@ def credentials(role="resize"):
     if role not in ("resize", "hub"):
         raise ValueError("Invalid role")
     base = os.environ["OPENBAO_ADDR"]
-    if not base.startswith("https://"):
-        raise ValueError("Require TLS")
+    context = vault_context(base)
     url = os.environ.pop("ACTIONS_ID_TOKEN_REQUEST_URL")
     bearer = os.environ.pop("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
     jwt = request(url + "&audience=unfold-" + role, {"Authorization": "Bearer " + bearer})["value"]
-    auth = request(base + f"/v1/auth/unfold-{role}/login", {"Content-Type": "application/json"}, {"role": role, "jwt": jwt})
+    auth = request(base + f"/v1/auth/unfold-{role}/login", {"Content-Type": "application/json"}, {"role": role, "jwt": jwt}, context=context)
 
     def read(path):
-        return request(base + "/v1/secret/data/" + path, {"X-Vault-Token": auth["auth"]["client_token"]})["data"]["data"]
+        return request(base + "/v1/secret/data/" + path, {"X-Vault-Token": auth["auth"]["client_token"]}, context=context)["data"]["data"]
 
     settings = read("unfold-cluster/vars")
     for key in ("ADMIN_CIDRS", "ADMIN_SSH_PUBLIC_KEY", "STATE_BUCKET", "STATE_REGION", "STATE_ENDPOINT"):

@@ -69,6 +69,30 @@ digest. Flux must trust an Unfold-owned signing authority and read the unfold-hq
 transfer or green workflow alone does not prove a running deployment. Record reconciled revision
 and running image digest after the approved merge.
 
+### Private worker delivery
+
+The [worker workflow](../../.github/workflows/hub.yml) reads the independent vault over
+TLS. Only its service hostname on port 8200 or the temporary loopback forward on 18200
+is accepted. Resolve that name inside the disposable runner. The TLS client trusts only
+the [verified public root](../../kubernetes/apps/zitadel-lab/trust/ca.crt). The old
+gateway is refused before requesting the GitHub identity token.
+
+On an authenticated owner connection, validate the issuer at
+https://token.actions.githubusercontent.com and its published signing keys. Use those
+public keys for local RS256 verification on the dedicated JWT mount
+`unfold-hub`. Compare the issuer, keys, [role](../../kubernetes/platform/openbao/delivery/hub.json)
+and [policy](../../kubernetes/platform/openbao/delivery/hub.hcl) before every window.
+Stop on differences. Review rotation before replacing a key. The server needs no
+public listener or outbound discovery. Verify the four reads in audit, the denied
+neighbouring paths in an isolated rehearsal, and the empty runner group after use.
+
+Copy only the named fields into empty KV v2 paths with create-only writes. Compare
+them in memory, retain the original independent recovery material and restore an
+encrypted snapshot in isolation before enabling delivery. Keep deployments disabled
+outside an approved window. Verify state lineage and serial separately before any
+backend move. Both the infrastructure and edge state objects remain on the existing
+off-site backend until that separate cutover.
+
 ## 3. Bootstrap OpenBao without itself
 
 Land the image admission permission in a separate approved merge before enabling the workload.

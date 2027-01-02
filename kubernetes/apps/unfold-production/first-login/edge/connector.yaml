@@ -62,7 +62,7 @@ spec:
         args:
         - tunnel
         - --metrics
-        - 0.0.0.0:2000
+        - 127.0.0.1:2000
         - run
         env:
         - name: TUNNEL_TOKEN
@@ -70,19 +70,26 @@ spec:
             secretKeyRef:
               name: cloudflare-tunnel
               key: token
-        ports:
-        - name: metrics
-          containerPort: 2000
         readinessProbe:
-          httpGet:
-            path: /ready
-            port: metrics
+          exec:
+            command:
+            - cloudflared
+            - tunnel
+            - --metrics
+            - 127.0.0.1:2000
+            - ready
+          timeoutSeconds: 5
           periodSeconds: 10
           failureThreshold: 3
         livenessProbe:
-          httpGet:
-            path: /ready
-            port: metrics
+          exec:
+            command:
+            - cloudflared
+            - tunnel
+            - --metrics
+            - 127.0.0.1:2000
+            - ready
+          timeoutSeconds: 5
           initialDelaySeconds: 30
           periodSeconds: 30
           failureThreshold: 3

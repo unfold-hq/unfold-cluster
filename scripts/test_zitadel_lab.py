@@ -27,6 +27,15 @@ def named(name):
     return {entry["metadata"]["name"]: entry["spec"] for entry in documents(name)}
 
 
+def of_kind(objects, kind):
+    return {entry["metadata"]["name"]: entry["spec"] for entry in objects if entry["kind"] == kind}
+
+
+GENERATED_READY = [{
+    "apiVersion": "external-secrets.io/v1", "kind": "ExternalSecret",
+    "current": "has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')"}]
+
+
 class Broker(unittest.TestCase):
     def setUp(self):
         self.release = named("app/helmrelease.yaml")["zitadel"]
@@ -37,21 +46,21 @@ class Broker(unittest.TestCase):
     def test_isolated_units(self):
         self.assertIn("apps/zitadel-lab", (ROOT / "kubernetes/clusters/main/kustomization.yaml").read_text())
         units = named("ks.yaml")
-        self.assertFalse(units["zitadel-lab-namespace"]["suspend"])
-        self.assertEqual({name for name, spec in units.items() if spec["suspend"]},
-                         {"zitadel-lab-storage", "zitadel-lab-db", "zitadel-lab-secrets", "zitadel-lab"})
+        self.assertEqual({name for name, spec in units.items() if spec["suspend"]}, set())
         store = units["zitadel-lab-store"]
-        self.assertFalse(store["suspend"])
         self.assertTrue(store["wait"])
         self.assertEqual(store["healthCheckExprs"], [{
             "apiVersion": "external-secrets.io/v1", "kind": "SecretStore",
             "current": "has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')"}])
         self.assertEqual({x["name"] for x in store["dependsOn"]},
                          {"zitadel-lab-namespace", "external-secrets", "openbao"})
-        for child in ("zitadel-lab-db", "zitadel-lab-secrets"):
-            dependencies = {x["name"] for x in units[child]["dependsOn"]}
-            self.assertIn("zitadel-lab-store", dependencies)
-            self.assertNotIn("external-secrets-stores", dependencies)
+        for child, expected in (
+                ("zitadel-lab-storage", {"external-secrets"}),
+                ("zitadel-lab-secrets", {"zitadel-lab-namespace", "external-secrets", "cert-manager"}),
+                ("zitadel-lab-db", {"zitadel-lab-namespace", "zitadel-lab-storage", "cloudnative-pg"})):
+            self.assertEqual({x["name"] for x in units[child]["dependsOn"]}, expected)
+        for child in ("zitadel-lab-storage", "zitadel-lab-secrets"):
+            self.assertEqual(units[child]["healthCheckExprs"], GENERATED_READY)
         for unit in units.values():
             self.assertIsInstance(unit["suspend"], bool)
             location = ROOT / unit["path"]
@@ -65,12 +74,11 @@ class Broker(unittest.TestCase):
         self.assertIsNone(self.config["FirstInstance"]["Org"]["Machine"])
         self.assertNotIn("masterkey", self.service)
         self.assertNotIn("secretConfig", self.service)
-        refs = named("secrets/external.yaml")
+        refs = of_kind(documents("secrets/external.yaml"), "ExternalSecret")
         for ref, key in [(self.service["masterkeySecretName"], "masterkey"),
                          (self.values["login"]["sessionCookieSecretName"], "ZITADEL_SESSION_COOKIE_SECRET"),
-                         (self.service["configSecretName"], "config-yaml")]:
-            self.assertEqual(refs[ref]["data"][0]["secretKey"], key)
-            self.assertEqual(refs[ref]["target"]["deletionPolicy"], "Retain")
+                         (self.service["configSecretName"], self.service["configSecretKey"])]:
+            self.assertEqual(set(refs[ref]["target"]["template"]["data"]), {key})
         self.assertEqual(named("secrets/signing.yaml")["zitadel-login"]["secretName"], self.values["login"]["loginServiceKeySecretName"])
         for path in APP.rglob("*.yaml"):
             for obj in yaml.safe_load_all(path.read_text()):
@@ -78,7 +86,7 @@ class Broker(unittest.TestCase):
 
     def test_dedicated_postgres(self):
         self.assertFalse(self.values["postgresql"]["enabled"])
-        self.assertTrue(documents("db/kustomization.yaml")[0]["components"][0].endswith("/backup"))
+        self.assertNotIn("components", documents("db/kustomization.yaml")[0])
         self.assertEqual(self.values["initJob"]["command"], "zitadel")
         db = self.config["Database"]["Postgres"]
         self.assertEqual(db["User"]["SSL"]["Mode"], "verify-full")
@@ -119,33 +127,54 @@ class Broker(unittest.TestCase):
         self.assertEqual(first["OIDCSettings"]["AccessTokenLifetime"], "5m")
 
 
-    def test_lab_store_and_backup_credentials(self):
+    def assert_generated_once(self, objects, lengths):
+        secrets = of_kind(objects, "ExternalSecret")
+        generators = of_kind(objects, "Password")
+        self.assertEqual(set(secrets), set(lengths))
+        self.assertEqual(set(generators), set(lengths))
+        for name, length in lengths.items():
+            spec = secrets[name]
+            self.assertEqual(generators[name]["length"], length)
+            self.assertEqual((spec["refreshPolicy"], spec["refreshInterval"]), ("CreatedOnce", "0"))
+            self.assertEqual(spec["dataFrom"], [{"sourceRef": {"generatorRef": {
+                "apiVersion": "generators.external-secrets.io/v1alpha1", "kind": "Password", "name": name}}}])
+            self.assertNotIn("data", spec)
+            self.assertNotIn("secretStoreRef", spec)
+            self.assertEqual(spec["target"]["name"], name)
+            self.assertEqual(spec["target"]["deletionPolicy"], "Retain")
+            for value in spec["target"]["template"]["data"].values():
+                self.assertEqual(value.count("{{ .password }}"), 1)
+        return secrets
+
+    def test_lab_credentials_are_generated_in_the_cluster(self):
         labels = documents("namespace/namespace.yaml")[0]["metadata"]["labels"]
         self.assertFalse(any("openbao-homelab" in key for key in labels))
-        variables = named("ks.yaml")["zitadel-lab-db"]["postBuild"]["substitute"]
-        for area, count in (("db", 2), ("secrets", 3)):
-            refs = [obj for obj in render(area) if obj["kind"] == "ExternalSecret"]
-            self.assertEqual(len(refs), count)
-            for obj in refs:
-                self.assertEqual(obj["metadata"]["namespace"], "zitadel-lab")
-                self.assertEqual(obj["spec"]["secretStoreRef"], {"name": "zitadel-lab", "kind": "SecretStore"})
-                if area == "db":
-                    role = "reader" if obj["metadata"]["name"].endswith("-reader") else "writer"
-                    variable = "CNPG_BACKUP_" + role.upper() + "_CREDENTIALS_KEY"
-                    self.assertEqual(variables[variable], "identity/lab/zitadel/backup-" + role)
-                    for item in obj["spec"]["data"]:
-                        self.assertTrue(item["remoteRef"]["key"].startswith("${" + variable + ":="))
+        self.assertEqual(of_kind(render("db"), "ExternalSecret"), {})
+        objects = render("secrets")
+        for obj in objects:
+            self.assertEqual(obj["metadata"]["namespace"], "zitadel-lab")
+        secrets = self.assert_generated_once(
+            objects, {"zitadel-master": 32, "zitadel-cookie": 48, "zitadel-first-owner": 32})
+        master = secrets["zitadel-master"]["target"]
+        self.assertTrue(master["immutable"])
+        self.assertEqual(master["creationPolicy"], "Orphan")
+        self.assertEqual(of_kind(objects, "Password")["zitadel-master"]["symbols"], 0)
+        owner = yaml.safe_load(secrets["zitadel-first-owner"]["target"]["template"]["data"]["config-yaml"])
+        self.assertEqual(set(owner), {"FirstInstance"})
+        self.assertEqual(set(owner["FirstInstance"]["Org"]), {"Human"})
+        self.assertTrue(owner["FirstInstance"]["Org"]["Human"]["PasswordChangeRequired"])
+        characters = of_kind(objects, "Password")["zitadel-first-owner"]["symbolCharacters"]
+        self.assertFalse(set(characters) & set("\"\\"))
 
     def test_private_vault_public_ca(self):
-        for area, namespace in [("store", "zitadel-lab"), ("storage", "zitadel-lab-storage")]:
-            bundle, = [item for item in render(area) if item["kind"] == "ConfigMap"]
-            self.assertEqual(bundle["metadata"]["name"], "openbao-ca")
-            self.assertEqual(bundle["metadata"]["namespace"], namespace)
-            self.assertEqual(set(bundle["data"]), {"ca.crt"})
-            pem = bundle["data"]["ca.crt"]
-            self.assertEqual(pem.count("-----BEGIN"), 1)
-            self.assertEqual(hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest(),
-                             "b9aa139cc723f9516425810fb80c3afecb02c0fe504bc80877edb9fd6bcb2e7d")
+        bundle, = [item for item in render("store") if item["kind"] == "ConfigMap"]
+        self.assertEqual(bundle["metadata"]["name"], "openbao-ca")
+        self.assertEqual(bundle["metadata"]["namespace"], "zitadel-lab")
+        self.assertEqual(set(bundle["data"]), {"ca.crt"})
+        pem = bundle["data"]["ca.crt"]
+        self.assertEqual(pem.count("-----BEGIN"), 1)
+        self.assertEqual(hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest(),
+                         "b9aa139cc723f9516425810fb80c3afecb02c0fe504bc80877edb9fd6bcb2e7d")
 
     def test_lab_store_uses_a_single_namespaced_identity(self):
         rendered = render("store")
@@ -184,7 +213,7 @@ class Broker(unittest.TestCase):
                            "app.kubernetes.io/name": "openbao"}}],
                            "toPorts": [{"ports": [{"port": "8200", "protocol": "TCP"}]}]})
 
-    def test_bao_grants_match_the_five_consumers(self):
+    def test_bao_grants_stay_inside_the_lab(self):
         auth = APP / "openbao"
         role = json.loads((auth / "role.json").read_text())
         self.assertEqual(role, {
@@ -205,16 +234,10 @@ class Broker(unittest.TestCase):
             for obj in render(area):
                 self.assertNotIn("openbao-homelab", json.dumps(obj))
                 self.assertNotIn("unfold-gateway", json.dumps(obj))
-                if obj["kind"] == "ExternalSecret":
-                    spec = obj["spec"]
-                    self.assertNotIn("dataFrom", spec)
-                    for item in spec["data"]:
-                        self.assertNotIn("sourceRef", item)
 
     def test_volume_key_is_separate_from_the_application(self):
         units = named("ks.yaml")
         unit = units["zitadel-lab-storage"]
-        self.assertEqual(unit["dependsOn"], [{"name": "zitadel-lab-store"}])
         self.assertFalse(unit["prune"])
         self.assertTrue(unit["wait"])
         self.assertIn({"name": "zitadel-lab-storage"}, units["zitadel-lab-db"]["dependsOn"])
@@ -227,21 +250,7 @@ class Broker(unittest.TestCase):
         by_kind = {item["kind"]: item for item in objects}
         self.assertEqual(by_kind["Namespace"]["metadata"]["name"], namespace)
         self.assertEqual(by_kind["Namespace"]["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"], "disabled")
-        vault = by_kind["SecretStore"]["spec"]["provider"]["vault"]
-        reference = documents("store/store.yaml")[0]["spec"]["provider"]["vault"]
-        for field in ("server", "caProvider", "path", "version"):
-            self.assertEqual(vault[field], reference[field])
-        auth = vault["auth"]["jwt"]
-        self.assertEqual(auth["path"], "jwt-zitadel-lab")
-        self.assertEqual(auth["role"], namespace)
-        token = auth["kubernetesServiceAccountToken"]
-        self.assertEqual(token, {"serviceAccountRef": {"name": "volume-reader", "audiences": ["openbao-zitadel-lab-storage"]},
-                                 "audiences": [], "expirationSeconds": 600})
-        self.assertFalse(by_kind["ServiceAccount"]["automountServiceAccountToken"])
-        self.assertEqual(by_kind["Role"]["rules"], [{"apiGroups": [""], "resources": ["serviceaccounts/token"],
-                          "resourceNames": ["volume-reader"], "verbs": ["create"]}])
-        self.assertEqual(by_kind["RoleBinding"]["subjects"], [{"kind": "ServiceAccount", "name": "external-secrets",
-                                                              "namespace": "external-secrets"}])
+        self.assertEqual(set(by_kind), {"Namespace", "Password", "ExternalSecret", "StorageClass"})
         role = json.loads((APP / "openbao/storage-role.json").read_text())
         self.assertEqual(role, {**json.loads((APP / "openbao/role.json").read_text()),
                                "bound_subject": "system:serviceaccount:zitadel-lab-storage:volume-reader",
@@ -251,14 +260,10 @@ class Broker(unittest.TestCase):
         expected = '\n'.join(f'path "{path}" {{\n  capabilities = ["{verb}"]\n}}\n'
                              for path, verb in grants.items())
         self.assertEqual((APP / "openbao/storage-policy.hcl").read_text(), expected)
-        secret = by_kind["ExternalSecret"]["spec"]
-        self.assertEqual(secret["secretStoreRef"], {"name": namespace, "kind": "SecretStore"})
-        self.assertEqual(secret["refreshPolicy"], "CreatedOnce")
-        self.assertEqual(secret["target"], {"name": "volume-key", "immutable": True, "creationPolicy": "Orphan",
-                                           "deletionPolicy": "Retain"})
-        self.assertEqual(secret["data"], [{"secretKey": "encryption-passphrase", "remoteRef": {
-            "key": "storage/lab/zitadel", "property": "encryption-passphrase", "version": "1"}}])
-        self.assertNotIn("dataFrom", secret)
+        target = self.assert_generated_once(objects, {"volume-key": 64})["volume-key"]["target"]
+        self.assertEqual(target["template"]["data"], {"encryption-passphrase": "{{ .password }}"})
+        self.assertTrue(target["immutable"])
+        self.assertEqual(target["creationPolicy"], "Orphan")
         classes = {o["metadata"]["name"]: o for o in objects if o["kind"] == "StorageClass"}
         self.assertEqual(set(classes), {"zitadel-lab-luks", "zitadel-lab-luks-drill"})
         for name, spec in classes.items():
@@ -269,7 +274,7 @@ class Broker(unittest.TestCase):
                                                   "csi.storage.k8s.io/node-publish-secret-namespace": namespace})
             self.assertNotIn("storageclass.kubernetes.io/is-default-class", spec["metadata"].get("annotations", {}))
 
-    def test_lab_database_and_recovery_use_distinct_classes(self):
+    def test_lab_database_runs_on_two_hosts_without_a_backup(self):
         settings = named("ks.yaml")["zitadel-lab-db"]["postBuild"]["substitute"]
         self.assertEqual(settings["CNPG_INSTANCES"], "2")
         self.assertEqual(settings["CNPG_ENABLE_PDB"], "true")
@@ -279,22 +284,16 @@ class Broker(unittest.TestCase):
         self.assertEqual(db["affinity"]["topologyKey"], "kubernetes.io/hostname")
         self.assertEqual(db["affinity"]["nodeSelector"], {"node.webgrip.io/pool": "unfold"})
         self.assertEqual(settings["CNPG_STORAGE_CLASS"], "zitadel-lab-luks")
-        self.assertEqual(settings["CNPG_DRILL_STORAGE_CLASS"], "zitadel-lab-luks-drill")
+        self.assertFalse([name for name in settings if "BACKUP" in name or "DRILL" in name])
         for volume in ("storage", "walStorage"):
             self.assertEqual(db[volume]["storageClass"], "${CNPG_STORAGE_CLASS:=hcloud-luks}")
-        drill = next(obj["spec"] for obj in objects if obj["kind"] == "CronJob")
-        containers = drill["jobTemplate"]["spec"]["template"]["spec"]["initContainers"]
-        recover = next(item for item in containers if item["name"] == "recover")
-        classes = re.findall(r"storageClass: (.+)", recover["command"][-1])
-        self.assertEqual(classes, ["${CNPG_DRILL_STORAGE_CLASS:=hcloud-luks-drill}"] * 2)
+        self.assertEqual({obj["kind"] for obj in objects}, {"CiliumNetworkPolicy", "Cluster"})
 
     def test_lab_boundaries(self):
         self.assertEqual(self.config["ExternalPort"], 8443)
         self.assertEqual(documents("namespace/namespace.yaml")[0]["metadata"]["name"], "zitadel-lab")
         for area in ["app", "db", "secrets"]:
             self.assertEqual(documents(area + "/kustomization.yaml")[0]["namespace"], "zitadel-lab")
-        for obj in named("secrets/external.yaml").values():
-            self.assertEqual(obj["data"][0]["remoteRef"]["key"], "identity/lab/zitadel/bootstrap")
         google = named("app/google.yaml")["google-oidc"]
         self.assertEqual(google["endpointSelector"], named("app/networkpolicy.yaml")["zitadel-api"]["podSelector"])
         dns, https = google["egress"]

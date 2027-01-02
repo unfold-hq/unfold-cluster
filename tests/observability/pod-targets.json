@@ -37,6 +37,18 @@
       "__meta_kubernetes_pod_label_app_kubernetes_io_name": "vlsingle-logs"
     },
     {
+      "__address__": "10.65.0.7:8880",
+      "__meta_kubernetes_namespace": "observability",
+      "__meta_kubernetes_pod_name": "vmalert-audit-a",
+      "__meta_kubernetes_pod_ip": "10.65.0.7",
+      "__meta_kubernetes_pod_node_name": "unfold-cp-1",
+      "__meta_kubernetes_pod_phase": "Running",
+      "__meta_kubernetes_pod_container_name": "vmalert",
+      "__meta_kubernetes_pod_container_port_name": "http",
+      "__meta_kubernetes_pod_container_port_number": "8880",
+      "__meta_kubernetes_pod_label_app_kubernetes_io_name": "vmalert-audit"
+    },
+    {
       "__address__": "10.65.0.6:3000",
       "__meta_kubernetes_namespace": "observability",
       "__meta_kubernetes_pod_name": "grafana-abc",
@@ -281,6 +293,14 @@
       "namespace": "observability",
       "pod": "vlsingle-logs-0",
       "port": "9428"
+    },
+    {
+      "labels": {
+        "job": "vmalert-audit"
+      },
+      "namespace": "observability",
+      "pod": "vmalert-audit-a",
+      "port": "8880"
     },
     {
       "labels": {

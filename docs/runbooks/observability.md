@@ -55,6 +55,44 @@ together with the number of alerts Alertmanager received in the last five minute
   limit of 768 MiB. `UnfoldMetricsAbsent` was no help, because a few scrapes landed between two
   starts; `UnfoldMetricsCollectorRestarting` counts the starts in the pod's log instead.
 
+## Grafana health
+
+`UnfoldGrafanaServiceUnhealthy` fires when Alloy is still being scraped and the in-cluster
+Grafana service fails five minutes of HTTP probes or stops reporting probe samples. The probe
+requires an HTTP success and a healthy database response.
+
+1. Query `probe_success{cluster="unfold",job="grafana-health"}`. Zero means the probe ran and
+   failed. A gap means there is no probe sample. In Alloy's UI, check the `grafana_health`
+   exporter and scrape when the sample is missing.
+2. Check the service's endpoints with
+   `kubectl -n observability get endpointslices -l kubernetes.io/service-name=grafana-service`.
+   Inspect the Grafana pod's server and plugin installer logs if there is no ready endpoint.
+3. If the service probe succeeds but people cannot sign in, check the
+   [ops gateway and identity provider](ops-consoles.md). The service probe runs inside the
+   cluster and covers the backend and its database.
+
+## Alert rule health
+
+`UnfoldAlertRuleEvaluationFailing` names the evaluator, group and rule that have reported
+errors over successive evaluations, even while the [Watchdog](#watchdog) remains healthy.
+Check the evaluator with `kubectl -n observability logs deploy/<job>` and inspect the failing
+expression and its data source. The metrics evaluator reads VictoriaMetrics, and the logs
+and audit evaluators each read their corresponding VictoriaLogs store. Verify the rule's error
+counter stops increasing after recovery.
+
+## Metrics cardinality
+
+The **Observability health** row on the
+[Cluster dashboard](https://grafana.ops.unfoldhq.dev/d/unfold-cluster-overview) shows active series and
+the rate of new series. Compare similar times across days. Rollouts can briefly create many
+new series, while a rising daily floor can signal labels with unbounded values.
+
+For a metric-by-metric breakdown, port-forward `svc/vmsingle` in the observability namespace
+to local port 8428. Open **Explore cardinality** at `http://127.0.0.1:8428/vmui/` or query
+`http://127.0.0.1:8428/api/v1/status/tsdb?topN=20`. The latter reports series seen in the
+selected UTC day. Compare matching windows before changing a label or dropping a metric.
+Check dashboards, alert rules and recording rules for consumers before filtering a series.
+
 ## Logs dropped
 
 `UnfoldLogShipperDropping` or `UnfoldLogsNotArriving`.

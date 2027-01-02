@@ -91,6 +91,32 @@ groups:
         annotations:
           summary: "Alertmanager on Unfold fails to deliver to {{ $labels.receiver }} ({{ $labels.integration }})"
           description: "Alerts are not reaching that receiver. If the receiver is the one that would carry this alert, it shows only in Grafana's Alerting list; check the ntfy token mounted from OpenBao. Runbook: docs/runbooks/observability.md#notifications."
+      - alert: UnfoldGrafanaServiceUnhealthy
+        expr: (max(probe_success{cluster="unfold",job="grafana-health"}) or vector(0)) == 0 and on() max(up{cluster="unfold",job="alloy-metrics"}) == 1
+        for: 5m
+        labels:
+          severity: warning
+          cluster: unfold
+          team: platform
+        annotations:
+          summary: "Grafana's cluster service has failed its HTTP health check for five minutes"
+          description: "Alloy answers its own scrape, but the Grafana service fails the database health check or has stopped returning probe samples. Check the Service, endpoints, and Grafana startup logs. Runbook: docs/runbooks/observability.md#grafana-health."
+      - alert: UnfoldAlertRuleEvaluationFailing
+        expr: |
+          sum by (job, group, rule) (
+            label_replace(
+              increase(vmalert_alerting_rules_errors_total{cluster="unfold",job=~"vmalert-(metrics|logs|audit)"}[5m]),
+              "rule", "$1", "alertname", "(.+)"
+            )
+          ) > 0
+        for: 10m
+        labels:
+          severity: warning
+          cluster: unfold
+          team: platform
+        annotations:
+          summary: "Alert rule {{ $labels.rule }} fails to evaluate in {{ $labels.job }}"
+          description: "A rule in {{ $labels.group }} keeps returning errors while other rules may still run. Inspect the rule state and its data source to restore detection. Runbook: docs/runbooks/observability.md#alert-rule-health."
   - name: unfold-platform
     interval: 1m
     rules:

@@ -210,6 +210,11 @@ check_rules() {
 }
 
 check_load() {
+  if "${work_dir}/bin/alloy-linux-amd64" validate "${metrics_config}" >"${work_dir}/alloy-validate.log" 2>&1; then
+    pass "load: Alloy accepts the metrics and probe configuration"
+  else
+    record_failure "load: Alloy refuses the metrics configuration: $(tail -n 10 "${work_dir}/alloy-validate.log")"
+  fi
   if "${work_dir}/bin/vmalert-prod" -dryRun -rule="${rules_dir}/cluster.yaml" -rule="${rules_dir}/supply-chain.yaml" >"${work_dir}/dryrun-metrics.log" 2>&1; then
     pass "load: vmalert loads the PromQL rules and their templates"
   else

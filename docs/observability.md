@@ -77,6 +77,11 @@ The ntfy hop still runs in the homelab. With the homelab down, alerts fire and s
 do not reach the phone, and nothing pages when both are down. An ntfy on the off-site box
 (RFC 0001 delivery step 8) removes that dependency: change the two URLs and the token's OpenBao path.
 
+The [Grafana service probe](runbooks/observability.md#grafana-health) checks HTTP and database health from Alloy.
+A separate [rule health alert](runbooks/observability.md#alert-rule-health) catches errors from all three
+evaluators even when Watchdog keeps firing. The cluster dashboard shows [metrics cardinality](runbooks/observability.md#metrics-cardinality)
+and series creation using VictoriaMetrics' own scrape.
+
 ## Grafana
 
 * `https://grafana.ops.unfoldhq.dev`, through the ops Gateway, on the tailnet only ([ops consoles](runbooks/ops-consoles.md)).

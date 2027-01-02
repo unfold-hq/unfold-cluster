@@ -7,6 +7,42 @@ prometheus.scrape "alloy_metrics" {
 	forward_to      = [prometheus.remote_write.unfold.receiver]
 }
 
+prometheus.exporter.blackbox "grafana_health" {
+	config = `
+modules:
+  grafana_health:
+    prober: http
+    timeout: 5s
+    http:
+      follow_redirects: false
+      preferred_ip_protocol: ip4
+      fail_if_body_not_matches_regexp:
+        - '"database"\s*:\s*"ok"'
+`
+
+	target {
+		name    = "grafana-health"
+		address = "http://grafana-service.observability.svc.cluster.local:3000/api/health"
+		module  = "grafana_health"
+	}
+}
+
+discovery.relabel "grafana_health" {
+	targets = prometheus.exporter.blackbox.grafana_health.targets
+
+	rule {
+		target_label = "job"
+		replacement  = "grafana-health"
+	}
+}
+
+prometheus.scrape "grafana_health" {
+	targets         = discovery.relabel.grafana_health.output
+	job_name        = "grafana-health"
+	scrape_interval = "30s"
+	forward_to      = [prometheus.remote_write.unfold.receiver]
+}
+
 discovery.kubernetes "apiserver" {
 	role = "endpoints"
 
@@ -151,7 +187,7 @@ discovery.relabel "pod_metrics" {
 	rule {
 		source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_container_port_name"]
 		separator     = ";"
-		regex         = "observability;(alloy-logs|vmsingle|vlsingle-logs|vlsingle-audit|vmalert-metrics|vmalert-logs|alertmanager|vmauth-query|grafana-operator);(http|metrics)"
+		regex         = "observability;(alloy-logs|vmsingle|vlsingle-logs|vlsingle-audit|vmalert-metrics|vmalert-logs|vmalert-audit|alertmanager|vmauth-query|grafana-operator);(http|metrics)"
 		replacement   = "$1"
 		target_label  = "job"
 	}

@@ -179,3 +179,51 @@ tests:
         alertname: UnfoldScrapeTargetDown
         exp_alerts:
           - exp_labels: {severity: warning, cluster: unfold, team: platform, job: node-exporter}
+
+  - interval: 1m
+    input_series:
+      - series: 'up{cluster="unfold",job="alloy-metrics"}'
+        values: "1x30"
+      - series: 'probe_success{cluster="unfold",job="grafana-health"}'
+        values: "1x5 0x7 1x16"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: UnfoldGrafanaServiceUnhealthy
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: UnfoldGrafanaServiceUnhealthy
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: unfold, team: platform}
+      - eval_time: 15m
+        alertname: UnfoldGrafanaServiceUnhealthy
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'up{cluster="unfold",job="alloy-metrics"}'
+        values: "1x20 0x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UnfoldGrafanaServiceUnhealthy
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: unfold, team: platform}
+      - eval_time: 30m
+        alertname: UnfoldGrafanaServiceUnhealthy
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'vmalert_alerting_rules_errors_total{cluster="unfold",job="vmalert-audit",group="audit",alertname="AuditRule"}'
+        values: "0x10 1+1x20"
+      - series: 'vmalert_alerting_rules_errors_total{cluster="unfold",job="vmalert-metrics",group="delivery",alertname="TransientRule"}'
+        values: "0x10 1x20"
+      - series: 'vmalert_alerting_rules_errors_total{cluster="another",job="vmalert-logs",group="runtime",alertname="ForeignRule"}'
+        values: "0+1x31"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: UnfoldAlertRuleEvaluationFailing
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: UnfoldAlertRuleEvaluationFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: unfold, team: platform, job: vmalert-audit, group: audit, rule: AuditRule}

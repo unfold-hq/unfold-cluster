@@ -335,11 +335,17 @@ check_first_login() {
     (map(select(.kind | IN("Job","ScaledJob","CronJob","Ingress","HTTPRoute","Secret","SecretStore","ClusterRole","ClusterRoleBinding"))) | length == 0) and
     (only("PersistentVolumeClaim").spec | .storageClassName == "hcloud-luks" and .resources.requests.storage == "10Gi") and
     (only("ConfigMap").data["config.json"] | fromjson |
-      .mode == "live" and .baseUrl == "https://app.unfoldhq.dev" and .auth == {localLogin:true} and
+      .mode == "live" and .baseUrl == "https://app.unfoldhq.dev" and .auth == {
+        localLogin:false,
+        oidc:{issuer:"https://auth.unfoldhq.dev",clientId:"unfold-login-disabled",displayName:"ZITADEL",
+              scopes:["openid","email","profile"],roleClaim:"unfold_disabled",groupsClaim:"unfold_disabled_groups",
+              roles:{admin:[],operator:[],viewer:[]}}
+      } and
       .repositories == [] and .taskSources == [] and .ploeg == null and .ploegs == null) and
     (items("Deployment") | all(.spec.template.spec.automountServiceAccountToken == false)) and
-    (only("Role").rules == [{apiGroups:[""],resources:["secrets"],resourceNames:["unfold-first-login"],verbs:["get"]}]) and
-    (only("RoleBinding").subjects == [{apiGroup:"rbac.authorization.k8s.io",kind:"User",name:"oidc:ryangr0"}]) and
+    (only("Role").rules == [] and only("RoleBinding").subjects == []) and
+    (items("Deployment") | map(select(.metadata.name == "unfold"))[0].spec.template.spec.containers |
+      all(.envFrom == null and all(.env[]?; .name != "UNFOLD_ADMIN_PASSWORD" and .name != "UNFOLD_LOCAL_LOGIN"))) and
     (items("ExternalSecret") | map(.spec.target.name) | sort) == ["unfold-first-login","unfold-store-key"] and
     (items("ExternalSecret") | all(.spec.target.immutable and .spec.secretStoreRef == null and
       .spec.refreshPolicy == "CreatedOnce" and .spec.target.creationPolicy == "Orphan" and

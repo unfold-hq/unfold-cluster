@@ -29,7 +29,7 @@ spec:
       - target:
           kind: Deployment
           name: unfold
-        patch: "- op: replace\n  path: /spec/template/spec/automountServiceAccountToken\n  value: false\n"
+        patch: "- op: replace\n  path: /spec/template/spec/automountServiceAccountToken\n  value: false\n- op: remove\n  path: /spec/template/spec/containers/0/envFrom\n"
   values:
     mode: live
     tests:
@@ -62,7 +62,23 @@ spec:
     image:
       digest: sha256:30e6b9f75103576718c2eaffe917fc5f66b0781fcf5ccce3b818226d5636fa25
     auth:
-      localLogin: true
+      localLogin: false
+    config:
+      auth:
+        oidc:
+          issuer: https://auth.unfoldhq.dev
+          clientId: unfold-login-disabled
+          displayName: ZITADEL
+          scopes:
+          - openid
+          - email
+          - profile
+          roleClaim: unfold_disabled
+          groupsClaim: unfold_disabled_groups
+          roles:
+            admin: []
+            operator: []
+            viewer: []
     credentialsSecret: unfold-first-login
     ploeg:
       enabled: false

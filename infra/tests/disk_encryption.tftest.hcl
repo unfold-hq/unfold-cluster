@@ -82,12 +82,12 @@ override_data {
   }
 }
 
-run "no_node_is_encrypted_by_default_and_a_declared_metal_node_always_is" {
+run "only_the_new_hub_worker_is_encrypted_by_default" {
   command = plan
 
   assert {
-    condition     = alltrue([for patches in values(local.disk_encryption_patches) : length(patches) == 0])
-    error_message = "every running cloud node stays plain until it is listed, because listing it wipes it, and no metal node is declared"
+    condition     = alltrue([for name, patches in local.disk_encryption_patches : length(patches) == (name == "unfold-app-2" ? 2 : 0)])
+    error_message = "unfold-app-2 formats encrypted volumes from its first config; every running cloud node stays plain until it is listed, because listing it wipes it"
   }
 }
 
@@ -95,6 +95,7 @@ run "a_declared_metal_node_is_encrypted_from_its_first_install" {
   command = plan
 
   variables {
+    disk_encryption_nodes = []
     metal_servers = {
       "unfold-metal-1" = { mode = "adopt", server_number = 2345678, product_prefix = "EX44", cpu_vendor = "intel", location = "FSN1", private_host = 31 }
     }

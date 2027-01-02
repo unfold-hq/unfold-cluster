@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from join_plan import FIREWALL, MACHINE, NODES, REINSTALL, TAILNET, check, encrypted_nodes, node_servers
+from join_plan import FIREWALL, MACHINE, NODES, REINSTALL, TAILNET, approved, check, encrypted_nodes, node_servers
 
 
 class JoinPlan(unittest.TestCase):
@@ -53,6 +53,14 @@ class JoinPlan(unittest.TestCase):
         self.changes[-1]["change"]["after"]["node"] = "192.0.2.3"
         with self.assertRaises(ValueError):
             check(self.plan, self.ip, self.tracked)
+
+    def test_only_the_approved_digest_connects(self):
+        digest = "a" * 64
+        self.assertFalse(approved("", digest))
+        self.assertTrue(approved(digest, digest))
+        for other in ("b" * 64, digest[:-1], digest.upper(), " "):
+            with self.assertRaises(ValueError):
+                approved(other, digest)
 
     def test_existing_encryption_is_preserved(self):
         resources = {'terraform_data.disk_encryption_reinstall["unfold-app-1"]': dict(triggers_replace=[True]),

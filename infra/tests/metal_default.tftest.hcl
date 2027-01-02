@@ -96,8 +96,8 @@ run "git_declares_no_metal_server_and_the_plan_calls_robot_for_nothing" {
       length(terraform_data.metal_install) == 0,
       length(talos_machine_configuration_apply.metal) == 0,
       !hcloud_network.cluster.expose_routes_to_vswitch,
-      length(local.encrypted_nodes) == 0,
+      local.encrypted_nodes == var.disk_encryption_nodes,
     ])
-    error_message = "without a metal server the plan runs no Robot program, creates no metal resource and encrypts no node"
+    error_message = "without a metal server the plan runs no Robot program, creates no metal resource and encrypts only the listed nodes"
   }
 }

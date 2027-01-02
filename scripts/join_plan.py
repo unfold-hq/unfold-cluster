@@ -11,6 +11,7 @@ from resize import admin_inputs, credentials, request, run, unknown, vip_observa
 
 
 FIREWALL = "hcloud_firewall.disk_kms"
+NODES = "hcloud_firewall.nodes"
 MACHINE = f'talos_machine_configuration_apply.worker["{NODE}"]'
 REINSTALL = f'terraform_data.disk_encryption_reinstall["{NODE}"]'
 TAILNET = f'terraform_data.worker_tailnet_key["{NODE}"]'
@@ -46,15 +47,43 @@ def firewall(delta, ip):
     print("Only KMS difference: add second worker IPv4 /32 on inbound TCP 4050", flush=True)
 
 
-def check(plan, ip):
+def node_servers(resources):
+    firewall_id = int(resources[NODES]["id"])
+    return {int(values["id"]) for address, values in resources.items()
+            if address.startswith(("hcloud_server.control_plane[", "hcloud_server.worker["))
+            and firewall_id in values["firewall_ids"]}
+
+
+def membership_observation(entry, tracked):
+    if entry["address"] != NODES or entry["change"]["actions"] != ["update"]:
+        return False
+    delta = entry["change"]
+    before, after = delta["before"], delta["after"]
+    if before != dict(after, apply_to=before["apply_to"]):
+        return False
+    if any(target.get("label_selector") or not target.get("server") for target in before["apply_to"] + after["apply_to"]):
+        return False
+    old, new = ({target["server"] for target in side["apply_to"]} for side in (before, after))
+    if not tracked or not tracked <= new:
+        return False
+    print("Nodes firewall covers all", len(tracked), "tracked servers. Newly observed", len(new - old),
+          "no longer observed", len(old - new), flush=True)
+    return True
+
+
+def check(plan, ip, tracked):
     controls = {f'hcloud_server.control_plane["unfold-cp-{i}"]' for i in (1, 2, 3)}
-    for entry in plan.get("resource_drift", []):
-        if entry["address"] not in controls or not vip_observation(entry, entry["address"]):
-            print("Drift", entry["address"], flush=True)
-            raise ValueError("Review resource drift")
+    unexpected = [entry for entry in plan.get("resource_drift", [])
+                  if not membership_observation(entry, tracked)
+                  and (entry["address"] not in controls or not vip_observation(entry, entry["address"]))]
+    for entry in unexpected:
+        before, after = entry["change"]["before"] or {}, entry["change"]["after"] or {}
+        print("Drift", entry["address"], sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k)), flush=True)
     changes = [r for r in plan["resource_changes"] if r["mode"] == "managed" and r["change"]["actions"] != ["no-op"]]
     for r in changes:
         print("Planned", r["address"], r["change"]["actions"], flush=True)
+    if unexpected:
+        raise ValueError("Review resource drift")
     expected = {FIREWALL, MACHINE, REINSTALL, TAILNET}
     if len(changes) != len(expected) or {r["address"] for r in changes} != expected:
         raise ValueError("Unexpected bootstrap scope")
@@ -108,7 +137,7 @@ def main():
         ip = verify_server(resources)
         os.environ["TF_VAR_disk_encryption_nodes"] = json.dumps(encrypted_nodes(resources))
         run("tofu", "plan", "-target=" + FIREWALL, "-target=" + MACHINE, "-out=" + plan)
-        check(json.loads(run("tofu", "show", "-json", plan)), ip)
+        check(json.loads(run("tofu", "show", "-json", plan)), ip, node_servers(resources))
         digest = run("../scripts/plan-digest.sh", data=run("tofu", "show", "-no-color", plan)).decode().strip()
         print("Encrypted first installation requested. Read-only worker plan digest", digest)
 

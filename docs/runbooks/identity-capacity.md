@@ -56,6 +56,9 @@ and close the tunnel and grants afterwards, including after a failure.
 [The check](../../scripts/join_plan.py) compares the protected CPX32 with encrypted state.
 It preserves tracked encryption selections and requests encryption on the new machine.
 The only permitted firewall change adds that server's IPv4 /32 on inbound TCP 4050.
+Ordering a server also attaches it to the nodes firewall, which the provider reports as drift.
+The check accepts that observation only when rules, name and labels are unchanged and every
+tracked node is still attached. It lists any other drift with its changed fields and stops.
 Only new disk setup, worker key and Talos configuration resources for this host are expected.
 The workflow reads existing tailnet keys without minting one. It cannot apply the plan.
 The digest belongs to this review alone.

@@ -49,8 +49,8 @@ spec:
                   memory: 3Gi
                   ephemeral-storage: 6Gi
               env:
-                - name: RENOVATE_DRY_RUN
-                  value: full
+                - name: RENOVATE_IGNORE_PR_AUTHOR
+                  value: "true"
                 - name: RENOVATE_TOKEN
                   valueFrom:
                     secretKeyRef:
@@ -58,6 +58,8 @@ spec:
                       key: token
                 - name: RENOVATE_CONFIG_FILE
                   value: /config/runner.json
+                - name: RENOVATE_GIT_IGNORED_AUTHORS
+                  value: 29139614+renovate[bot]@users.noreply.github.com,355426836+unfold-hq-bot[bot]@users.noreply.github.com,renovate@webgrip.dev
               volumeMounts:
                 - name: config
                   mountPath: /config

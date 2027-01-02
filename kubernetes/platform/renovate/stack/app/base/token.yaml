@@ -12,9 +12,10 @@ spec:
         name: renovate-app
         key: private_key
   permissions:
-    contents: read
-    issues: read
-    pull_requests: read
+    contents: write
+    issues: write
+    pull_requests: write
+    workflows: write
     checks: read
     statuses: read
     vulnerability_alerts: read

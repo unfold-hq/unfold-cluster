@@ -44,7 +44,7 @@ readonly alloy_version="v1.21.2"
 readonly alloy_sha256_linux_amd64_zip="1eadb46a0640127184250173acd9b4145e4d590680db37ffe66fa8afd07f04cf"
 
 # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaLogs
-readonly victorialogs_version="v1.53.0"
+readonly victorialogs_version="v1.57.0"
 readonly victorialogs_sha256_linux_amd64="55feba89713cafa952673f91b8b38e7701bb0290989263da671b47a0de16edd3"
 
 # renovate: datasource=github-releases depName=mikefarah/yq

@@ -1,7 +1,7 @@
 # Connect the ZITADEL lab to an independent OpenBao
 
-The [store](../../kubernetes/apps/zitadel-lab/store/store.yaml) is proposed and
-[suspended](../../kubernetes/apps/zitadel-lab/ks.yaml). This step creates no workload,
+The [store](../../kubernetes/apps/zitadel-lab/store/store.yaml) is
+[enabled](../../kubernetes/apps/zitadel-lab/ks.yaml). This step creates no workload,
 client, private key or stable issuer. Read [ADR 0021](../adr/0021-unfold-owns-delivery-secrets-and-identity.md)
 before enabling anything. The owner approves each infrastructure change.
 
@@ -12,7 +12,7 @@ before enabling anything. The owner approves each infrastructure change.
    OpenBao, its audit sink and a working operator recovery path.
 2. Check the [public CA](../../kubernetes/apps/zitadel-lab/trust/ca.crt) fingerprint against
    both the CA CertificateRequest and the issuer chain of the vault server CertificateRequest.
-   Both suspended readers use this bundle. Verify the live TLS chain before activating either. Use the public certificate only. Keep the CA signing Secret
+   Both readers use this bundle. Verify the live TLS chain before activating either. Use the public certificate only. Keep the CA signing Secret
    and the server TLS Secret exclusively in the vault namespace. For rotation, admit
    both verified roots first, switch the server certificate, test a new login and then
    retire the old root.

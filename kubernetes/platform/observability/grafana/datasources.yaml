@@ -221,8 +221,9 @@ spec:
     jsonData:
       database: litellm
       sslmode: require
-      maxOpenConns: 4
-      maxIdleConns: 2
+      maxOpenConns: 2
+      maxIdleConns: 1
+      maxIdleConnsAuto: false
       connMaxLifetime: 14400
       postgresVersion: 1800
       timescaledb: false

@@ -1,8 +1,45 @@
+import hashlib
 import unittest
 from unittest.mock import patch
 import resize
 
 from resize import admin_inputs, check
+
+
+class IndependentDelivery(unittest.TestCase):
+    def test_refuse_vault_override_before_github_authentication(self):
+        for addr in ("https://legacy.invalid", "http://openbao.openbao.svc.cluster.local:8200",
+                     "https://openbao.openbao.svc.cluster.local:18200@other.invalid"):
+            with patch.dict(resize.os.environ, {"OPENBAO_ADDR": addr}, clear=True), patch.object(resize, "request") as fetch:
+                with self.assertRaises(ValueError):
+                    resize.credentials("hub")
+                fetch.assert_not_called()
+
+    def test_only_the_independent_ca_is_trusted(self):
+        for port in (8200, 18200):
+            base = f"https://openbao.openbao.svc.cluster.local:{port}"
+            ctx = resize.vault_context(base)
+            self.assertTrue(ctx.check_hostname)
+            self.assertEqual(len(ctx.get_ca_certs(binary_form=True)), 1)
+            self.assertEqual(hashlib.sha256(ctx.get_ca_certs(binary_form=True)[0]).hexdigest(),
+                             "b9aa139cc723f9516425810fb80c3afecb02c0fe504bc80877edb9fd6bcb2e7d")
+
+    def test_exclusive_hub_claims_and_paths(self):
+        directory = resize.Path(__file__).resolve().parents[1] / "kubernetes/platform/openbao/delivery"
+        role = resize.json.loads((directory / "hub.json").read_text())
+        self.assertEqual(role["bound_claims"], dict(repository_id="1424322320", repository_owner_id="355276777",
+                         repository="unfold-hq/unfold-cluster", ref="refs/heads/main", actor_id="3602480",
+                         workflow_ref="unfold-hq/unfold-cluster/.github/workflows/hub.yml@refs/heads/main",
+                         environment="infra-hub", event_name="workflow_dispatch", runner_environment="self-hosted",
+                         run_attempt="1"))
+        self.assertEqual(role["bound_audiences"], ["unfold-hub"])
+        self.assertEqual(role["token_policies"], ["unfold-hub"])
+        self.assertTrue(role["token_no_default_policy"])
+        self.assertEqual(role["token_explicit_max_ttl"], "90s")
+        self.assertEqual(role["token_num_uses"], 4)
+        paths = ["hetzner/unfold-tofu", "unfold-cluster/tofu-state", "unfold-cluster/disk-kms", "unfold-cluster/vars"]
+        self.assertEqual((directory / "hub.hcl").read_text(),
+                         "".join('path "secret/data/' + path + '" {\n  capabilities = ["read"]\n}\n' for path in paths))
 
 
 class Guard(unittest.TestCase):

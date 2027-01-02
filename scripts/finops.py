@@ -220,7 +220,7 @@ def summary_panel(title, position, query, description, fields):
     agent_panel(title, position, query, description, "none", datasource=gateway)
     item = panels[-1]
     item["options"].update(textMode="value_and_name", orientation="horizontal")
-    item["options"]["reduceOptions"].update(fields="/.*/", values=True)
+    item["options"]["reduceOptions"].update(fields="/.*/", values=False)
     for name, unit, decimals, missing in fields:
         properties = dict(unit=unit, decimals=decimals, noValue=missing)
         item["fieldConfig"]["overrides"].append(dict(

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
+import hashlib
 import json
+import ssl
 import re
 import subprocess
 import unittest
@@ -133,10 +135,21 @@ class Broker(unittest.TestCase):
                     for item in obj["spec"]["data"]:
                         self.assertTrue(item["remoteRef"]["key"].startswith("${" + variable + ":="))
 
+    def test_private_vault_public_ca(self):
+        for area, namespace in [("store", "zitadel-lab"), ("storage", "zitadel-lab-storage")]:
+            bundle, = [item for item in render(area) if item["kind"] == "ConfigMap"]
+            self.assertEqual(bundle["metadata"]["name"], "openbao-ca")
+            self.assertEqual(bundle["metadata"]["namespace"], namespace)
+            self.assertEqual(set(bundle["data"]), {"ca.crt"})
+            pem = bundle["data"]["ca.crt"]
+            self.assertEqual(pem.count("-----BEGIN"), 1)
+            self.assertEqual(hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest(),
+                             "b9aa139cc723f9516425810fb80c3afecb02c0fe504bc80877edb9fd6bcb2e7d")
+
     def test_lab_store_uses_a_single_namespaced_identity(self):
         rendered = render("store")
         by_kind = {item["kind"]: item for item in rendered}
-        self.assertEqual(len(rendered), 5)
+        self.assertEqual(len(rendered), 6)
         for obj in rendered:
             expected = "external-secrets" if obj["kind"] == "CiliumNetworkPolicy" else "zitadel-lab"
             self.assertEqual(obj["metadata"]["namespace"], expected)

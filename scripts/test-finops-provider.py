@@ -16,6 +16,12 @@ queries = [t["rawSql"] for p in panels for t in p.get("targets", [])
            and "finops.fireworks_daily" not in t["rawSql"]]
 assert len(queries) == 3
 assert sum(p.get("datasource", {}).get("uid") == "litellm-staging" for p in panels) == 5
+summaries = [p for p in panels if p.get("datasource", {}).get("uid") == "litellm-staging" and p["type"] == "stat"]
+assert len(summaries) == 2
+for summary in summaries:
+    options = summary["options"]["reduceOptions"]
+    assert options == {"fields": "/.*/", "values": False, "calcs": ["lastNotNull"]}
+    assert len(summary["fieldConfig"]["overrides"]) == 4
 print("""
 CREATE ROLE litellm;
 CREATE ROLE litellm_grafana;

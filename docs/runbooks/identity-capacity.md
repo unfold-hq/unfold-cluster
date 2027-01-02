@@ -45,17 +45,25 @@ intact. Afterwards, reducing the count is a separate decommissioning decision.
 Keep delete protection enabled. Check workload disruption budgets, storage
 attachments, database health and recovery before any drain or removal.
 
-## Live worker plan
+## Second worker connection plan
 
-Dispatch hub.yml on main using the isolated unfold-hub runner and the infra-hub environment. Leave order_digest blank to plan only. It checks project addresses, reports the monthly net price of a CPX32 with IPv4 in fsn1, and checks whether the provider reports that type available without deprecation. It targets only the second server. Check account quota separately. Availability can change before provisioning.
+[The order](https://github.com/unfold-hq/unfold-cluster/actions/runs/53279157968) created
+unfold-app-2 in Falkenstein. The [workflow](../../.github/workflows/hub.yml) now only plans
+its connection. Dispatch on main in the isolated unfold-hub runner during a temporary
+[owner window](openbao-bootstrap.md#reopening-temporary-owner-access). Disable the workflow
+and close the tunnel and grants afterwards, including after a failure.
 
-Only unfold-app-2 uses the CPX32 override in this pool. The first worker stays on CX33. After confirming recovery, provider limits and owner approval, supply the digest from the [approved plan](https://github.com/unfold-hq/unfold-cluster/actions/runs/53198074388). The order requires a fresh identical plan, matching approval and an exact monthly price of EUR 35.99 net including IPv4. Check encrypted state and provider inventory before retrying any interrupted order. Retire access after the run.
+[The check](../../scripts/join_plan.py) compares the protected CPX32 with encrypted state.
+It preserves tracked encryption selections and requests encryption on the new machine.
+The only permitted firewall change adds that server's IPv4 /32 on inbound TCP 4050.
+Only new disk setup, worker key and Talos configuration resources for this host are expected.
+The workflow reads existing tailnet keys without minting one. It cannot apply the plan.
+The digest belongs to this review alone.
 
-Only a single server creation can produce an approval digest. This first stage starts billing and leaves a server awaiting configuration. It cannot join Kubernetes yet. Keep the node firewall, control planes and existing workers unchanged.
-
-Once the provider assigns the public address, plan bootstrap separately and verify that the only disk KMS firewall difference is that one new IPv4 /32 on TCP 4050. Stop for unknown sources or any other changes. That plan needs its own review and approval. Never reuse the server digest for bootstrap. Disable temporary access after the run.
-
-If the CPX32 check fails, the workflow reports the provider status for that location and compares CX33, CX43 and CPX42 prices where available. These are quotes only. Never change the type of the whole worker pool to order one alternative, since that could resize the existing worker. Require a reviewed plan for any different server.
+Before a separate approved deployment persist the encryption selection, confirm the new host
+is still in maintenance, verify KMS availability and review any deferred configuration.
+Never wipe a configured machine for this operation. Verify both encrypted volumes, pool
+membership and workload placement after joining. Never reuse the server order digest.
 
 ## What the second worker enables
 

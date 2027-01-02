@@ -9,7 +9,7 @@ Zot is the cluster's own OCI registry: a pull-through cache for the four public 
 | Mirrors | `docker.io/…`, `ghcr.io/…`, `quay.io/…`, `registry.k8s.io/…` under the same path in Zot, e.g. `zot.zot.svc.cluster.local:5000/quay.io/cilium/cilium@sha256:…` |
 | Our images | `webgrip/…`, pushed by CI as user `ci` |
 | Runs on | the hub pool (`node.webgrip.io/pool=unfold`), one replica |
-| Storage | PVC `zot-data`, 20 GiB on `hcloud-volumes` |
+| Storage | PVC `zot-data`, 50 GiB on `hcloud-volumes` |
 
 ## Pulling through the mirror
 
@@ -65,7 +65,7 @@ Zot can verify OIDC tokens itself (`auth.bearer.oidc`), which would remove the p
 
 ## Retention and disk
 
-The disk holds only what is in use, so it cannot grow without bound:
+The disk holds only what was in use in the last 30 days. That bounds it by how many images the cluster and its CI pull in a month, not by the size of the volume:
 
 | Content | Kept |
 | --- | --- |
@@ -77,9 +77,9 @@ The disk holds only what is in use, so it cannot grow without bound:
 
 Garbage collection runs every 6 hours and removes blobs unreferenced for an hour; identical layers are stored once (`dedupe`). A scrub checks every stored blob against its digest once a day.
 
-The volume is 20 GiB, which costs about €1 a month (Hetzner bills volumes at about €0,05 per GB per month; the CSI driver rounds 20 GiB up to 22 GB). To grow it, raise `storage` in `persistentvolumeclaim.yaml`; the StorageClass allows online expansion, and Hetzner volumes only grow, never shrink. The class keeps the volume on `Retain`: deleting the PVC leaves the Hetzner volume, and its bill, behind until it is deleted in the Hetzner Console.
+The volume is 50 GiB, which costs about €2,70 a month (Hetzner bills volumes at about €0,05 per GB per month; the CSI driver rounds 50 GiB up to 54 GB). It was 20 GiB until 2 January 2027, when a week of image updates took it from 12 GiB to full. To grow it, raise `storage` in `persistentvolumeclaim.yaml`; the StorageClass allows online expansion, and Hetzner volumes only grow, never shrink. The class keeps the volume on `Retain`: deleting the PVC leaves the Hetzner volume, and its bill, behind until it is deleted in the Hetzner Console.
 
-There is no metric or alert on disk use yet; the observability stack (delivery step 8) adds Zot's `/metrics` and a disk alert. Until then the kubelet reports it, read-only: `kubectl get --raw "/api/v1/nodes/$(kubectl -n zot get pod zot-0 -o jsonpath='{.spec.nodeName}')/proxy/stats/summary" | jq '.pods[] | select(.podRef.namespace == "zot") | .volume[]? | select(.name == "zot-data") | {usedBytes, capacityBytes}'`.
+A full volume does not stop Zot: it keeps serving what it has and fails every image it does not have yet. The signs are `no space left on device` in `kubectl -n zot logs zot-0`, pods that pull straight from the upstream registry, and Trivy scans of new images that fail with `MANIFEST_UNKNOWN`. `UnfoldVolumeFilling` warns at 85% ([observability](observability.md#volumes)). The kubelet reports the use, read-only: `kubectl get --raw "/api/v1/nodes/$(kubectl -n zot get pod zot-0 -o jsonpath='{.spec.nodeName}')/proxy/stats/summary" | jq '.pods[] | select(.podRef.namespace == "zot") | .volume[]? | select(.name == "zot-data") | {usedBytes, capacityBytes}'`.
 
 ## Signatures
 

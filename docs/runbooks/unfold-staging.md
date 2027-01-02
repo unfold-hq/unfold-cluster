@@ -16,6 +16,12 @@ Flux applies them in this order: `unfold-staging-namespaces`, then `unfold-stagi
 
 A `LimitRange` in `unfold-staging` and in `unfold-staging-workspaces` gives every container without one an ephemeral-storage limit, because Unfold creates workspace pods without one and `resource-limits` refuses those.
 
+### Spread the staging gateway
+
+After both application workers are Ready and schedulable, check free requests for a replacement LiteLLM pod and let the reviewed Helm change roll it out. The gateway prefers a different hostname from the staging Unfold pod within the existing pool. It can still schedule with one host. No writer or database needs to move.
+
+Verify the Flux revision, gateway image digest and readiness. Compare the hostnames of the staging Unfold and LiteLLM pods, check requested and actual memory on both nodes, and confirm the gateway is reachable without starting paid work. A scheduling preference does not evict running pods or guarantee a split. If placement fails, inspect scheduling events and available requests before retrying. Revert the preference through Git if readiness regresses.
+
 ### Substitutions
 
 The `unfold-staging` Flux Kustomization sets these variables in `kubernetes/apps/unfold-staging/ks.yaml`:
